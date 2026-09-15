@@ -5227,7 +5227,7 @@ bool spell_create_potion(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 	    ch, potion, NULL, TO_CHAR);
 	act("$n создает шар магической энергии, который принимает форму бутыли.",
 	    ch, potion, NULL, TO_ROOM);
-	potion->timer = 50 + number_range(1, skill);
+	potion->timer = 50 + number_range(2*skill, 5*skill);
     } 
 
     if (get_carry_weight(ch) < can_carry_w(ch))
