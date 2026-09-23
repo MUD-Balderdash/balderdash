@@ -685,6 +685,7 @@ int main(int argc, char *argv[])
     control = init_socket(cfg.port);
 
     boot_db();
+	boot_telegram();
 
     auctions[0].valid = auctions[1].valid = auctions[2].valid = FALSE;
     sprintf(buf, "Balderdash is ready to rock on port %d at %s.", cfg.port, ctime(&boot_time));
@@ -979,6 +980,11 @@ void game_loop_unix(int control){
 	 * Autonomous game motion.
 	 */
 	update_handler();
+
+	/*
+	 * TG connection loop
+     */
+	tg_handle();
 
 	/*
 	 * Output.
