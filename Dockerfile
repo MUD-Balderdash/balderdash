@@ -5,7 +5,7 @@ FROM ubuntu:14.04 as builder
 WORKDIR /app
 
 
-RUN apt update -y && apt-get install build-essential zlib1g-dev  -y 
+RUN apt update -y && echo SEARCH && apt search librencode-dev && apt-get install build-essential zlib1g-dev libqrencode-dev -y 
 COPY . .
 RUN cd /app/src && make install
 
@@ -14,6 +14,9 @@ WORKDIR /app/area
 
 COPY --from=builder /app/bin /app/bin
 COPY --from=builder /app/area/rom /app/bin/balderdash
+COPY --from=builder /usr/lib/x86_64-linux-gnu/libqrencode.so* /usr/lib/x86_64-linux-gnu/
+RUN ldconfig
+
 EXPOSE 9000
 
 
