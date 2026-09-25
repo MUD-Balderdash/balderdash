@@ -588,6 +588,9 @@ DECLARE_DO_FUN( do_votes	);
 DECLARE_DO_FUN( do_temp_RIP	);
 DECLARE_DO_FUN( do_immaffects	);
 
+DECLARE_DO_FUN( do_telegram );
+DECLARE_DO_FUN( do_astral );
+
 
 #endif /* INTERP_H */
 

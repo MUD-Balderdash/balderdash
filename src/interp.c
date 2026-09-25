@@ -1056,6 +1056,12 @@ const	struct	cmd_type	cmd_table	[] =
     { "опечатка",	do_typo,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
     { "offense",	do_offense,	POS_DEAD,	 0,  LOG_NORMAL, 0 },
     { "нарушение",	do_offense,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
+
+    { "телега",		do_telegram,	POS_DEAD,	0,	LOG_ALWAYS, 1 },
+    { "телеграм",	do_telegram,	POS_DEAD,	0,	LOG_ALWAYS, 0 },
+    { "telegram",   do_telegram,	POS_DEAD,	0,	LOG_ALWAYS, 0 },
+    { "астрал",     do_astral,		POS_DEAD,	0,	LOG_ALWAYS, 0 },
+    { "astral",     do_astral,		POS_DEAD,	0,	LOG_ALWAYS, 0 },
      /*
      * End of list.
      */
