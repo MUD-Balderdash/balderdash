@@ -29,6 +29,7 @@ typedef enum {
 typedef struct {
     int message_id;        // ID запроса, который мы отправили в Go
     int waiting_player_id; // ID игрока, который ждет ответ
+	char code[8];
     time_t start_time;     // Время отправки (для очистки таймаутов)
 } TG_PENDING_REQUEST;
 
@@ -42,6 +43,7 @@ int tg_message_id = 0;
 
 void tg_connect(); 
 void tg_send(const char *data, int len); 
+void tg_draw_qr(CHAR_DATA *ch, const char *hash_hex); 
 
 // Тайминги переподключения в секундах: 1с, 5с, 15с, 30с, 1м, 2м, 5м, 10м
 static const int tg_reconnect_intervals[] = { 1, 5, 15, 30, 60, 120, 300, 600 };
@@ -58,6 +60,7 @@ void init_tg_table() {
         tg_pending[i].message_id = -1;
         tg_pending[i].waiting_player_id = 0;
         tg_pending[i].start_time = 0;
+		memcpy(tg_pending[i].code, "00000000", 8);
     }
 }
 
@@ -136,10 +139,6 @@ void tg_connect() {
         fprintf(stderr, "Ошибка DNS-резолва: %s\n", gai_strerror(dns_res));
         return;
     }
-
-
-	printf("AI ADDRESS: %s\n", res_dns->ai_addr);
-
 
 
     tg_sock = socket(AF_INET, SOCK_STREAM, 0);
@@ -269,10 +268,39 @@ void tg_handle() {
                         char *r_text = recv_buf + 8;
                         recv_buf[nBytes] = '\0';
 
+						if (r_status == 2) {
+							DESCRIPTOR_DATA *d;
+							CHAR_DATA *wch;
+
+							/* Рассылаем полученный текст всем игрокам, находящимся в MUD в онлайне */
+							SLIST_FOREACH(d, &descriptor_list, link) {
+								if (d->connected == CON_PLAYING && (wch = CH(d)) != NULL) {
+									if (!IS_NPC(wch)) {
+                                    	/* КРИТИЧЕСКИЙ ФИЛЬТР: Если у игрока канал выключен, пропускаем его */
+                                    	if (IS_SET(wch->comm, COMM_NOASTRAL)) {
+                                        	continue;
+                                    	}
+
+                                    	/* Если у игрока глобально выключены все каналы (стандарт Merc/ROM) */
+                                    	if (IS_SET(wch->comm, COMM_NOCHANNELS)) {
+                                        	continue;
+                                    	}
+										/* Выводим сообщение в формате MUD (например, желтым цветом {Y) */
+										send_to_char("{Y", wch);
+										send_to_char(r_text, wch);
+										send_to_char("{x\n\r", wch);
+									}
+								}
+							}
+							continue; /* Переходим к следующему пакету в буфере сокета */
+						}
+
                         int target_player_id = 0;
+						char code[8] = {"0000000"};
                         for (i = 0; i < MAX_PENDING_REQUESTS; i++) {
                             if (tg_pending[i].message_id == r_message_id) {
                                 target_player_id = tg_pending[i].waiting_player_id;
+								memcpy(code, tg_pending[i].code, 8); 
                                 tg_pending[i].message_id = -1; 
                                 break;
                             }
@@ -288,7 +316,7 @@ void tg_handle() {
                                 if (d->connected == CON_PLAYING && (wch = CH(d)) != NULL) {
                                     if (!IS_NPC(wch) && wch->id == target_player_id) {
                                         if (r_status == 1) {
-                                            send_to_char("{GВы успешно авторизовались в Telegram!{x\n\r", wch);
+											tg_draw_qr(wch, code);
                                         } else {
                                             send_to_char("{RОшибка авторизации: доступ отклонен.{x\n\r", wch);
                                         }
@@ -328,7 +356,41 @@ void tg_handle() {
 }
 
 
-void tg_send_code(char *argument) {
+void tg_draw_qr(CHAR_DATA *ch, const char *hash_hex) {
+
+	// Генерация TG-ссылки
+	char tg_link[512];
+	sprintf(tg_link, "https://t.me/ba1der_bot?start=%.8s", hash_hex);
+	printf("%s\n", tg_link);
+	QRcode *qr = QRcode_encodeString(tg_link, 0, QR_ECLEVEL_L, QR_MODE_8, 1);
+
+	if (qr == NULL) {
+		send_to_char("Ошибка генерации квадрата\r\n", ch);
+		return;
+    }
+
+    char arg[MAX_INPUT_LENGTH], buf[MAX_STRING_LENGTH];
+	char *ptr = buf;
+
+	int x, y;
+    // Выводим QR-код в консоль 
+    // Матрица qr->data содержит ширину qr->width модулей (пикселей) 
+    ptr += sprintf(ptr, "\n"); 
+    for (y = 0; y < qr->width; y++) { 
+        for (x = 0; x < qr->width; x++) { 
+            // Младший бит (0x01) отвечает за цвет пикселя: 1 — черный, 0 — белый 
+            if (qr->data[y * qr->width + x] & 1) { 
+                ptr += sprintf(ptr, "\033[7m  \033[27m"); // Черный пиксель (два блока для квадратных пропорций) 
+            } else { 
+                ptr += sprintf(ptr, "  "); // Белый пиксель (два пробела) 
+            } 
+        } 
+        ptr += sprintf(ptr, "\n"); 
+    }
+
+	send_to_char(buf, ch);
+
+    QRcode_free(qr);
 	return;
 }
 
@@ -358,9 +420,6 @@ void do_telegram(CHAR_DATA *ch, char *argument)
     tg_pending[slot].message_id = tg_message_id;
     tg_pending[slot].waiting_player_id = ch->id;
     tg_pending[slot].start_time = time(NULL);
-
-    char arg[MAX_INPUT_LENGTH], buf[MAX_STRING_LENGTH];
-	char *ptr = buf;
 
     //CHAR_DATA *victim;
 
@@ -403,61 +462,20 @@ void do_telegram(CHAR_DATA *ch, char *argument)
 	memcpy(buffer + offset, ch->name, name_len + 1); // +1 захватывает нуль-терминатор
 	offset += name_len + 1;
 
-	char hash_hex[8];
+	const char hex_chars[] = "0123456789abcdef";
 	for(i = 0; i < 4; i++) {
-    	// Записываем по 2 символа за итерацию со сдвигом указателя
-    	sprintf(hash_hex + (i * 2), "%02x", hash[i]);
+    	// Старшие 4 бита байта (первый HEX-символ)
+    	tg_pending[slot].code[i * 2]     = hex_chars[(hash[i] >> 4) & 0x0F];
+    
+    	// Младшие 4 бита байта (второй HEX-символ)
+    	tg_pending[slot].code[i * 2 + 1] = hex_chars[hash[i] & 0x0F];
 	}
 
-	for(i = 0; i < 32; i++) {
-    	// Записываем по 2 символа за итерацию со сдвигом указателя
-    	printf("%02x", hash[i]);
-	}
-	printf("\n");
-
-	// Генерация TG-ссылки
-	char tg_link[512];
-	sprintf(tg_link, "https://t.me/ba1der_bot?start=%s", hash_hex);
-	printf("%s\n", tg_link);
-	QRcode *qr = QRcode_encodeString(tg_link, 0, QR_ECLEVEL_L, QR_MODE_8, 1);
-
-	if (qr == NULL) {
-		send_to_char("Ошибка генерации квадрата\r\n", ch);
-		return;
-    }
 
 	// Отправим данные в чат-бот
 	tg_send(buffer, offset);
 
-    argument = one_argument(argument, arg);
-
-	send_to_char("Будем рисовать квадрат?\n\r", ch);
-
-    log_string("тест схемы ptr\r\n");
-
-	int x, y;
-
-    // Выводим QR-код в консоль 
-    // Матрица qr->data содержит ширину qr->width модулей (пикселей) 
-    for (y = 0; y < qr->width; y++) { 
-        for (x = 0; x < qr->width; x++) { 
-            // Младший бит (0x01) отвечает за цвет пикселя: 1 — черный, 0 — белый 
-            if (qr->data[y * qr->width + x] & 1) { 
-                ptr += sprintf(ptr, "\033[7m..\033[27m"); // Черный пиксель (два блока для квадратных пропорций) 
-            } else { 
-                ptr += sprintf(ptr, "  "); // Белый пиксель (два пробела) 
-            } 
-        } 
-        ptr += sprintf(ptr, "\n"); 
-    }
-
-	send_to_char(buf, ch);
-
-    QRcode_free(qr);
-
-    const char *data = "Hello, World!";
-    // SHA-256 всегда возвращает 32 байта (256 бит) бинарных данных
-
+	send_to_char("В небе происходит какое-то движение, облака приобретают форму...\n\r", ch);
 
 	return;
 
@@ -567,6 +585,67 @@ void tg_send(const char *data, int data_len) {
 		tg_message_id++;
         tg_send_data(data, data_len);
     }
+}
+
+void tg_send_ooc(const char *name, const char *buf){
+    if (tg_state == TG_CONNECTED && tg_sock >= 0) 
+    {
+        char tg_buf[MAX_STRING_LENGTH];
+        char binary_packet[MAX_STRING_LENGTH + 44]; 
+        int offset = 0;
+        int msg_id = 0;  
+        int status = 3;  /* Статус 3 — Трёп из MUD в Telegram */
+        int timestamp = (int)time(NULL); /* Запишем текущее время в заголовок */
+        int text_len;
+
+        /* Собираем чистую строку: Имя: Сообщение */
+        sprintf(tg_buf, "%s: %s", name, buf);
+        text_len = strlen(tg_buf);
+
+        /* --- ГЕНЕРАЦИЯ БИНАРНОЙ ПОДПИСИ ДЛЯ ЧАТА --- */
+        char hash_src[MAX_STRING_LENGTH + 64];
+        /* Соль должна быть идентичной на Си и на Go */
+
+        /* --- БЕЗОПАСНОЕ ЧТЕНИЕ СОЛИ ИЗ ОКРУЖЕНИЯ (ENV) --- */
+        /* Читаем переменную, которую вы прописали на сервере */
+        const char *salt = getenv("SERVER_SALT"); 
+        
+        /* Защита: если в env переменная не найдена, берем дефолтную заглушку */
+        if (salt == NULL || strlen(salt) == 0) {
+            salt = ""; 
+        }
+		printf("Salt: %s\n", salt);
+        
+        /* Собираем сырую строку для хэширования */
+        int src_len = sprintf(hash_src, "%d%d%s%s", msg_id, status, tg_buf, salt);
+        
+        unsigned char hash[32];
+        calc_sha256_pure(hash_src, hash); /* Считаем чистые 32 байта хэша */
+        /* ------------------------------------------- */
+
+        /* 1. Записываем Message ID (4 байта) */
+        memcpy(binary_packet + offset, &msg_id, 4);
+        offset += 4;
+
+        /* 2. Записываем Статус 3 (4 байта) */
+        memcpy(binary_packet + offset, &status, 4);
+        offset += 4;
+
+        /* 3. Записываем Время (4 байта) */
+        memcpy(binary_packet + offset, &timestamp, 4);
+        offset += 4;
+
+        /* 4. Записываем 32 байта посчитанного хэша подписи */
+        memcpy(binary_packet + offset, hash, 32);
+        offset += 32; /* Теперь offset равен ровно 44! */
+
+        /* 5. Записываем сам текст сообщения с нуль-терминатором \x00 */
+        memcpy(binary_packet + offset, tg_buf, text_len + 1);
+        offset += text_len + 1;
+
+        /* Отправляем защищенный пакет */
+        tg_send(binary_packet, offset);
+	}
 }
 
 int connect_chat() {
