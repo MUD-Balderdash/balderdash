@@ -31,6 +31,8 @@
 #include "magic.h"
 #include "interp.h"
 
+//static char const rcsid[] =
+//    "$Id: const.c,v 1.90.2.15 2012/02/24 13:00:54 mud Exp $";
 
 char *	const	dir_name	[]		=
 {
@@ -65,8 +67,8 @@ const struct item_type item_table[MAX_ITEM_TYPE] =
     {	ITEM_PROTECT,	"protect",	"protect"		},
     {	ITEM_MAP,	"map",		"карта"			},
     {	ITEM_PORTAL,	"portal",	"портал"		},
-    {	ITEM_WARP_STONE,"warp_stone",	"warp_stone"		},
-    {	ITEM_ROOM_KEY,	"room_key",	"room_key"		},
+    {	ITEM_WARP_STONE,"warp_stone",	"варп"			},
+    {	ITEM_ROOM_KEY,	"room_key",	"ключ_от_комнаты"	},
     {	ITEM_GEM,	"gem",		"драгоценный_камень"	},
     {	ITEM_JEWELRY,	"jewelry",	"ювелирное_изделие"	},
     {   ITEM_JUKEBOX,	"jukebox",	"музыкальная_шкатулка"	},
@@ -78,6 +80,8 @@ const struct item_type item_table[MAX_ITEM_TYPE] =
     {   ITEM_CHEST,	"chest",	"сундук"		},
     {   ITEM_MORTAR,	"mortar",	"ступа"			},
     {   ITEM_INGREDIENT,"ingredient",	"ингредиент"		},
+    {   ITEM_SIGN,	"sign",		"знак"			},
+    {   ITEM_ALIVE,	"alive",	"живое"			},
     {   0,		NULL,		NULL			}
 };
 
@@ -815,6 +819,8 @@ const struct liq_type liq_table[] =
 
     { "cordial",	"крепкий напиток","прозрачный",	{100, 1,  5, 0,  2 } },
     { "nicotin",	"никотин",	"коричневый",	{130, 1,  5, 0,  2 } },
+    { "yogurt",		"кефир",	"белый",	{  0, 2,  9, 3, 12 } },
+    { "soda",		"содовая",	"прозрачный",	{-12, 1,  0, 0,  6 } },
     { NULL,			NULL,	  NULL,		{  0, 0,  0, 0,  0 } }
 };
 

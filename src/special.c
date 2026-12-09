@@ -33,6 +33,8 @@
 #include "interp.h"
 #include "magic.h"
 
+//static char const rcsid[] =
+  //  "$Id: special.c,v 1.29.2.13 2007/02/19 03:52:47 Shagrad Exp $";
 
 /*
  * The following special functions are available for mobiles.
@@ -150,7 +152,7 @@ bool spec_homunculus_damager(CHAR_DATA *ch)
 
     if (!IS_NPC(victim))
     {
-	if (class_table[victim->classid].fMana == CLASS_MAGIC)
+	if (class_table[victim->class].fMana == CLASS_MAGIC)
 	{
 	    if (number == 0)
 		do_function(ch, &do_bash, victim->name);
@@ -747,7 +749,7 @@ bool spec_cast_adept(CHAR_DATA *ch)
 	if (ch->race == RACE_VAMPIRE && IS_VAMPIRE(victim))
 	{
 	    act("$n восклицает 'кауха ах гззха'.", ch, NULL, NULL, TO_ROOM);
-	    spell_protection_light(skill_lookup("protection from light"),
+	    spell_protection_from_light(skill_lookup("protection from light"),
 				   ch->level, ch, victim, TARGET_CHAR);
 	    return TRUE;
 	}
@@ -849,19 +851,20 @@ bool spec_cast_mage(CHAR_DATA *ch)
     {
 	int min_level;
 
-	switch (number_bits(4)){
-		case  0: min_level =  0; spell = "blindness";      break;
-		case  1: min_level =  3; spell = "chill touch";    break;
-		case  2: min_level =  7; spell = "weaken";         break;
-		case  3: min_level =  8; spell = "teleport";       break;
-		case  4: min_level = 11; spell = "colour spray";   break;
-		case  5: min_level = 12; spell = "change sex";     break;
-		case  6: min_level = 13; spell = "energy drain";   break;
-		case  7:
-		case  8:
-		case  9: min_level = 15; spell = "fireball";       break;
-		case 10: min_level = 20; spell = "plague";	   break;
-		default: min_level = 20; spell = "acid blast";     break;
+	switch (number_bits(4))
+	{
+	case  0: min_level =  0; spell = "blindness";      break;
+	case  1: min_level =  3; spell = "chill touch";    break;
+	case  2: min_level =  7; spell = "weaken";         break;
+	case  3: min_level =  8; spell = "teleport";       break;
+	case  4: min_level = 11; spell = "colour spray";   break;
+	case  5: min_level = 12; spell = "change sex";     break;
+	case  6: min_level = 13; spell = "energy drain";   break;
+	case  7:
+	case  8:
+	case  9: min_level = 15; spell = "fireball";       break;
+	case 10: min_level = 20; spell = "plague";	   break;
+	default: min_level = 20; spell = "acid blast";     break;
 	}
 
 	if ((number_bits(2) == 2 && ch->level >= 18)
@@ -880,6 +883,7 @@ bool spec_cast_mage(CHAR_DATA *ch)
 
     if ((sn = skill_lookup(spell)) < 0 || is_affected(victim,gsn_protection_sphere))
 	return FALSE;
+    target_name = NULL;
     (*skill_table[sn].spell_fun) (sn, ch->level, ch, victim, TARGET_CHAR);
     return TRUE;
 }
@@ -928,6 +932,7 @@ bool spec_cast_undead(CHAR_DATA *ch)
 
     if ((sn = skill_lookup(spell)) < 0 || is_affected(victim,gsn_protection_sphere))
 	return FALSE;
+    target_name = NULL;
     (*skill_table[sn].spell_fun) (sn, ch->level, ch, victim, TARGET_CHAR);
     return TRUE;
 }

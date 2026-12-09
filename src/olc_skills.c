@@ -7,15 +7,17 @@
 #include "merc.h"
 #include "olc.h"
 
+//static char const rcsid[] = 
+    //"$Id: olc_skills.c,v 1.3.4.4 2009/01/21 10:38:49 sasha Exp $";
 
 bool skedit(CHAR_DATA *ch, char *argument)
 {
     int i;
     char arg[MAX_STRING_LENGTH];
     char cmd[MAX_STRING_LENGTH];
-    struct skill_type *pSkill;
+    struct skill_type /**pSkill;*/;
 
-    EDIT_SKILL(ch, pSkill);
+   // EDIT_SKILL(ch, pSkill);
     smash_tilde(argument);
     strcpy(arg, argument);
     argument = one_argument(argument, cmd);

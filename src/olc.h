@@ -43,7 +43,7 @@
 /*
  * New typedefs.
  */
-typedef	bool OLC_FUN args( ( CHAR_DATA *ch, char *argument ) );
+typedef	bool OLC_FUN		args( ( CHAR_DATA *ch, char *argument ) );
 #define DECLARE_OLC_FUN( fun )	OLC_FUN    fun
 
 
@@ -80,7 +80,7 @@ DECLARE_SPELL_FUN( spell_null );
  * Interpreter Prototypes
  */
 bool aedit(CHAR_DATA *ch, char *argument);
-bool redit(CHAR_DATA *ch, char  *argument);
+bool redit(CHAR_DATA *ch, char *argument);
 bool medit(CHAR_DATA *ch, char *argument);
 bool oedit(CHAR_DATA *ch, char *argument);
 bool mpedit(CHAR_DATA *ch, char *argument);

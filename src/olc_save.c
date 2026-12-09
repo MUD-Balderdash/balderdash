@@ -29,7 +29,8 @@
 #include "olc.h"
 #include "config.h"
 
-
+//static char const rcsid[] =
+    //"$Id: olc_save.c,v 1.45.2.14 2009/01/21 10:38:49 sasha Exp $";
 
 /* dbdump.c */
 void dbdump(AREA_DATA *area);
@@ -1035,7 +1036,7 @@ void save_resets(FILE *fp, AREA_DATA *pArea)
 			break;
 
 	    	    case 'P':
-			if ((pLastObj = get_obj_index(pReset->arg1)) == NULL)
+			if ((pLastObj = get_obj_index(pReset->arg3)) == NULL)
 			{
 			    bugf("Save_resets: cannot find last obj %d in reset.", pReset->arg1);
 			    break;
@@ -1326,49 +1327,48 @@ void save_area(AREA_DATA *pArea)
 {
     FILE *fp;
 
-    if (!(fp = file_open(pArea->file_name, "w"))) {
-	    bugf("Open_area: file_open(\"%s\"", pArea->file_name);
-	    _perror(pArea->file_name);
-        return;
+    if (!(fp = file_open(pArea->file_name, "w")))
+    {
+	bugf("Open_area: file_open(\"%s\"", pArea->file_name);
+	_perror(pArea->file_name);
     }
-    //else if (pArea){
-    fprintf(fp, "#AREADATA\n");
-    fprintf(fp, "Version %d\n",   area_version);
-    fprintf(fp, "Name %s~\n",     pArea->name);
-    fprintf(fp, "Builders %s~\n", fix_string(pArea->builders));
-    fprintf(fp, "VNUMs %d %d\n",  pArea->min_vnum, pArea->max_vnum);
-    fprintf(fp, "Credits %s~\n",  pArea->credits);
-    fprintf(fp, "Security %d\n",  pArea->security);
+    else if (pArea)
+    {
+	fprintf(fp, "#AREADATA\n");
+	fprintf(fp, "Version %d\n",   area_version);
+	fprintf(fp, "Name %s~\n",     pArea->name);
+	fprintf(fp, "Builders %s~\n", fix_string(pArea->builders));
+	fprintf(fp, "VNUMs %d %d\n",  pArea->min_vnum, pArea->max_vnum);
+	fprintf(fp, "Credits %s~\n",  pArea->credits);
+	fprintf(fp, "Security %d\n",  pArea->security);
 
-    if (pArea->area_flags)
-        fprintf(fp, "Flags %s\n", fwrite_flag(pArea->area_flags));
+	if (pArea->area_flags)
+	    fprintf(fp, "Flags %s\n", fwrite_flag(pArea->area_flags));
 
-    fprintf(fp, "End\n\n\n\n");
+	fprintf(fp, "End\n\n\n\n");
 
-    save_mobiles(fp, pArea);
-    save_objects(fp, pArea);
-    save_rooms(fp, pArea);
-    save_specials(fp, pArea);
-    save_resets(fp, pArea);
-    save_shops(fp, pArea);
-    save_mobprogs(fp, pArea);
-    save_objprogs(fp, pArea);
-    save_roomprogs(fp, pArea);
-    save_chat_data(fp, pArea);
+	save_mobiles(fp, pArea);
+	save_objects(fp, pArea);
+	save_rooms(fp, pArea);
+	save_specials(fp, pArea);
+	save_resets(fp, pArea);
+	save_shops(fp, pArea);
+	save_mobprogs(fp, pArea);
+	save_objprogs(fp, pArea);
+	save_roomprogs(fp, pArea);
+	save_chat_data(fp, pArea);
 
-    if (pArea->helps && !STAILQ_EMPTY(&pArea->helps->helps))
-        save_helps(fp, pArea->helps);
+	if (pArea->helps && !STAILQ_EMPTY(&pArea->helps->helps))
+	    save_helps(fp, pArea->helps);
 
-    fprintf(fp, "#$\n");
-    fprintf(fp, "* charset=cp1251");
+	fprintf(fp, "#$\n");
+	fprintf(fp, "* charset=cp1251");
 
-    if (cfg.use_db)
-        dbdump(pArea);
-//    }
-//    else {
-//        return;
-//    }
-
+	if (cfg.use_db)
+	    dbdump(pArea);
+    }
+    else
+    	return;
 
     file_close(fp);
     return;
@@ -1384,17 +1384,23 @@ void do_asave(CHAR_DATA *ch, char *argument)
 {
     char arg1 [MAX_INPUT_LENGTH];
     AREA_DATA *pArea;
-    FILE *fp;
-    int value, sec;
+    //FILE *fp;
+    int value/*, sec*/;
 
-    fp = NULL;
+    //fp = NULL;
 
     if (!ch)       /* Do an autosave */
-	sec = 9;
+	{
+	//sec = 9;
+	}
     else if (!IS_NPC(ch))
-    	sec = ch->pcdata->security;
+    {
+		//sec = ch->pcdata->security;
+	}
     else
+	{
     	return;
+	}
 
 /*    {
 	save_area_list();

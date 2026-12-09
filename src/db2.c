@@ -35,7 +35,8 @@
 #include "merc.h"
 #include "db.h"
 
-
+//static char const rcsid[] =
+//    "$Id: db2.c,v 1.35.2.15 2007/04/18 06:09:02 Shagrad Exp $";
 
 /* values for db2.c */
 struct		social_type	social_table		[MAX_SOCIALS];

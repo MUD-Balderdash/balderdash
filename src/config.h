@@ -3,8 +3,8 @@
 #define CONFIG_H
 
 #include <sys/types.h>
+#include <stdint.h>
 #include "merc.h"
-#include "stdint.h"
 
 #define CONFIG_FILE	"mud.cfg"
 

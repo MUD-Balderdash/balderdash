@@ -32,6 +32,8 @@
 #include <time.h>
 #include "merc.h"
 
+//static char const rcsid[] =
+//    "$Id: drunk.c,v 1.7 2003/04/25 13:16:10 kemm Exp $";
 
 /* How to make a string look drunk... by Apex (robink@htsa.hva.nl) */
 /* Modified and enhanced for envy(2) by the Maniac from Mythran */

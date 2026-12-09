@@ -108,12 +108,14 @@
 #include <ctype.h>
 #include "merc.h"
 
+//static char const rcsid[] =
+   // "$Id: mapmaker.c,v 1.5.2.2 2011/03/10 23:39:59 mud Exp $";
 
-#define MAX_MAP 177 /* Shows 1/2 the given rooms (links) Always odd */
-#define MAP_MID 88 /* Always 2x+1 to get MAX_MAP (makes the middle */
+#define MAX_MAP 177 // Shows 1/2 the given rooms (links) Always odd
+#define MAP_MID 88 // Always 2x+1 to get MAX_MAP (makes the middle
 #define MAX_MAP_HASH 16
 
-/* -1 is already taken, all positives are taken, so start lower */
+// -1 is already taken, all positives are taken, so start lower
 #define NS_2WAY		-2
 #define NS_1WAYN	-3
 #define NS_1WAYS	-4
@@ -139,22 +141,22 @@
 #define EW_UNED		-24
 #define EW_UNWD		-25
 
-/* Structures that are used.*/
+// Structures that are used.
 typedef struct	map_qd		MAP_QD;
 typedef struct	map_visit	MAP_VISIT;
 typedef struct	map_param	MAP_PARAM;
 
-/* External information, used by many things.*/
+// External information, used by many things.
 extern MAP_QD *map_qd_free;
 extern MAP_QD *map_queue;
 extern MAP_VISIT *map_visit[MAX_MAP_HASH];
 extern MAP_VISIT *map_visit_free;
 extern int top_map_visit;
 extern int top_map_qd;
-/*extern int map[][];*/
+//extern int map[][];
 extern MAP_PARAM *mp;
 
-/* Function definitions*/
+// Function definitions
 void	  make_map(CHAR_DATA *ch, int x, int y);
 void	  add_to_map(CHAR_DATA *ch, ROOM_INDEX_DATA *room, int x, int y, int depth);
 void	  free_map_qd(MAP_QD *map_qd);
@@ -191,7 +193,7 @@ MAP_PARAM *mp;
 int map[MAX_MAP][MAX_MAP];
 
 
-/* Map parameters  Saved externally to avoid many arguments being used in map function*/
+// Map parameters  Saved externally to avoid many arguments being used in map function
 struct map_param
 {
     bool area;
@@ -201,19 +203,19 @@ struct map_param
     bool border;
     bool doors;
     int  depth;
-    bool col; /* Used to add the default colour back if needed - not used as much anymore*/
+    bool col; // Used to add the default colour back if needed - not used as much anymore
     bool mobs;
-    bool ter; /* Switches to terrain mode.*/
+    bool ter; // Switches to terrain mode.
     bool text;
     bool visited;
     char *desc; 
     char *portion;
-    char *colour; /* Stores the previous colour code used*/
+    char *colour; // Stores the previous colour code used
     bool valid;
 };
 
 
-/* visited room*/
+// visited room
 struct map_visit
 {
     MAP_VISIT	*next;
@@ -221,7 +223,7 @@ struct map_visit
     bool	valid;
 };
 
-/* Map queue data*/
+// Map queue data
 struct map_qd
 {
     MAP_QD	*next;
@@ -249,7 +251,7 @@ char *mpcolour(char *arg)
 }
 
 
-/* Free's all visited rooms from the map_visit hash table*/
+// Free's all visited rooms from the map_visit hash table
 void free_all_visits()
 {
     MAP_VISIT *map, *map_next;
@@ -267,7 +269,7 @@ void free_all_visits()
     return;
 }
 
-/* Adds a room as visited*/
+// Adds a room as visited
 void add_visited(int room)
 {
     MAP_VISIT *mv;
@@ -283,7 +285,7 @@ void add_visited(int room)
     return;
 }
 
-/* Returns T/F if room was visited*/
+// Returns T/F if room was visited
 bool has_visited(int room)
 {
     MAP_VISIT *map;
@@ -304,9 +306,8 @@ bool has_visited(int room)
     return visited;
 }
 
-/* Initialized the map, sets all values in grid to -1
-* As well it free's all previously visited rooms
-*/
+// Initialized the map, sets all values in grid to -1
+// As well it free's all previously visited rooms
 void init_map()
 {
     int x, y;
@@ -325,11 +326,11 @@ void init_mp(CHAR_DATA *ch)
 
     if (mp == NULL)
     {
-	/* wiznet("New map_param created", NULL, NULL, WIZ_MEM, 0, 0);*/
+	// wiznet("New map_param created", NULL, NULL, WIZ_MEM, 0, 0);
 	mp = alloc_perm(sizeof(*mp));
 	mp->portion = alloc_mem(256);
-	mp->desc = alloc_mem(MSL); /* max string*/
-	mp->colour = alloc_mem(16); /* just for colour*/
+	mp->desc = alloc_mem(MSL); // max string
+	mp->colour = alloc_mem(16); // just for colour
     }
 
     VALIDATE(mp);
@@ -352,14 +353,14 @@ void init_mp(CHAR_DATA *ch)
 
     if (ch != NULL)
     {
-	/* Can call function with NULL (if used externally)*/
+	// Can call function with NULL (if used externally)
 	sprintf(mp->desc, ch->in_room->description);
 	clean_map_string(ch);
     }
     return;
 }
 
-/* Hack of format_string in string.c*/
+// Hack of format_string in string.c
 void clean_map_string(CHAR_DATA *ch)
 {
     char xbuf[MAX_STRING_LENGTH];
@@ -486,7 +487,7 @@ void clean_map_string(CHAR_DATA *ch)
     return;		
 }
 
-/* In a function incase I want to mod it later*/
+// In a function incase I want to mod it later
 char *finish_map_text()
 {
     return mp->desc;
@@ -498,30 +499,30 @@ char *get_map_text()
     int size, count = 3, used = 0, j = 0;
     bool word = FALSE, done = FALSE;;
 
-    /* Quick leave check*/
+    // Quick leave check
     if (mp->desc[0] == '\0')
 	return "";
 
-    /* Find the size (spaces) left for text*/
+    // Find the size (spaces) left for text
     size = MAP_MID * 2;
     size -= mp->size * 2;
     if (mp->border)
 	size -= 2;
 
-    if (size < 4) /* Don't bother if we only have 3 or less*/
+    if (size < 4) // Don't bother if we only have 3 or less
 	return "";
 
-    /* Initialize output*/
+    // Initialize output
     sprintf(buf, "%s ", mpcolour("{w"));
 
-    /* Remove leading spaces*/
+    // Remove leading spaces
     for (; mp->desc[j] == ' '; j++, used++);
 
-    /* Leave if theres nothing left.*/
+    // Leave if theres nothing left.
     if (mp->desc[0] == '\0')
 	return "";
 
-    /* Put as many chars into the buf as we are allowed*/
+    // Put as many chars into the buf as we are allowed
     for (; j <= size; j++)
     {
 	if (mp->desc[j] == '\0')
@@ -534,7 +535,7 @@ char *get_map_text()
 	if (mp->desc[j] == ' ')
 	    word = TRUE;
 
-	/* Colour case*/
+	// Colour case
 	if (mp->desc[j] == '{')
 	{
 	    buf[count] = mp->desc[j];
@@ -563,14 +564,14 @@ char *get_map_text()
 
     }
 
-    if (word) /* Did we get 1 full word? backup to end of last word*/
+    if (word) // Did we get 1 full word? backup to end of last word
     {
 	for (; buf[count - 1] != ' '; count--, used--);
 
 	buf[count] = '\0';
 	strcpy(mp->portion, buf);			
     }
-    else /* No word.  Use a -*/
+    else // No word.  Use a -
     {
 	used--;
 	buf[count - 1] = '-';
@@ -578,7 +579,7 @@ char *get_map_text()
 	strcpy(mp->portion, buf);
     }
 
-    /* Roll everything back in our desc to remove what was used*/
+    // Roll everything back in our desc to remove what was used
     if (mp->desc[0] != '\0')
 	for (j = 0; (mp->desc[j] = mp->desc[used + j]) != '\0'; j++);
 
@@ -592,7 +593,7 @@ char *get_map_text()
 }
 
 
-/* Returns the colour of the link*/
+// Returns the colour of the link
 char *get_linkc(int link)
 {
     switch (link)
@@ -619,11 +620,11 @@ char *get_linkc(int link)
     default:
 	return mpcolour("{g");
     }
-    /* Somethin goofed*/
+    // Somethin goofed
     return mpcolour("{g");
 }
 
-/* Returns the character of the link*/
+// Returns the character of the link
 char *get_link(int link)
 {
     switch (link)
@@ -671,9 +672,8 @@ char *get_link(int link)
     return "?";
 }
 
-/* Returns the character of the room.
-* Change as you like
-*/
+// Returns the character of the room.
+// Change as you like
 char *get_mroom (CHAR_DATA *ch, int room)
 {
     ROOM_INDEX_DATA *rm;
@@ -683,14 +683,14 @@ char *get_mroom (CHAR_DATA *ch, int room)
     rm = get_room_index(room);
     shop = NULL;
 
-    /* Check for a shop. */
+    // Check for a shop. 
     LIST_FOREACH(keeper, &rm->people, room_link)
     {
 	if (IS_NPC(keeper) && (shop = keeper->pIndexData->pShop) != NULL)
 	    break;
     }
 
-    if (mp->ter) /* Terrain mode*/
+    if (mp->ter) // Terrain mode
     {
 	if (IS_SET(rm->room_flags, ROOM_KILL)
 	    || IS_SET(rm->room_flags, ROOM_NOFLY_DT)
@@ -715,8 +715,8 @@ char *get_mroom (CHAR_DATA *ch, int room)
 	    return "~";
 	case SECT_WATER_NOSWIM:
 	    return "~";
-	    /*case SECT_UNUSED: */
-	    /*	return "*"; */
+	    //case SECT_UNUSED:
+	    //	return "*";
 	case SECT_AIR:
 	    return "!";
 	case SECT_DESERT:
@@ -725,16 +725,16 @@ char *get_mroom (CHAR_DATA *ch, int room)
 	    return "?";
 	}
     }
-    /* End Terrain mode*/
+    // End Terrain mode
 
-    if (shop != NULL) /* Do we have a shop??*/
+    if (shop != NULL) // Do we have a shop??
 	return "S";
 
-    else if (IS_SET(rm->room_flags, ROOM_PET_SHOP)) /* How about a pet shop?*/
+    else if (IS_SET(rm->room_flags, ROOM_PET_SHOP)) // How about a pet shop?
 	return "P";
 
 
-    /* Default.*/
+    // Default.
     return "*";
 }
 
@@ -810,10 +810,10 @@ char *get_mroomc(CHAR_DATA *ch, int room)
 	}
 	sprintf(colorc, "{%c", code);
 	return mpcolour(colorc);
-    } /* End terrain mode */
+    } // End terrain mode
 
 
-    /* Does it have an up and a down? Can they get there?*/
+    // Does it have an up and a down? Can they get there?
     if ((rm->exit[DIR_UP] != NULL
 	 && can_see_room(ch, rm->exit[DIR_UP]->u1.to_room))
 	&& (rm->exit[DIR_DOWN] != NULL
@@ -837,7 +837,7 @@ char *get_mroomc(CHAR_DATA *ch, int room)
     }
     else if (rm->exit[DIR_UP] != NULL
 	     && can_see_room(ch, rm->exit[DIR_UP]->u1.to_room)
-	     && (mp->doors || !IS_SET(rm->exit[DIR_UP]->exit_info, EX_CLOSED))) /* Going up?*/
+	     && (mp->doors || !IS_SET(rm->exit[DIR_UP]->exit_info, EX_CLOSED))) // Going up?
     {
 	if (mp->mobs && mtype == 1)
 	{
@@ -854,7 +854,7 @@ char *get_mroomc(CHAR_DATA *ch, int room)
     }
     else if (rm->exit[DIR_DOWN] != NULL
 	     && can_see_room(ch, rm->exit[DIR_DOWN]->u1.to_room)
-	     && (mp->doors || !IS_SET(rm->exit[DIR_DOWN]->exit_info, EX_CLOSED))) /* Going down..*/
+	     && (mp->doors || !IS_SET(rm->exit[DIR_DOWN]->exit_info, EX_CLOSED))) // Going down..
     {
 	if (mp->mobs && mtype == 1)
 	{
@@ -869,7 +869,7 @@ char *get_mroomc(CHAR_DATA *ch, int room)
 	else
 	    return mpcolour("{B");
     }	
-    /* Default.*/
+    // Default.
     if (mp->col == TRUE)
     {
 	if (mp->mobs && mtype == 1)
@@ -896,19 +896,18 @@ char *get_mroomc(CHAR_DATA *ch, int room)
 	return mpcolour("{g");
 }
 
-/* Finds out what type of link to put between rooms
-* returns the link number
-*/
+// Finds out what type of link to put between rooms
+// returns the link number
 int put_link(ROOM_INDEX_DATA *room, int next, int dir)
 {
     ROOM_INDEX_DATA *other;
     EXIT_DATA  *exit, *org;
     int dir2;
 
-    /* Get the reverse dir*/
+    // Get the reverse dir
     dir2 = dir == 0 ? 2 : dir == 1 ? 3 : dir == 2 ? 0 : 1;
 
-    if (next > 0) /* Do we have a room there already?*/
+    if (next > 0) // Do we have a room there already?
     {
 	other = get_room_index(next);
 	exit = other->exit[dir2];
@@ -921,59 +920,59 @@ int put_link(ROOM_INDEX_DATA *room, int next, int dir)
 
     org = room->exit[dir];
 
-    if  (dir == DIR_NORTH) /* I'm going north*/
+    if  (dir == DIR_NORTH) // I'm going north
     {
-	if (exit == NULL) /* 1 way?*/
+	if (exit == NULL) // 1 way?
 	{
-	    if (other != NULL && org->u1.to_room == other) /* Is the link to that room?*/
+	    if (other != NULL && org->u1.to_room == other) // Is the link to that room?
 		return IS_SET(org->exit_info, EX_ISDOOR) ? NS_1WAYND : NS_1WAYN;
-	    else /* Goes that way but not to that room*/
+	    else // Goes that way but not to that room
 		return IS_SET(org->exit_info, EX_ISDOOR) ? NS_UNND : NS_UNN;
 	}		
-	else if (exit->u1.to_room == room) /* 2 way?*/		
+	else if (exit->u1.to_room == room) // 2 way?		
 	    return (IS_SET(exit->exit_info, EX_ISDOOR) || IS_SET(org->exit_info, EX_ISDOOR)) ? NS_2WAYD : NS_2WAY;
-	else if (exit->u1.to_room != room) /* 2 way collide?*/
+	else if (exit->u1.to_room != room) // 2 way collide?
 	    return (IS_SET(exit->exit_info, EX_ISDOOR) || IS_SET(org->exit_info, EX_ISDOOR)) ? NS_HITD : NS_HIT;
 	else
 	    return -1;
     }
-    else if (dir == DIR_SOUTH) /* I'm going south*/
+    else if (dir == DIR_SOUTH) // I'm going south
     {
-	if (exit == NULL) /* 1 way?*/
+	if (exit == NULL) // 1 way?
 	{
-	    if (org->u1.to_room == other) /* Is the link to that room?*/
+	    if (org->u1.to_room == other) // Is the link to that room?
 		return IS_SET(org->exit_info, EX_ISDOOR) ? NS_1WAYSD : NS_1WAYS;
-	    else /* Goes that way but not to that room*/
+	    else // Goes that way but not to that room
 		return IS_SET(org->exit_info, EX_ISDOOR) ? NS_UNSD : NS_UNS;
 	}
-	else if (exit->u1.to_room == room) /* 2 way?*/
+	else if (exit->u1.to_room == room) // 2 way?
 	    return (IS_SET(exit->exit_info, EX_ISDOOR) || IS_SET(org->exit_info, EX_ISDOOR)) ? NS_2WAYD : NS_2WAY;
-	else if (exit->u1.to_room != room) /* 2 way collide?*/
+	else if (exit->u1.to_room != room) // 2 way collide?
 	    return (IS_SET(exit->exit_info, EX_ISDOOR) || IS_SET(org->exit_info, EX_ISDOOR)) ? NS_HITD : NS_HIT;
 	else
 	    return -1;
     }
-    else if (dir == DIR_EAST) /* I'm going east*/
+    else if (dir == DIR_EAST) // I'm going east
     {
-	if (exit == NULL) /* 1 way?*/
+	if (exit == NULL) // 1 way?
 	{
-	    if (org->u1.to_room == other) /* Is the link to that room?*/
+	    if (org->u1.to_room == other) // Is the link to that room?
 		return IS_SET(org->exit_info, EX_ISDOOR) ? EW_1WAYED : EW_1WAYE;
-	    else /* Goes that way but no to that room*/
+	    else // Goes that way but no to that room
 		return IS_SET(org->exit_info, EX_ISDOOR) ? EW_UNED : EW_UNE;
 	}
-	else if (exit->u1.to_room == room) /* 2 way?*/
+	else if (exit->u1.to_room == room) // 2 way?
 	    return (IS_SET(exit->exit_info, EX_ISDOOR) || IS_SET(org->exit_info, EX_ISDOOR)) ? EW_2WAYD : EW_2WAY;
-	else if (exit->u1.to_room != room) /* 2 way collide?*/
+	else if (exit->u1.to_room != room) // 2 way collide?
 	    return (IS_SET(exit->exit_info, EX_ISDOOR) || IS_SET(org->exit_info, EX_ISDOOR)) ? EW_HITD : EW_HIT;
 	else
 	    return -1;
     }
-    else if (dir == DIR_WEST) /* I'm going west*/
+    else if (dir == DIR_WEST) // I'm going west
     {
-	if (exit == NULL) /* 1 way?*/
+	if (exit == NULL) // 1 way?
 	{
-	    if (org->u1.to_room == other) /* Is the link to that room?*/
+	    if (org->u1.to_room == other) // Is the link to that room?
 		return IS_SET(org->exit_info, EX_ISDOOR) ? EW_1WAYWD : EW_1WAYW;
 	    else
 		return IS_SET(org->exit_info, EX_ISDOOR) ? EW_UNWD : EW_UNW;
@@ -989,7 +988,7 @@ int put_link(ROOM_INDEX_DATA *room, int next, int dir)
 	return -1;	
 }
 
-/* Returns a new, clean map_visit*/
+// Returns a new, clean map_visit
 MAP_VISIT *new_map_visit()
 {
     static MAP_VISIT mapv_zero;
@@ -997,7 +996,7 @@ MAP_VISIT *new_map_visit()
 
     if (map_visit_free == NULL)
     {
-	/*wiznet("New map_visit created", NULL, NULL, WIZ_MEM, 0, 0);*/
+	//wiznet("New map_visit created", NULL, NULL, WIZ_MEM, 0, 0);
 	mapv = alloc_perm(sizeof(*mapv));
 	top_map_visit++;
     }
@@ -1016,7 +1015,7 @@ MAP_VISIT *new_map_visit()
     return mapv;
 }
 
-/* free's the map visit for future use*/
+// free's the map visit for future use
 void free_map_visit(MAP_VISIT *mapv)
 {
     if (!IS_VALID(mapv))
@@ -1027,7 +1026,7 @@ void free_map_visit(MAP_VISIT *mapv)
     return;
 }
 
-/* Returns a new map queue data*/
+// Returns a new map queue data
 MAP_QD *new_map_qd()
 {
     static MAP_QD map_zero;
@@ -1035,7 +1034,7 @@ MAP_QD *new_map_qd()
 
     if (map_qd_free == NULL)
     {
-	/*		wiznet("New map_qd created", NULL, NULL, WIZ_MEM, 0, 0);*/
+	//		wiznet("New map_qd created", NULL, NULL, WIZ_MEM, 0, 0);
 	map = alloc_perm(sizeof(*map));	
 	top_map_qd++;
     }
@@ -1056,7 +1055,7 @@ MAP_QD *new_map_qd()
     return map;
 }
 
-/* Free map queue data*/
+// Free map queue data
 void free_map_qd(MAP_QD *mqd)
 {
     if (!IS_VALID(mqd))
@@ -1067,22 +1066,22 @@ void free_map_qd(MAP_QD *mqd)
     return;
 }
 
-/* Add an MQD to the queue*/
+// Add an MQD to the queue
 void add_map_qd(MAP_QD *mqd)
 {
     MAP_QD *map;
 
-    /* Mark the room as visited*/
+    // Mark the room as visited
     add_visited(mqd->room);
 
-    /* Is there a mqd in the queue?  If not lets start it off*/
+    // Is there a mqd in the queue?  If not lets start it off
     if (map_queue == NULL)
     {
 	map_queue = mqd;
 	return;
     }
 
-    /* Lets add it at the end.  It has to wait in line..*/
+    // Lets add it at the end.  It has to wait in line..
     for (map = map_queue; map != NULL; map = map->next)
     {
 	if (map->next == NULL)
@@ -1094,7 +1093,7 @@ void add_map_qd(MAP_QD *mqd)
     return;	
 }
 
-/* Returns the next queue waiting in line*/
+// Returns the next queue waiting in line
 MAP_QD *next_map_qd()
 {
     MAP_QD *map;
@@ -1107,7 +1106,7 @@ MAP_QD *next_map_qd()
     return map;
 }
 
-/* Command to start it all.*/
+// Command to start it all.
 void do_map(CHAR_DATA *ch, char *argument)
 {
     int x = MAP_MID, y = MAP_MID, size = -1;
@@ -1119,7 +1118,7 @@ void do_map(CHAR_DATA *ch, char *argument)
 	 arg[0] != '\0';
 	 argument = one_argument(argument, arg))
     {
-	/* For every argument given..*/
+	// For every argument given..
 	if (is_number(arg))
 	{
 	    size = atoi(arg);
@@ -1150,11 +1149,11 @@ void do_map(CHAR_DATA *ch, char *argument)
 	    mp->visited = TRUE;
 
     }
-    if (!mp->tight && mp->size > 0) /* It's not a tight map, so we double it's size to make up for the extra links*/
+    if (!mp->tight && mp->size > 0) // It's not a tight map, so we double it's size to make up for the extra links
 	mp->size *= 2;
 
-    make_map(ch, x, y); /* Create your map - most important part*/
-    show_map(ch, x, y); /* Use the show_map routine to display it - can create different routines to suit taste or need*/
+    make_map(ch, x, y); // Create your map - most important part
+    show_map(ch, x, y); // Use the show_map routine to display it - can create different routines to suit taste or need
 
     send_to_char(
 		 "\n\r\n\r{x"
@@ -1170,24 +1169,24 @@ void do_map(CHAR_DATA *ch, char *argument)
     return;
 }
 
-/* make the map.  Meat of the whole thing*/
+// make the map.  Meat of the whole thing
 void make_map(CHAR_DATA *ch, int x, int y)
 {
-    /* Lets start out with a fresh grid and hash table*/
+    // Lets start out with a fresh grid and hash table
     init_map();
 
-    /* Add your startin point*/
+    // Add your startin point
     map[x][y] = ch->in_room->vnum;
-    /* Say you've visited your startin point*/
+    // Say you've visited your startin point
     add_visited(ch->in_room->vnum);
 
-    /* Use your starting point to begin the graphing process, with you in the middle*/
+    // Use your starting point to begin the graphing process, with you in the middle
     add_to_map(ch, ch->in_room, x, y, 0);
     return;	
 }
 
-/* get_?_start and get_?_to  functions are used to trim the map down so only the smallet, visible map is displayed*/
-/* returns their appropriate boundaries*/
+// get_?_start and get_?_to  functions are used to trim the map down so only the smallet, visible map is displayed
+// returns their appropriate boundaries
 int get_x_start()
 {
     int y, x, size = mp->size;
@@ -1208,7 +1207,7 @@ int get_x_start()
     return MAX_MAP - 1;
 }
 
-/* See above*/
+// See above
 int get_y_start()
 {
     int y, x, size = mp->size;
@@ -1230,7 +1229,7 @@ int get_y_start()
     return MAX_MAP - 1;
 }
 
-/* See above*/
+// See above
 int get_x_to()
 {
     int y, x, size = mp->size;
@@ -1251,7 +1250,7 @@ int get_x_to()
     return 0;	
 }
 
-/* See above*/
+// See above
 int get_y_to()
 {
     int y, x, size = mp->size;
@@ -1273,19 +1272,19 @@ int get_y_to()
     return 0;
 }
 
-/* The map display function*/
+// The map display function
 void show_map(CHAR_DATA *ch, int xxx, int yyy)
 {
     int x, x_to, x_from, y, y_to, y_from;
     char buf[MSL];
 
-    /* Get our trimming threashholds*/
+    // Get our trimming threashholds
     y_from = get_y_start();
     y_to = get_y_to();
     x_from = get_x_start();
     x_to = get_x_to();
 
-    /* Start out our buffer*/
+    // Start out our buffer
     sprintf(buf, "%c", '\0');
 
     mp->col = TRUE;
@@ -1306,34 +1305,44 @@ void show_map(CHAR_DATA *ch, int xxx, int yyy)
     {
 	for (x = x_from; x <= x_to; x++)
 	{
-	    if (map[x][y] != -1) /* Is there something here?*/
+	    if (map[x][y] != -1) // Is there something here?
 	    {
-		if (map[x][y] < -1) /* ? < -1 means a link type.  Lets buffer it*/
-		    sprintf(buf, "%s%s%s", buf, get_linkc(map[x][y]), get_link(map[x][y]));
-		else if (xxx == x && yyy == y) /* This is where we started.  Make sure to mark it with a special character*/
+		if (map[x][y] < -1) // ? < -1 means a link type.  Lets buffer it
+		{
+		    strcat(buf, get_linkc(map[x][y]));
+		    strcat(buf, get_link(map[x][y]));
+		}
+		else if (xxx == x && yyy == y) // This is where we started.  Make sure to mark it with a special character
 		{
 		    if (mp->col == TRUE)
-			sprintf(buf, "%s%s@", buf, mpcolour("{w{R"));
+		    {
+			strcat(buf, mpcolour("{w{R"));
+			strcat(buf, "@");
+		    }
 		    else
 		    {
 			mp->col = TRUE;
-			sprintf(buf, "%s%s@", buf, mpcolour("{R"));
+			strcat(buf, mpcolour("{R"));
+			strcat(buf, "@");
 		    }
 		}
-		else /* Must be a room*/
+		else // Must be a room
 		{
-		    sprintf(buf, "%s%s%s{g", buf, get_mroomc(ch, map[x][y]), get_mroom(ch, map[x][y]));
+		    strcat(buf, get_mroomc(ch, map[x][y]));
+		    strcat(buf, get_mroom(ch, map[x][y]));
+		    strcat(buf, "{g");
 		}
 	    }
-	    else /* Nothing's here..  Make a blank space*/
+	    else // Nothing's here..  Make a blank space
 	    {
 		if (mp->col == TRUE)
 		{
 		    mp->col = FALSE;
-		    sprintf(buf, "%s%s ", buf, mpcolour("{g"));
+		    strcat(buf, mpcolour("{g"));
+		    strcat(buf, " ");
 		}
 		else
-		    sprintf(buf, "%s ", buf);
+		    strcat(buf, " ");
 	    }
 	}
 
@@ -1374,37 +1383,36 @@ void show_map(CHAR_DATA *ch, int xxx, int yyy)
     {
 	printf_to_char("%s%s\n\r", ch, mpcolour("{w"), finish_map_text());
     }
-    /* We're done, so free the visits (I know, it's done twice, but it's safer this way)*/
+    // We're done, so free the visits (I know, it's done twice, but it's safer this way)
     free_all_visits();
     return;			
 }
 
-/* Uses a combination of a queue and recursion.  Takes you, does all the rooms around you
-* After that, it does all those rooms, then the rooms those generated..  until it stops
-*/
+// Uses a combination of a queue and recursion.  Takes you, does all the rooms around you
+// After that, it does all those rooms, then the rooms those generated..  until it stops
 void add_to_map(CHAR_DATA *ch, ROOM_INDEX_DATA *room, int x, int y, int depth)
 {
     EXIT_DATA *exit;
     MAP_QD *qd, *next_qd;
     int dir, num;
     bool fog, tight, aarea;
-    int qroom, qx, qy, qdepth; /* better memory management*/
+    int qroom, qx, qy, qdepth; // better memory management
 
-    /* Just to saved a few keystrokes*/
+    // Just to saved a few keystrokes
     fog = mp->fog;
     tight = mp->tight;
     aarea = mp->area;
 
 
-    /* Go in all 4 directions NESW, add the lines then add to map the next room*/
+    // Go in all 4 directions NESW, add the lines then add to map the next room
     for (dir = 0; dir < 4; dir++)
     {
 	if ((exit = room->exit[dir]) != NULL)
-	{/* We have an exit room to search!*/
+	{// We have an exit room to search!
 
-	    /* Add your conditions for not mapping that room here.*/
-	    if (!can_see_room(ch, exit->u1.to_room) /* Can they get there normally?*/
-		|| (fog && exit->u1.to_room->sector_type == SECT_MOUNTAIN) /* Is fog mod on?*/
+	    // Add your conditions for not mapping that room here.
+	    if (!can_see_room(ch, exit->u1.to_room) // Can they get there normally?
+		|| (fog && exit->u1.to_room->sector_type == SECT_MOUNTAIN) // Is fog mod on?
 		|| (mp->depth >= 0 && depth == mp->depth)
 		|| (mp->doors == FALSE && IS_SET(exit->exit_info, EX_CLOSED))
 		|| (mp->visited && !is_visited(ch, room->vnum)))
@@ -1414,12 +1422,12 @@ void add_to_map(CHAR_DATA *ch, ROOM_INDEX_DATA *room, int x, int y, int depth)
 
 	    switch (dir)
 	    {
-	    case DIR_NORTH: /* y - 1*/
-		if (!tight) /* Do we want our room links?*/
+	    case DIR_NORTH: // y - 1
+		if (!tight) // Do we want our room links?
 		{
-		    /* Num is used to control if we do every second point as a room, or every point*/
+		    // Num is used to control if we do every second point as a room, or every point
 		    num = 2;
-		    if (y - 2 < 0) /* Will we oversteap our bounds if we put try to put in this link?*/
+		    if (y - 2 < 0) // Will we oversteap our bounds if we put try to put in this link?
 			break;
 		    else
 			map[x][y-1] = put_link(room, map[x][y-2], dir);
@@ -1427,7 +1435,7 @@ void add_to_map(CHAR_DATA *ch, ROOM_INDEX_DATA *room, int x, int y, int depth)
 		else
 		    num = 1;
 
-		/* Cases where we WON'T add this room, and thereby search it*/
+		// Cases where we WON'T add this room, and thereby search it
 		if (y - num < 0
 		    || map[x][y-num] != -1
 		    || (room->area != exit->u1.to_room->area && !aarea)
@@ -1435,7 +1443,7 @@ void add_to_map(CHAR_DATA *ch, ROOM_INDEX_DATA *room, int x, int y, int depth)
 		{
 		    break;
 		}
-		/* It's passed the test, lets add it*/
+		// It's passed the test, lets add it
 		map[x][y-num] = exit->u1.to_room->vnum;
 		qd = new_map_qd();
 		qd->x = x;
@@ -1445,8 +1453,8 @@ void add_to_map(CHAR_DATA *ch, ROOM_INDEX_DATA *room, int x, int y, int depth)
 		add_map_qd(qd);					
 		break;
 
-	    case DIR_EAST: /* x + 1*/
-		if (!tight) /* See all comments above.*/
+	    case DIR_EAST: // x + 1
+		if (!tight) // See all comments above.
 		{
 		    num = 2;
 		    if (x + 2 > MAX_MAP - 1)
@@ -1473,7 +1481,7 @@ void add_to_map(CHAR_DATA *ch, ROOM_INDEX_DATA *room, int x, int y, int depth)
 		add_map_qd(qd);					
 		break;
 
-	    case DIR_SOUTH: /* y + 1*/
+	    case DIR_SOUTH: // y + 1
 		if (!tight)
 		{
 		    num = 2;
@@ -1501,7 +1509,7 @@ void add_to_map(CHAR_DATA *ch, ROOM_INDEX_DATA *room, int x, int y, int depth)
 		add_map_qd(qd);					
 		break;
 
-	    case DIR_WEST: /* x - 1*/
+	    case DIR_WEST: // x - 1
 		if (!tight)
 		{
 		    num = 2;
@@ -1530,22 +1538,22 @@ void add_to_map(CHAR_DATA *ch, ROOM_INDEX_DATA *room, int x, int y, int depth)
 		break;
 	    default:
 		break;
-	    } /* End of dir switch*/
-	} /* End of exit existing*/
-    } /* end of searching NESW from our point*/
+	    } // End of dir switch
+	} // End of exit existing
+    } // end of searching NESW from our point
 
-    next_qd = next_map_qd(); /* But wait!  Is there another room in the queue to search?*/
+    next_qd = next_map_qd(); // But wait!  Is there another room in the queue to search?
 
     if (next_qd != NULL)
-    { /* Looks like it.  Lets search this point just like we did when we first started this whole thing*/
+    { // Looks like it.  Lets search this point just like we did when we first started this whole thing
 	qroom = next_qd->room;
 	qx = next_qd->x;
 	qy = next_qd->y;
 	qdepth = next_qd->depth;
-	/* In this way I cn free the qdata before the recursive call, meaning it's available right away instead of after all the recursion is done.*/
+	// In this way I cn free the qdata before the recursive call, meaning it's available right away instead of after all the recursion is done.
 
 	free_map_qd(next_qd);
-	/* Is it a valid room?  Lets double check*/
+	// Is it a valid room?  Lets double check
 	if (get_room_index(qroom) != NULL)
 	    add_to_map(ch, get_room_index(qroom), qx, qy, qdepth);
     }

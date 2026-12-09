@@ -9,7 +9,8 @@
 #include "merc.h"
 #include "config.h"
 
-
+//static char const rcsid[] =
+    //"$Id: config.c,v 1.6 2005/03/30 09:38:50 kemm Exp $";
 
 #undef KEY
 #undef SKEY

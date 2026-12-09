@@ -35,6 +35,8 @@
 #include "olc.h"
 #include "config.h"
 
+//static char const rcsid[] =
+    //"$Id: interp.c,v 1.105.2.44 2014/01/26 19:16:54 mud Exp $";
 
 bool	check_social	args((CHAR_DATA *ch, char *command, char *argument));
 bool 	convert_trans(CHAR_DATA *ch, char *arg);
@@ -117,6 +119,9 @@ const	struct	cmd_type	cmd_table	[] =
     { "run",		do_run,		POS_STANDING,	 0,  LOG_NORMAL, 0 },
     { "gallop",		do_gallop,	POS_STANDING,	 0,  LOG_NORMAL, 0 },
     { "scribe",		do_scribe,	POS_STANDING,	 0,  LOG_NORMAL, 0 },
+    { "scratchmark",	do_scratchmark,	POS_RESTING,	 0,  LOG_NORMAL, 0 },
+    { "disordermind",	do_disordermind,	POS_STANDING,	 0,  LOG_NORMAL, 0 },
+    { "feedtotem",	do_feedtotem,	POS_STANDING,	 0,  LOG_NORMAL, 0 },
     { "insert",		do_insert,	POS_RESTING,	 0,  LOG_NORMAL, 0 },
     { "cover",		do_cover,	POS_RESTING,	 0,  LOG_NORMAL, 0 },
     { "lostcommand",	do_lost_command,	POS_SLEEPING,	 0,  LOG_NORMAL, 0 },
@@ -158,12 +163,16 @@ const	struct	cmd_type	cmd_table	[] =
     { "встать",		do_stand,	POS_SLEEPING,	 0,  LOG_NORMAL, 1 },
     { "всмотреться",	do_good_look,	POS_STANDING,	 0,  LOG_NORMAL, 1 },
     { "говорить",	do_tell_,	POS_RESTING,	 0,  LOG_NORMAL, 1 },
+    { "пговорить",	do_ptell,	POS_SLEEPING,	 0,  LOG_NORMAL, 1 },
     { "отпереть",       do_unlock,      POS_RESTING,     0,  LOG_NORMAL, 1 },
     { "второе",		do_second,	POS_RESTING,	 0,  LOG_NORMAL, 1 },
     { "спать",		do_sleep,	POS_SLEEPING,	 0,  LOG_NORMAL, 1 },
     { "небо",		do_look_sky,	POS_RESTING,	 0,  LOG_NORMAL, 1 },
     { "побежать",	do_run,		POS_STANDING,	 0,  LOG_NORMAL, 1 },
     { "начертать",	do_scribe,	POS_STANDING,	 0,  LOG_NORMAL, 1 },
+    { "нацарапать",	do_scratchmark,	POS_RESTING,	 0,  LOG_NORMAL, 1 },
+    { "обезумить",	do_disordermind,	POS_STANDING,	 0,  LOG_NORMAL, 0 },
+    { "кормитьтотем",	do_feedtotem,	POS_STANDING,	 0,  LOG_NORMAL, 0 },
     { "вставить",	do_insert,	POS_RESTING,	 0,  LOG_NORMAL, 1 },
     { "укутаться",	do_cover,	POS_RESTING,	 0,  LOG_NORMAL, 1 },
     { "лосткоманда", do_lost_command,	POS_SLEEPING,	 0,  LOG_NORMAL, 0 },
@@ -244,7 +253,9 @@ const	struct	cmd_type	cmd_table	[] =
     { "доход",		do_worth,	POS_SLEEPING,	 0,  LOG_NORMAL, 1 },
     { "боги",		do_wizlist,	POS_DEAD,        0,  LOG_NORMAL, 0 },
     { "покаяться",	do_repent,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
-    { "опрос",		do_votes,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
+    { "опрос",		do_votes,	POS_DEAD,	 0,  LOG_NORMAL, 1 },  
+	{ "мапер",		do_roomvnums,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
+	{ "maper",		do_roomvnums,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
 
     /*
      * Configuration commands.
@@ -286,6 +297,10 @@ const	struct	cmd_type	cmd_table	[] =
     { "email",		do_email,	POS_DEAD,	 0,  LOG_NORMAL, 0 },
     { "translit",	do_translit,	POS_DEAD,	 0,  LOG_NORMAL, 0 },
     { "notepad",	do_char_notepad,POS_DEAD,	 0,  LOG_NORMAL, 0 },
+#if !defined(__CYGWIN32__)
+    { "spellcheck",	do_spellcheck,	POS_DEAD,	 0,  LOG_NORMAL, 0 },
+#endif
+
     { "псевдони",	do_alia,	POS_DEAD,	 0,  LOG_NORMAL, 0 },
     { "псевдоним",	do_alias,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
     { "авто",		do_autolist,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
@@ -327,7 +342,10 @@ const	struct	cmd_type	cmd_table	[] =
     { "разрешить",	do_setip,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
     { "запис",		do_char_notepa, POS_DEAD,	 0,  LOG_NORMAL, 1 },
     { "записи",		do_char_notepad,POS_DEAD,	 0,  LOG_NORMAL, 1 },
-
+#if !defined(__CYGWIN32__)
+    { "проверка",	do_spellcheck,	POS_DEAD,	 0,  LOG_NORMAL, 0 },
+#endif
+    
     /*
      * Communication commands.
      */
@@ -790,8 +808,7 @@ const	struct	cmd_type	cmd_table	[] =
     { "success",	do_success,	POS_DEAD,	L5,  LOG_ALWAYS, 1 },
     { "fullsilence",	do_full_silence,POS_DEAD,	L1,  LOG_NORMAL, 1 },
     { "addapply",	do_addapply,	POS_DEAD,	IM,  LOG_ALWAYS, 1 },
-/*    { "limits",		do_limits,	POS_DEAD,	IM,  LOG_NORMAL, 1 },
- */
+    { "limits",		do_limits,	POS_DEAD,	IM,  LOG_NORMAL, 1 },
     { "immquest",	do_immquest,	POS_DEAD,	IM,  LOG_ALWAYS, 0 },
     { "squest",		do_charquest,	POS_DEAD,	0,   LOG_ALWAYS, 0 },
     { "immnotepad",	do_immnotepad,	POS_DEAD,	IM,  LOG_ALWAYS, 1 },
@@ -937,8 +954,7 @@ const	struct	cmd_type	cmd_table	[] =
     { "иммсравнить",	do_immcompare,	POS_DEAD,	IM,  LOG_NORMAL, 1 },
 
     { "порт",		do_port,	POS_DEAD,	IM,  LOG_NORMAL, 1 },
-/*    { "лимиты",		do_limits,	POS_DEAD,	IM,  LOG_NORMAL, 1 },
-*/
+    { "лимиты",		do_limits,	POS_DEAD,	IM,  LOG_NORMAL, 1 },
     { "добавитьэфф",	do_addapply,	POS_DEAD,	IM,  LOG_ALWAYS, 1 },
     { "омир",		do_wpeace,	POS_DEAD,	L4,  LOG_ALWAYS, 1 },
     { "путь",		do_shortestpath, POS_DEAD,	L4,  LOG_ALWAYS, 1 },
@@ -963,11 +979,6 @@ const	struct	cmd_type	cmd_table	[] =
     { "проклясть",    	do_gods_curse,	POS_DEAD,       IM,  LOG_NORMAL, 1 },
     { "ловушки",    	do_deathtraps,	POS_DEAD,       L5,  LOG_NORMAL, 1 },
     { "иммзаписи",	do_immnotepad,	POS_DEAD,	IM,  LOG_ALWAYS, 1 },
-    /* 2018 */
-    { "immaffects",	do_immaffects,	POS_DEAD,	IM,  LOG_NORMAL, 0 },
-    { "иммэффекты",	do_immaffects,	POS_DEAD,	IM,  LOG_NORMAL, 1 },
-    
-    
     /*
     Bank
     */
@@ -1032,8 +1043,8 @@ const	struct	cmd_type	cmd_table	[] =
 
     { "lookmap",	do_lookmap,	POS_STANDING,	1,	LOG_NORMAL, 0 },
     { "карта",		do_lookmap,	POS_STANDING,	1,	LOG_NORMAL, 1 },
- //   { "arena",  	do_arena,	POS_DEAD,	IM,	LOG_NORMAL, 1 },
- //  { "арена",  	do_arena,	POS_DEAD,	IM,	LOG_NORMAL, 1 },
+    { "arena",  	do_arena,	POS_DEAD,	IM,	LOG_NORMAL, 1 },
+    { "арена",  	do_arena,	POS_DEAD,	IM,	LOG_NORMAL, 1 },
     { "recipe",  	do_recipe,	POS_DEAD,	L5,	LOG_NORMAL, 1 },
     { "рецепт",  	do_recipe,	POS_DEAD,	L5,	LOG_NORMAL, 1 },
 
@@ -1318,8 +1329,7 @@ void interpret(CHAR_DATA *ch, char *argument)
 	    sprintf(bfr, "%s :: %s in room: [%d]\n", tm, logline,
 		    ch->in_room != NULL ? ch->in_room->vnum : 0);
 	    sprintf(logname, "%s%s", LOG_DIR, ch->name);
-	    /*recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
-*/
+	    recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
 	    _log_string(bfr, logname);
 	}
 #endif
@@ -1576,21 +1586,35 @@ bool check_social(CHAR_DATA *ch, char *command, char *argument)
 	    switch (number_bits(4))
 	    {
 	    case 0:
-
 	    case 1: case 2: case 3: case 4:
 	    case 5: case 6: case 7: case 8:
-		act(social_table[cmd].others_found,
-		    victim, NULL, ch, TO_NOTVICT);
-		act(social_table[cmd].char_found,
-		    victim, NULL, ch, TO_CHAR   );
-		act(social_table[cmd].vict_found,
-		    victim, NULL, ch, TO_VICT   );
+		act(social_table[cmd].others_found, victim, NULL, ch, TO_NOTVICT);
+		act(social_table[cmd].char_found, victim, NULL, ch, TO_CHAR   );
+		act(social_table[cmd].vict_found, victim, NULL, ch, TO_VICT   );
 		break;
 
-	    case 9: case 10: case 11: case 12:
-		act("$n шлепает $N3.",  victim, NULL, ch, TO_NOTVICT);
-		act("Ты шлепаешь $N3.",  victim, NULL, ch, TO_CHAR   );
-		act("$n шлепает тебя.", victim, NULL, ch, TO_VICT   );
+	    case 9:
+		act("$n вопросительно смотрит на $N3.",  victim, NULL, ch, TO_NOTVICT);
+		act("Ты вопросительно смотришь на $N3.",  victim, NULL, ch, TO_CHAR   );
+		act("$n вопросительно смотрит на тебя.", victim, NULL, ch, TO_VICT   );
+		break;
+
+	    case 10:
+		act("$n наступает $N2 на ногу!",  victim, NULL, ch, TO_NOTVICT);
+		act("Ты наступаешь $N2 на ногу!",  victim, NULL, ch, TO_CHAR   );
+		act("$n наступает тебе на ногу!.", victim, NULL, ch, TO_VICT   );
+		break;
+
+	    case 11:
+		act("$n делает вид, что не при делах.",  victim, NULL, ch, TO_NOTVICT);
+		act("Ты делаешь вид, что не при делах.",  victim, NULL, ch, TO_CHAR   );
+		act("$n делает вид, что не при делах.", victim, NULL, ch, TO_VICT   );
+		break;
+
+	    case 12:
+		act("$n хранит невозмутимость.",  victim, NULL, ch, TO_NOTVICT);
+		act("Ты хранишь невозмутимость.",  victim, NULL, ch, TO_CHAR   );
+		act("$n хранит невозмутимость.", victim, NULL, ch, TO_VICT   );
 		break;
 	    }
 	}
@@ -1625,7 +1649,6 @@ bool is_number (char *arg)
 
 
 /*
- * DEBUG001
  * Given a string like 14.foo, return 14 and 'foo'
  */
 int number_argument(char *argument, char *arg)
@@ -1633,14 +1656,16 @@ int number_argument(char *argument, char *arg)
     char *pdot;
     int number;
 
-    for (pdot = argument; *pdot != '\0'; pdot++){
-        if (*pdot == '.'){
-            *pdot = '\0';
-            number = atoi(argument);
-            *pdot = '.';
-            strcpy(arg, pdot+1);
-            return number;
-        }
+    for (pdot = argument; *pdot != '\0'; pdot++)
+    {
+	if (*pdot == '.')
+	{
+	    *pdot = '\0';
+	    number = atoi(argument);
+	    *pdot = '.';
+	    strcpy(arg, pdot+1);
+	    return number;
+	}
     }
 
     strcpy(arg, argument);
@@ -1674,14 +1699,15 @@ int mult_argument(char *argument, char *arg)
 
 
 /*
- * Выберите один аргумент из строки и верните остальные.
+ * Pick off one argument from a string and return the rest.
  * Understands quotes.
  */
 char *one_argument(char *argument, char *arg_first)
 {
     char cEnd;
 
-    if (argument == NULL || argument[0] == '\0'){
+    if (argument == NULL || argument[0] == '\0')
+    {
   	*arg_first = '\0';
     	return argument;
     }
@@ -1694,14 +1720,16 @@ char *one_argument(char *argument, char *arg_first)
     if (*argument == '\'' || *argument == '"')
 	cEnd = *argument++;
 
-    while (*argument != '\0'){
-		if (*argument == cEnd){
-			argument++;
-			break;
-		}
-		*arg_first = LOWER(*argument);
-		arg_first++;
-		argument++;
+    while (*argument != '\0')
+    {
+	if (*argument == cEnd)
+	{
+	    argument++;
+	    break;
+	}
+	*arg_first = LOWER(*argument);
+	arg_first++;
+	argument++;
     }
     *arg_first = '\0';
 
@@ -1812,7 +1840,7 @@ void do_socials(CHAR_DATA *ch, char *argument)
     int iSocial;
     int col;
     extern int social_count;
-    STRING_DATA sorted_commands_list[social_count];
+    STRING_DATA sorted_commands_list[social_count+1];
 
     col = 0;
 

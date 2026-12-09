@@ -8,7 +8,8 @@
 #include "interp.h"
 #include "recycle.h"
 
-
+//static char const rcsid[] =
+    //"$Id: quest.c,v 1.47.2.29 2014/01/25 21:42:33 mud Exp $";
 
 
 #define QUEST_COPPER 1218
@@ -50,6 +51,11 @@ const struct quest_desc_type quest_desc[] =
     {
 	"квестовые перчатки", 	"Перчатки силы",
 	"Перчатки силы лежат здесь, ожидая возвращения к своему хозяину."
+    },
+
+    {
+	"квестовый гриб", 	"Гриб прозрения",
+	"Гриб прозрения лежит здесь, ожидая возвращения к своему хозяину."
     },
 
     {
@@ -199,6 +205,7 @@ void end_quest(CHAR_DATA *ch, int to_next)
     ch->pcdata->questmob = 0;
     ch->pcdata->questobj = 0;
     ch->pcdata->quest_type = 0;
+    ch->pcdata->questwhere[0] = 0;
     ch->pcdata->nextquest = to_next;
 }
 
@@ -208,6 +215,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
     OBJ_DATA *obj = NULL;
     MOB_INDEX_DATA *questinfo;
     char buf [MAX_STRING_LENGTH];
+    char buf2 [MAX_STRING_LENGTH];
     char arg1 [MAX_INPUT_LENGTH];
     char arg2 [MAX_INPUT_LENGTH];
     int i;
@@ -226,47 +234,30 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	 { "Potion of Extra Healing", "extra healing", 300, TRUE,  4639,  0},
 	 { "Potion of Sanctuary",     "sanctuary",     150, TRUE,  3081,  0},
 	 */
-	{ "-- === Д О С П Е Х И === ---", "d1", 	0, FALSE, 0, &ch->gold },
 
-	{ "{BКвестовый {gшлем{x",         "шлем",      450, TRUE, 1214,  0},
-	{ "{BКвестовый {gпатронташ{x",    "патронташ", 500, TRUE, 1215,  0},
-	{ "{gОрден {Bквестера{x",         "орден",     500, TRUE, 1216,  0},
-	{ "{BКвестовый {Wплащ{x",         "плащ",      1000,TRUE, 1282,  0},
-	{ "{BКвестовый {gбраслет{x",      "браслет",   1000, TRUE, 1284,  0},
-	{ "{WКольцо {Bквестера{x",        "кольцо",    1000, TRUE, 1217,  0},
-	{ "{RБотфорты {rквестера{x",      "ботфорты",  5000, TRUE, 1283,  0},
-	{ "{WДух искателя{x",        	  "дух",       10000, TRUE, 1286,  0},
+//	{ "Квестовый шлем", 	          "шлем",      250, TRUE, 1214,  0},
+	{ "Квестовый патронташ",          "патронташ", 500, TRUE, 1215,  0},
+//	{ "Орден квестера",               "орден",     500, TRUE, 1216,  0},
+//	{ "Квестовый плащ", 	          "плащ",      2000, TRUE, 1282,  0},
+//	{ "Квестовый браслет",            "браслет",   3000, TRUE, 1284,  0},
+	{ "{RБотфорты {rквестера{x",      "ботфорты",  3500, TRUE, 1283,  0},
+	{ "{WДух искателя{x",             "дух",       5000, TRUE, 1286,  0},
+	{ "Кольцо квестера",              "кольцо",    1000, TRUE, 1217,  0},
 
-	{ "----- === Щ И Т Ы === -----", "d1", 	0, FALSE, 0, &ch->gold },
+	{ "Маленький квестовый щит",      "маленький", 500, TRUE, 1230,  0},
+	{ "Средний квестовый щит",        "средний",   500, TRUE, 1228,  0},
+	{ "Большой квестовый щит",        "большой",   500, TRUE, 1229,  0},
 
-	
-	{ "Маленький квестовый щит",      "маленький", 2500, TRUE, 1230,  0},
-	{ "Средний квестовый щит",        "средний",   2500, TRUE, 1228,  0},
-	{ "Большой квестовый щит",        "большой",   2500, TRUE, 1229,  0},
-
-	{ "--- === О Р Д Е Н А === ---", "d2", 	0, FALSE, 0, &ch->gold },
-
-	{ "{yМедный орден Квестера{x",    "медный",    10, TRUE, QUEST_COPPER, 0 },
+	{ "{yМедный орден Квестера{x",    "медный",    100, TRUE, QUEST_COPPER, 0 },
 	{ "{YБронзовый орден Квестера{x", "бронзовый", 200, TRUE, QUEST_BRONZE, 0 },
 	{ "{CСеребряный орден Квестера{x","серебряный", 400, TRUE, QUEST_SILVER, 0 },
 	{ "{RЗолотой орден Квестера{x",	  "золотой",   600, TRUE, QUEST_GOLD,   0 },
-	{ "{WПлатиновый орден Квестера{x","платиновый", 1500, TRUE, QUEST_PLATIN, 0 },
-
-	{ "--- === П Р О Ч Е Е === ---", "d3", 	0, FALSE, 0, &ch->gold },
-
-	{ "Книга знаний",                 "книга",      5, TRUE,  3389, 0 },
-	{ "зелье полного восстановления", "зелье",      50, TRUE, 1223, 0 },
-	{ "фляжка", 			  "фляжка",      200, TRUE, 1225, 0 },
-	{ "1000 золота",     		  "1000 золота", 250, FALSE, 1000, &ch->gold },
-	{ "{GПосмертие{x",     		  "d4", 	3000, FALSE, 1000, &ch->gold },
-	{ "{GБессмертие{x",    		  "d5", 	5000, FALSE, 1000, &ch->gold },
-
-	{ "* === А Р Т Е Ф А К Т Ы === ", "d4", 	0, FALSE, 0, &ch->gold },
-
-	{ "Руна (Золотая руна)",     	  "руна", 		30000, TRUE, 547, 0 },
-	{ "Метеорит (Обломок метеорита)", "метеорит", 		20000, TRUE, 555, 0 },
-	{ "Обломок необычного металла",   "обломок металла", 	20000, TRUE, 561, 0 },
-
+//	{ "{WПлатиновый орден Квестера{x","платиновый", 1500, TRUE, QUEST_PLATIN, 0 },
+	{ "Книга знаний",                 "книга",     20, TRUE,  3389, 0 },
+	{ "1000 золотых", 		  "1000 золотых", 500, FALSE, 1000, &ch->gold },
+	{ "зелье полного восстановления", "зелье",     50, TRUE, 1223, 0 },
+	{ "фляжка", 			  "фляжка",    250, TRUE, 1225, 0 },
+	{ "корм для тотемных животных",	  "корм",      10, TRUE, OBJ_MEAL_FOR_TOTEM, 0 },
 	{ NULL, NULL, 0, FALSE, 0, 0  } /* Never remove this!!! */
     };
 
@@ -326,8 +317,8 @@ void do_quest(CHAR_DATA *ch, char *argument)
 		{
 		    if (ch->pcdata->questobjname)
 		    {
-			sprintf(buf, "Ты сейчас ищешь легендарный предмет - %s!\n\r",
-				cases(ch->pcdata->questobjname, 6));
+			sprintf(buf, "Ты сейчас ищешь легендарный предмет - {W%s{x!\n\r%s\n\r",
+				cases(ch->pcdata->questobjname, 6), ch->pcdata->questwhere);
 			send_to_char(buf, ch);
 			return;
 		    }
@@ -337,8 +328,8 @@ void do_quest(CHAR_DATA *ch, char *argument)
 		    questinfo = get_mob_index(ch->pcdata->questmob);
 		    if (questinfo != NULL)
 		    {
-			sprintf(buf,"Тебе надо уничтожить %s!\n\r",
-				cases(questinfo->short_descr, 3));
+			sprintf(buf,"Тебе надо уничтожить {W%s{x!\n\r%s\n\r",
+				cases(questinfo->short_descr, 3), ch->pcdata->questwhere);
 			send_to_char(buf, ch);
 			return;
 		    }
@@ -376,45 +367,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	    }
 	    return;
 	}
-	else if (!strcmp(arg1, "score") || !strcmp(arg1, "счет"))
-	{
-	    sprintf(buf, "У тебя сейчас %d %s удачи. ",
-		    ch->pcdata->quest_curr,
-		    hours(ch->pcdata->quest_curr, TYPE_POINTS));
-	    send_to_char(buf, ch);
-
-	    sprintf(buf, "За свою жизнь ты набрал%s всего %d %s.\n\r",
-		    SEX_ENDING(ch),
-		    ch->pcdata->quest_accum,
-		    hours(ch->pcdata->quest_accum, TYPE_POINTS));
-	    send_to_char(buf, ch);
-	    return;
-	}
-
-	if (ch->position < POS_STANDING)
-	{
-	    send_to_char("Тебе нужно встать.\n\r", ch);
-	    return;
-	}
-
-
-     /* СЛЕДУЮЩИЕ  КОМАНДЫ РАБОТАЮТ ТОЛЬКО У СЕКРЕТАРЕЙ */
-	LIST_FOREACH(questman, &ch->in_room->people, room_link)
-	{
-	    if (IS_NPC(questman) && IS_SET(questman->act, ACT_QUESTER))
-		break;
-	}
-
-	if (questman == NULL)
-	{
-	    send_to_char("Ты не можешь этого здесь.\n\r", ch);
-	    return;
-	}
-
-
-
-	/** БЕССМЕРТИЕ */
-	if (!strcmp(arg1, "бессмертие"))
+/* 	else if (!strcmp(arg1, "бессмертие"))
 	{
 	    if (ch->pcdata->temp_RIP)
 	    {
@@ -455,13 +408,39 @@ void do_quest(CHAR_DATA *ch, char *argument)
 		send_to_char("Ты обретаешь посмертие.\n\r", ch);
 		ch->pcdata->temp_RIP = 3;
 		return;
+	} */
+	else if (!strcmp(arg1, "score") || !strcmp(arg1, "счет"))
+	{
+	    sprintf(buf, "У тебя сейчас %d %s удачи. ",
+		    ch->pcdata->quest_curr,
+		    hours(ch->pcdata->quest_curr, TYPE_POINTS));
+	    send_to_char(buf, ch);
+
+	    sprintf(buf, "За свою жизнь ты набрал%s всего %d %s.\n\r",
+		    SEX_ENDING(ch),
+		    ch->pcdata->quest_accum,
+		    hours(ch->pcdata->quest_accum, TYPE_POINTS));
+	    send_to_char(buf, ch);
+	    return;
 	}
-	/* ***********************/
 
+	if (ch->position < POS_STANDING)
+	{
+	    send_to_char("Тебе нужно встать.\n\r", ch);
+	    return;
+	}
 
+	LIST_FOREACH(questman, &ch->in_room->people, room_link)
+	{
+	    if (IS_NPC(questman) && IS_SET(questman->act, ACT_QUESTER))
+		break;
+	}
 
-
-
+	if (questman == NULL)
+	{
+	    send_to_char("Ты не можешь этого здесь.\n\r", ch);
+	    return;
+	}
 
 	if (POS_FIGHT(questman))
 	{
@@ -485,12 +464,13 @@ void do_quest(CHAR_DATA *ch, char *argument)
 				continue;
 			}
 
-			if (a_obj->item_type == ITEM_CONTAINER)
+/* Запрещаем секретарю рыться в контейнерах перса в поисках артефактов 20211101 */
+/*			if (a_obj->item_type == ITEM_CONTAINER)
 			{
 				OBJ_DATA *a_lobj, *a_lobj_next;
 		    	
 				for (a_lobj = a_obj->contains; a_lobj != NULL; a_lobj = a_lobj_next)
-    			{
+    				{
 					a_lobj_next = a_lobj->next_content;
 					if (a_lobj->item_type == ITEM_ARTIFACT)
 					{
@@ -500,15 +480,22 @@ void do_quest(CHAR_DATA *ch, char *argument)
 					}
 				}
 			}
+*/
     	}
 
-		if (level != 0 )
+		if (level)
 		{
+/* убираем грабительский тариф 20210709
 			level = number_range(1, level/2 < 0 ? 1 : level/2);
+*/
+/* не даем теперь кп за артефакты 20210628
 			ch->pcdata->quest_curr += level;
-	    	ch->pcdata->quest_accum += level;
-	 		sprintf(buf, "Ты продаешь свои артефакты за %d QP.\n\r", level);
-	    	send_to_char(buf, ch);
+			ch->pcdata->quest_accum += level;
+*/
+// зато даем за артефакты бронзу 20210628
+			ch->pcdata->bronze += level;
+	 		sprintf(buf, "Ты продаешь свои артефакты за %d бронзы.\n\r", level);
+			send_to_char(buf, ch);
 		}
 		else
 		{
@@ -516,6 +503,45 @@ void do_quest(CHAR_DATA *ch, char *argument)
 		}
 
 	    return;
+	}
+	else if (!strcmp(arg1, "sign") || !strcmp(arg1, "знак"))
+	{
+		if (ch->pcdata->bronze < 5000) {
+			do_say(questman, "У тебя нет столько бронзы.");
+			return;
+		}
+		ch->pcdata->bronze -= 5000;
+		obj_to_char(create_object(get_obj_index(OBJ_VNUM_RUNE_SIGN), 1), ch);
+		do_say(questman, "Вот тебе рунный знак.");
+		return;
+	}
+	else if (!strcmp(arg1, "sign") || !strcmp(arg1, "зубы"))
+	{
+		OBJ_DATA *a_obj, *a_obj_next;
+		int cnt = 0;
+		char buf[MAX_INPUT_LENGTH];
+
+    		for (a_obj = ch->carrying; a_obj != NULL; a_obj = a_obj_next)
+    		{
+			a_obj_next = a_obj->next_content;
+			if (a_obj->pIndexData->vnum == OBJ_VNUM_MOTH_TOOTH)
+			{
+				cnt++;
+				extract_obj(a_obj, TRUE, TRUE);
+			}
+		}
+		if (cnt *= 10)
+		{
+			sprintf(buf, "Норм зубы, я дам тебе за них %d бронзы.", cnt);
+			do_say(questman, buf);
+			ch->pcdata->bronze += cnt;
+			return;
+		}
+		else
+		{
+			do_say(questman, "А они у тебя есть? Достань из контейнера, если они там.");
+			return;
+		}
 	}
 	else if (!strcmp(arg1, "list") || !strcmp(arg1, "список"))
 	{
@@ -531,19 +557,17 @@ void do_quest(CHAR_DATA *ch, char *argument)
 		send_to_char("  [{WЦена{x]   [{WУровень{x]   [{WНазвание{x]\n\r", ch);
 		for (i = 0; reward_table[i].name != NULL; i++)
 		{
-		    int level;
+		    int level = 0;
 
 		    if (reward_table[i].object)
 		    {
 			OBJ_INDEX_DATA *pObjIndex;
 
-			pObjIndex = get_obj_index(reward_table[i].value);
-			level = pObjIndex->level;
+			if ((pObjIndex = get_obj_index(reward_table[i].value)))
+				level = pObjIndex->level;
 		    }	
-		    else
-			level = 0;
 
-		    sprintf(buf, "   {W%-5d{x       {W%-2d{x       {W%s{x\n\r",
+		    sprintf(buf, "   {W%-4d{x       {W%-2d{x       {W%s{x\n\r",
 			    reward_table[i].cost, level, reward_table[i].name);
 		    send_to_char(buf, ch);
 		}
@@ -701,32 +725,40 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	    {
 		if ((obj = (OBJ_DATA *) check_quest_complete(ch, questman, FALSE)) != NULL)
 		{
-		    int reward, pointreward, level;
+		    int reward, pointreward, level, speeddiv;
 
+/* быстрее выполнен квест - больше награда 20220204 */
+		    speeddiv = 100*(12 + ch->pcdata->qtime - ch->pcdata->countdown)/12;
 		    level = group_level(ch, AVG_GROUP_LEVEL);
 
 		    if (IS_SET(ch->pcdata->quest_type, QUEST_KILL_MOB))
-			pointreward = number_range(level/3, 3 * level / 2);
+//			pointreward = number_range(level/3, 3 * level / 2);
+			pointreward = ch->pcdata->questdiff*3/2*100/speeddiv;
 		    else
-			pointreward = number_range(level/4, level + 30 / (UMAX(1, ch->pcdata->qtime - ch->pcdata->countdown)));
+//			pointreward = number_range(level/4, level + 30 / (UMAX(1, ch->pcdata->qtime - ch->pcdata->countdown)));
+			pointreward = ch->pcdata->qtime*5*100/speeddiv;
 
 		    LIST_FOREACH_SAFE(fch, &ch->in_room->people, room_link, safe_fch)
 		    {
-			if (ch == fch || (!IS_NPC(fch) && IS_SET(fch->pcdata->quest_type, QUEST_GROUP) && is_same_group(ch, fch))){
-			    int pr, bonus = 0;
+			if (ch == fch || (!IS_NPC(fch) && IS_SET(fch->pcdata->quest_type, QUEST_GROUP) 
+					  && is_same_group(ch, fch)))
+			{
+			    int pr, rew_bronze;
+//			    int bonus = 0; //выпилена награда за компрессию как неактуальное 20210629
 
 			    reward = number_range(1, fch->level);
 
-			    pr = UMAX(1, pointreward) * (IS_SET(fch->pcdata->quest_type, QUEST_GROUP) ? UMAX(1, 3 * fch->level/(4 * level)) : 1);
-
+//			    pr = UMAX(1, pointreward) * (IS_SET(fch->pcdata->quest_type, QUEST_GROUP) ? UMAX(1, 3 * fch->level/(4 * level)) : 1);
+			    if (IS_SET(fch->pcdata->quest_type, QUEST_GROUP))
+				pr = pointreward*100*3/4*fch->level/level/100;
+			    else
+				pr = pointreward;
 
 //делаем постоянное утроение
-			/*  pr *= 2.75; */
-			    pr *= 12;
-
-				/* При УСИЛЕНИЯХ КВЕСТОМ: x1=1; x2=1.4; x3=1.8; x4=2.2; x5=2.6 */
-				pr *= (immquest.double_qp-1)/2 + 1 ;
-
+//тут было постоянное утроение (на самом деле упятерение), выпилено 20210625
+			    rew_bronze = pr/5;
+			    if (immquest.is_quest)
+				pr *= immquest.double_qp;
 
 			    if ((fch->count_holy_attacks > 0)||(fch->count_guild_attacks > 0))
 			    {
@@ -744,13 +776,21 @@ void do_quest(CHAR_DATA *ch, char *argument)
 			    }
 			    else
 			    {		
+				char tmp[100];
+
+				sprintf(tmp, hours(fch->pcdata->qtime - fch->pcdata->countdown, TYPE_MINUTES));
 				sprintf(buf, "%s говорит тебе: {RПоздравляю тебя с завершением квеста!{x\n\r"
-					"%s говорит тебе: {RВ награду я даю тебе %d %s удачи и %d золота.{x\n\r", 
+					"%s говорит тебе: {RТебе понадобилось на него %d %s.{x\n\r"
+					"%s говорит тебе: {RВ награду я даю тебе {Y%d %s удачи, %d золота и %d бронзы.{x\n\r", 
 					capitalize(questman->short_descr),
+					capitalize(questman->short_descr),
+					fch->pcdata->qtime - fch->pcdata->countdown, tmp,
 					capitalize(questman->short_descr),
 					pr, hours(pr, TYPE_POINTS),
-					reward);
-				if ((fch->classid == CLASS_ALCHEMIST && number_percent() >= 50) || IS_IMMORTAL(fch)){
+					reward, rew_bronze);
+				if ((fch->class == CLASS_ALCHEMIST && number_percent() >= 30)
+				|| IS_IMMORTAL(fch))
+				{	
 				    int rec, mrec, is;
 				    RECIPE_DATA *recipe;
 
@@ -763,34 +803,43 @@ void do_quest(CHAR_DATA *ch, char *argument)
 				    is = 0;
 
 
-				    while ((recipe != NULL && recipe->rlevel == 1) || is < 20){
-						rec = number_range(1,mrec);
-						recipe = get_recipe(rec);
-						is++;
+				    while ((recipe != NULL && recipe->rlevel == 1) || is < 20)
+				    {
+					rec = number_range(1,mrec);
+					recipe = get_recipe(rec);
+					is++;
 				    }			    
 
-				    if (recipe != NULL && recipe->value[0] != 0 && fch->level >= recipe->level){
-					/* && number_percent() > 12*recipe->rlevel) */
-						sprintf(buf,"%s%s говорит тебе: {RПовезло тебе, у меня тут рецептик завалялся! Сейчас покажу...{x\n\r"
-							"%s говорит тебе: {RВот, смотри, написано %s.{x\n\r"
-							"%s говорит тебе: {RИнгредиенты такие. ",
-							buf,
-							capitalize(questman->short_descr),
-							capitalize(questman->short_descr),
-							recipe->name,
-							capitalize(questman->short_descr));
+				    if (recipe != NULL 
+					&& recipe->value[0] != 0
+					&& fch->level >= recipe->level 
+					&& number_percent() > 12*recipe->rlevel)
+				    {
+					snprintf(buf2, MAX_STRING_LENGTH, "%s%s говорит тебе: {RПовезло тебе сегодня, у меня тут рецептик завалялся! Сейчас покажу...{x\n\r"
+						"%s говорит тебе: {RВот, смотри, написано: {G%s{R.{x\n\r"
+						"%s говорит тебе: {RИнгредиенты такие: {G",
+						buf,
+						capitalize(questman->short_descr),
+						capitalize(questman->short_descr),
+						recipe->name,
+						capitalize(questman->short_descr));
+					strcpy(buf, buf2);
 
-						for (i = 0; i != MAX_ING; i++)
-							if (recipe->value[i] != 0)
-							sprintf(buf, "%s%s. ",buf, capitalize(get_name_ing(recipe->value[i])));
+					for (i = 0; i != MAX_ING; i++)
+					    if (recipe->value[i] != 0)
+					    {
+						strcat(buf, capitalize(get_name_ing(recipe->value[i])));
+						strcat(buf, ". ");
+					    }
 
-						sprintf(buf, "%s{x\n\r",buf);
+					strcat(buf, "{x\n\r");
 				    }
 				}
 			    }
 
 			    send_to_char(buf, fch);
 
+/* выпилена награда за компрессию как неактуальное 20210629
 			    if (fch->desc && fch->desc->out_compress && pr >0 )
 			    {
 				bonus = UMAX(1, bonus/5);
@@ -799,14 +848,18 @@ void do_quest(CHAR_DATA *ch, char *argument)
 				send_to_char(buf, fch);
 				pr += bonus;
 			    }
+*/
 
 			    if (IS_SET(fch->pcdata->quest_type, QUEST_GET_OBJ))
 				extract_obj(obj, TRUE, TRUE);
 
-			    end_quest(fch, TO_NEXT_QUEST);
+// Если квест успешно выполнен, не мурыжим игрока, можем дать следующий сразу без задержки 20220215
+//			    end_quest(fch, TO_NEXT_QUEST);
+			    end_quest(fch, 0);
 			    fch->gold += reward;
 			    fch->pcdata->quest_curr += pr;
 			    fch->pcdata->quest_accum += pr;
+			    fch->pcdata->bronze += rew_bronze;
 			}
 		    }
 		    if (check_clan_group(ch) && IS_SET(ch->pcdata->quest_type, QUEST_GROUP))
@@ -859,12 +912,13 @@ void do_quest(CHAR_DATA *ch, char *argument)
 		    if (ch == fch || (!IS_NPC(fch) && IS_SET(fch->pcdata->quest_type, QUEST_GROUP) 
 				      && is_same_group(ch, fch)))
 		    {
-			end_quest(fch, 2*TO_NEXT_QUEST);
+			loose = ch->pcdata->qtime;
+			end_quest(fch, TO_NEXT_QUEST);
 
-			loose = number_range(1, 10);
+//			loose = number_range(1, 10);
 
 			if (immquest.is_quest)
-			    loose = 2 * loose * immquest.double_qp / 3;
+			    loose = loose * immquest.double_qp / 2;
 
 			fch->pcdata->quest_curr -= loose;
 			fch->pcdata->quest_accum -= loose;
@@ -872,9 +926,9 @@ void do_quest(CHAR_DATA *ch, char *argument)
 			sprintf(buf, "%s говорит тебе: {RТвой квест окончен. Ты теряешь %d %s удачи.{x\n\r"
 				"%s говорит тебе: {RКроме того, до следующего квеста тебе нужно подождать %d ",
 				capitalize(questman->short_descr), loose, hours(loose, TYPE_POINTS),
-				capitalize(questman->short_descr), 2*TO_NEXT_QUEST);
+				capitalize(questman->short_descr), TO_NEXT_QUEST);
 			send_to_char(buf, fch);
-			sprintf(buf, "%s.{x\n\r", hours(2*TO_NEXT_QUEST, TYPE_MINUTE));
+			sprintf(buf, "%s.{x\n\r", hours(TO_NEXT_QUEST, TYPE_MINUTE));
 			send_to_char(buf, fch);
 		    }
 		}
@@ -888,7 +942,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	    }
 	}
     }
-    send_to_char("Доступные команды: инфо, время, запросить, готово, выход, список, купить, счет, выключить, включить, бессмертие, посмертие, артефакт.\n\r", ch);
+    send_to_char("Доступные команды: инфо, время, запросить, готово, выход, список, купить, счет, выключить, включить, артефакт, знак, зубы.\n\r", ch);
     send_to_char("Для подробной информации набери '? квест'.\n\r", ch);
     return;
 }
@@ -975,7 +1029,8 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman, bool is_group)
 	return;
     }
 
-    qtime = number_range(10, 30);
+//    qtime = number_range(20, 30); //время выполнения квеста, по умолчанию было qtime = number_range(10, 30);
+    qtime = 24 + victim->level - ch->level; //меньше рандома, больше определенности в этот мир! 20220201
 
     LIST_FOREACH(fch, &ch->in_room->people, room_link)
     {
@@ -985,6 +1040,7 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman, bool is_group)
 	    fch->pcdata->questgiver = questman;
 	    SET_BIT(fch->act, PLR_QUESTING);
 	    fch->pcdata->quest_type = 0;
+	    fch->pcdata->questdiff = victim->level*victim->max_hit*(IS_SET(victim->act, ACT_ELITE) ? 2 : 1)/fch->level/100;
 	}
     }
 
@@ -1018,24 +1074,29 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman, bool is_group)
 	ch->pcdata->questobjname = str_dup(quest_desc[descnum].short_descr);
 
 	ch->pcdata->questobj = questitem->pIndexData->vnum;
-	sprintf(buf, "Подлые воры украли %s из королевской сокровищницы!", cases(questitem->short_descr, 6));
+	sprintf(buf, "Подлые воры украли {W%s{C из королевской сокровищницы!", cases(questitem->short_descr, 6));
 	do_say(questman, buf);
 	do_say(questman, "Придворный маг определил, где эта вещь теперь.");
 
-	sprintf(buf, "Ищи это в землях под названием %s в местечке %s!",
+	sprintf(buf, "Ищи это в землях под названием {W%s{C в местечке {W%s{C!",
 		room->area->name, room->name);
 	do_say(questman, buf);
 
 	SET_BIT(ch->pcdata->quest_type, QUEST_GET_OBJ);
+	sprintf(ch->pcdata->questwhere, "Это в землях {W%s {xв местечке {W%s{x.", room->area->name, room->name);
 
 	if (number_percent() < 30 || is_animal(victim))
+	{
 	    obj_to_room(questitem, room);
+	}
 	else
 	{
 	    obj_to_char(questitem, victim);
-	    sprintf(buf, "Эта вещь находится в руках у %s!", cases(victim->short_descr, 1));
+	    sprintf(buf, "Эта вещь находится в руках у {W%s{C!", cases(victim->short_descr, 1));
 	    do_say(questman, buf);
 	    SET_BIT(ch->pcdata->quest_type, QUEST_KILL_MOB);
+	    snprintf(buf, MAX_INPUT_LENGTH, "%s В руках у {W%s{x.", ch->pcdata->questwhere, cases(victim->short_descr, 1));
+	    strncpy(ch->pcdata->questwhere, buf, MAX_INPUT_LENGTH);
 	}
     }
     /* Quest to kill a mob */
@@ -1045,7 +1106,7 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman, bool is_group)
 
 	if (is_animal(victim))
 	{
-	    sprintf(buf, "Поступили слухи, что %s заражен%s бешенством, и уже многие пострадали от этого.",
+	    sprintf(buf, "Поступили слухи, что {W%s{C заражен%s бешенством, и уже многие пострадали от этого.",
 		    victim->short_descr, SEX_ENDING(victim));
 	    do_say(questman, buf);
 	    sprintf(buf, "Убей%s эту тварь!", is_group ? "те" : "");
@@ -1054,7 +1115,7 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman, bool is_group)
 	else switch(number_range(0, 1))
 	{
 	case 0:
-	    sprintf(buf, "%s задумал%s подлый заговор против правительства.",
+	    sprintf(buf, "{W%s{C задумал%s подлый заговор против правительства.",
 		    victim->short_descr, SEX_ENDING(victim));
 	    buf[0] = UPPER(buf[0]);
 	    do_say(questman, buf);
@@ -1063,7 +1124,7 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman, bool is_group)
 	    break;
 
 	case 1:
-	    sprintf(buf, "Гнусный преступник, %s, сбежал%s из тюрьмы!", victim->short_descr, SEX_ENDING(victim));
+	    sprintf(buf, "Гнусный преступник, {W%s{C, сбежал%s из тюрьмы!", victim->short_descr, SEX_ENDING(victim));
 	    do_say(questman, buf);
 +
 	    sprintf(buf, "С тех пор %s убил%s уже %d мирных жителей!", victim->short_descr, SEX_ENDING(victim), number_range(5, 30));
@@ -1076,12 +1137,13 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman, bool is_group)
 
 	if (room->name != NULL)
 	{
-	    sprintf(buf, "Ищи%s %s где-то поблизости от местечка %s!",
+	    sprintf(buf, "Ищи%s %s где-то поблизости от местечка {W%s{C!",
 		    is_group ? "те" : "", cases(victim->short_descr, 3), room->name);
 	    do_say(questman, buf);
 
-	    sprintf(buf, "Это находится в землях под названием %s.",
+	    sprintf(buf, "Это находится в землях под названием {W%s{C.",
 		    room->area->name);
+	    sprintf(ch->pcdata->questwhere, "Это в землях {W%s {xв местечке {W%s{x.", room->area->name, room->name);
 
 	    do_say(questman, buf);
 	}
@@ -1114,6 +1176,7 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman, bool is_group)
 		    NAME_LIST *nl = new_name_list();
 
 		    SET_BIT(fch->pcdata->quest_type, QUEST_GROUP);
+		    sprintf(fch->pcdata->questwhere, ch->pcdata->questwhere);
 
 		    nl->next = gq->names;
 		    gq->names = nl;
@@ -1206,17 +1269,18 @@ void q_update(CHAR_DATA *ch)
 	    int loose;
 	    char buf[MAX_STRING_LENGTH];
 
-	    loose = number_range(2, 25);
+//	    loose = number_range(2, 25);
+	    loose = ch->pcdata->qtime;
 	    sprintf(buf,"Время твоего квеста вышло!\n\rТы теряешь %d %s удачи!\n\r",
 		    loose,
 		    hours(loose, TYPE_POINTS));
 	    send_to_char(buf, ch);
 
 	    sprintf(buf, "Для того, чтобы запросить следующий квест, тебе нужно подождать %d %s.\n\r",
-		    2 * TO_NEXT_QUEST,
-		    hours(2 * TO_NEXT_QUEST, TYPE_MINUTES));
+		    TO_NEXT_QUEST,
+		    hours(TO_NEXT_QUEST, TYPE_MINUTES));
 	    send_to_char(buf, ch);
-	    end_quest(ch, 2 * TO_NEXT_QUEST);
+	    end_quest(ch, TO_NEXT_QUEST);
 
 	    if (immquest.is_quest)
 		loose *= immquest.double_qp;

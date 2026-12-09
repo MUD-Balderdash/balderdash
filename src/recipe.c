@@ -173,12 +173,13 @@ void edit_recipe(CHAR_DATA *ch, char *argument)
 	int a;
 
 	case 'N':
-	    if (!str_prefix(arg2,"name") && !cast){
-			free_string(recipe->name);
-			recipe->name = str_dup(argument);
-	    } else {
-			send_to_char("{YЗаклинаниям нельзя менять название.{x\n\r\n\r",ch);
-		}
+	    if (!str_prefix(arg2,"name") && !cast)
+	    {
+		free_string(recipe->name);
+		recipe->name = str_dup(argument);
+	    }
+	    else
+		send_to_char("{YЗаклинаниям нельзя менять название.{x\n\r\n\r",ch);
 	    break;
 	case 'V':
 	    a = arg2[1] - 48;

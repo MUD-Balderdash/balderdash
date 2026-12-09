@@ -36,6 +36,8 @@
 #include "interp.h"
 #include "recycle.h"
 
+//static char const rcsid[] =
+  //  "$Id: act_comm.c,v 1.100.2.79 2013/02/06 15:58:41 mud Exp $";
 
 bool is_compatible_races(void *ch1, void *ch2, bool is_char_data);
 
@@ -148,6 +150,8 @@ void extract_char_for_quit(CHAR_DATA *ch, bool show)
     {
 	if (wch->reply == ch)
 	    wch->reply = NULL;
+	if (wch->ptell == ch)
+	    wch->ptell = NULL;
 	if (ch->mprog_target == wch)
 	    wch->mprog_target = NULL;
     }
@@ -556,11 +560,11 @@ void do_gossip(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (!IS_NPC(ch) && ch->pcdata->successed == 0)
-    {
-		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
-		return;
-    }
+    // if (!IS_NPC(ch) && ch->pcdata->successed == 0)
+    // {
+		// send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
+		// return;
+    // }
 
     if (argument[0] == '\0')
     {
@@ -644,11 +648,11 @@ void do_ooc(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (!IS_NPC(ch) && ch->pcdata->successed == 0)
+/*     if (!IS_NPC(ch) && ch->pcdata->successed == 0)
     {
 		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
 		return;
-    }
+    } */
 
     if (argument[0] == '\0')
     {
@@ -724,11 +728,11 @@ void do_slang(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (!IS_NPC(ch) && ch->pcdata->successed == 0)
+/*     if (!IS_NPC(ch) && ch->pcdata->successed == 0)
     {
 		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
 		return;
-    }
+    } */
 
     if (argument[0] == '\0')
     {
@@ -829,11 +833,11 @@ void do_grats(CHAR_DATA *ch, char *argument)
 
 	}
 
-    if (!IS_NPC(ch) && ch->pcdata->successed == 0)
+/*     if (!IS_NPC(ch) && ch->pcdata->successed == 0)
     {
 		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
 		return;
-    }	
+    }	 */
 	
 	REMOVE_BIT(ch->comm, COMM_NOGRATS);
 
@@ -911,11 +915,11 @@ void music_chan(CHAR_DATA *ch, char *argument, int type)
 	    return;
 	}
 
-    if (!IS_NPC(ch) && ch->pcdata->successed == 0)
+/*     if (!IS_NPC(ch) && ch->pcdata->successed == 0)
     {
 		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
 		return;
-    }	
+    } */	
 
 	REMOVE_BIT(ch->comm, COMM_NOMUSIC);
 
@@ -986,11 +990,11 @@ void do_clantalk(CHAR_DATA *ch, char *argument)
 		return;
     }
 
-    if (!IS_NPC(ch) && ch->pcdata->successed == 0)
+/*     if (!IS_NPC(ch) && ch->pcdata->successed == 0)
     {
 		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
 		return;
-    }
+    } */
 
     if ((!is_clan(ch) || IS_INDEPEND(ch)) && !IS_IMMORTAL(ch))
     {
@@ -1021,21 +1025,19 @@ void do_clantalk(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-/*
     if (IS_SET(ch->comm, COMM_NOCHANNELS))
     {
 	send_to_char("Боги отобрали у тебя право пользования каналами.\n\r", ch);
 	return;
     }
-*/
 
     REMOVE_BIT(ch->comm, COMM_NOCLAN);
 
 
-    sprintf(buf, "Ты говоришь клану: {g%s{x\n\r", argument);
+    sprintf(buf, "Ты говоришь клану: {c%s{x\n\r", argument);
     send_to_char(buf, ch);
 
-    sprintf(buf, "[{p %s {P] $n говорит клану: {g$t{x", clan_table[ch->clan].short_descr);
+    sprintf(buf, "[{p %s {P] $n говорит клану: {c$t{x", clan_table[ch->clan].short_descr);
 
     SLIST_FOREACH_SAFE(d, &descriptor_list, link, safe_d)
     {
@@ -1048,7 +1050,7 @@ void do_clantalk(CHAR_DATA *ch, char *argument)
 	    !check_filter(ch, d->character))
 	{
 	    if (!IS_IMMORTAL(d->character))
-		act_new("$n говорит клану: {g$t{x", ch, argument, d->character, TO_VICT, POS_DEAD);
+		act_new("$n говорит клану: {c$t{x", ch, argument, d->character, TO_VICT, POS_DEAD);
 	    else
 		act_new(buf, ch, argument, d->character, TO_VICT, POS_DEAD);
 	}
@@ -1057,7 +1059,7 @@ void do_clantalk(CHAR_DATA *ch, char *argument)
     return;
 }
 
-/* clan channels */
+/* clan+union channels */
 void do_clantalkunion(CHAR_DATA *ch, char *argument)
 {
     char buf[MAX_STRING_LENGTH];
@@ -1069,11 +1071,11 @@ void do_clantalkunion(CHAR_DATA *ch, char *argument)
 		return;
     }
 
-    if (!IS_NPC(ch) && ch->pcdata->successed == 0)
-    {
-		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
-		return;
-    }
+    // if (!IS_NPC(ch) && ch->pcdata->successed == 0)
+    // {
+		// send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
+		// return;
+    // }
 
     if ((!is_clan(ch) || IS_INDEPEND(ch)) && !IS_IMMORTAL(ch))
     {
@@ -1150,11 +1152,11 @@ void do_racetalk(CHAR_DATA *ch, char *argument)
 	return;
     }
     
-	if (!IS_NPC(ch) && ch->pcdata->successed == 0)
+/* 	if (!IS_NPC(ch) && ch->pcdata->successed == 0)
     {
 		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
 		return;
-    }
+    } */
 
     if (argument[0] == '\0')
     {
@@ -1273,6 +1275,7 @@ void do_immclantalk(CHAR_DATA *ch, char *argument)
     char buf[MAX_STRING_LENGTH], arg[MIL];
     int clan;
     DESCRIPTOR_DATA *d, *safe_d;
+    bool unionc = FALSE;
 
     if (IS_SET(ch->act, PLR_FULL_SILENCE))
     {
@@ -1288,6 +1291,18 @@ void do_immclantalk(CHAR_DATA *ch, char *argument)
 	return;
     }
 
+    if (!str_cmp(arg, "союз"))
+    {
+	unionc = TRUE;
+	argument = one_argument(argument, arg);
+    }
+
+    if (arg[0] == '\0' || argument[0] == '\0')
+    {
+	send_to_char("Говорить какому клану и союзникам что?\n\r", ch);
+	return;
+    }
+
     if ( (clan = clan_lookup(arg)) == 0 )
     {
 	send_to_char("Таких кланов нет.\n\r", ch);
@@ -1296,22 +1311,33 @@ void do_immclantalk(CHAR_DATA *ch, char *argument)
 
     REMOVE_BIT(ch->comm, COMM_NOCLAN);
 
-    sprintf(buf, "Ты говоришь клану [{p %s {P]{x: {G%s{x\n\r", clan_table[clan].short_descr, argument);
+    if (unionc)
+	sprintf(buf, "Ты говоришь клану и союзникам [{p %s {P]{x: {y%s{x\n\r", clan_table[clan].short_descr, argument);
+    else
+	sprintf(buf, "Ты говоришь клану [{p %s {P]{x: {c%s{x\n\r", clan_table[clan].short_descr, argument);
+
     send_to_char(buf, ch);
 
-    sprintf(buf, "[{p %s {P] $n говорит клану: {G$t{x", clan_table[clan].short_descr);
+    if (unionc)
+	sprintf(buf, "[{p %s {P] {y$n{x говорит клану и союзникам: {y$t{x", clan_table[clan].short_descr);
+    else
+	sprintf(buf, "[{p %s {P] {c$n{x говорит клану: {c$t{x", clan_table[clan].short_descr);
 
     SLIST_FOREACH_SAFE(d, &descriptor_list, link, safe_d)
     {
 	if (d->connected == CON_PLAYING &&
 	    d->character != ch &&
-	    (is_clan(d->character) == clan || IS_IMMORTAL(d->character)) &&
+	    ((unionc && is_clans_in_alliance(is_clan(d->character), clan)) ||
+	      is_clan(d->character) == clan || IS_IMMORTAL(d->character)) &&
 	    !IS_SET(d->character->comm, COMM_NOCLAN) &&
 	    !IS_SET(d->character->comm, COMM_QUIET) &&
 	    !check_filter(ch, d->character))
 	{
 	    if (!IS_IMMORTAL(d->character))
-		act_new("$n говорит клану: {G$t{x", ch, argument, d->character, TO_VICT, POS_DEAD);
+		if (unionc)
+			act_new("{y$n{x говорит клану и союзникам: {y$t{x", ch, argument, d->character, TO_VICT, POS_DEAD);
+		else
+			act_new("{c$n{x говорит клану: {c$t{x", ch, argument, d->character, TO_VICT, POS_DEAD);
 	    else
 		act_new(buf, ch, argument, d->character, TO_VICT, POS_DEAD);
 	}
@@ -1325,28 +1351,33 @@ void do_immtalk(CHAR_DATA *ch, char *argument)
     DESCRIPTOR_DATA *d, *safe_d;
     char buf[MAX_STRING_LENGTH];
 
-    if (argument[0] == '\0'){
-		if (IS_SET(ch->comm, COMM_NOWIZ)){
-	    	send_to_char("Immortal channel is now ON\n\r", ch);
-	    	REMOVE_BIT(ch->comm, COMM_NOWIZ);
-		} else {
+    if (argument[0] == '\0')
+    {
+	if (IS_SET(ch->comm, COMM_NOWIZ))
+	{
+	    send_to_char("Immortal channel is now ON\n\r", ch);
+	    REMOVE_BIT(ch->comm, COMM_NOWIZ);
+	}
+	else
+	{
 	    send_to_char("Immortal channel is now OFF\n\r", ch);
 	    SET_BIT(ch->comm, COMM_NOWIZ);
-		}
-		return;
+	}
+	return;
     }
 
     REMOVE_BIT(ch->comm, COMM_NOWIZ);
 
-    act_new("{i[{I$n{i]: $t{x", ch, argument, NULL, TO_CHAR, POS_DEAD);
+    act_new("{i[{I$n{i]: {W$t{x", ch, argument, NULL, TO_CHAR, POS_DEAD);
 
-    sprintf(buf, "{i[{I%s{i]: %s{x\n\r", ch->name, argument);
+    sprintf(buf, "{i[{I%s{i]: {W%s{x\n\r", ch->name, argument);
 
-    SLIST_FOREACH_SAFE(d, &descriptor_list, link, safe_d){
-		if (d->connected == CON_PLAYING
-	    	&& is_granted(d->character, "immtalk")
-	    	&& !IS_SET(d->character->comm, COMM_NOWIZ)
-	    	&& ch != d->character)
+    SLIST_FOREACH_SAFE(d, &descriptor_list, link, safe_d)
+    {
+	if (d->connected == CON_PLAYING
+	    && is_granted(d->character, "immtalk")
+	    && !IS_SET(d->character->comm, COMM_NOWIZ)
+	    && ch != d->character)
 	{
 	    send_to_char(buf, d->character);
 	}
@@ -1524,12 +1555,14 @@ void chatperformtoroom(char *txt, CHAR_DATA *ch, int action)
 
 }
 
-void do_say(CHAR_DATA *ch, char *argument){
+void do_say(CHAR_DATA *ch, char *argument)
+{
     char speak[40], *c;
 
-    if (argument[0] == '\0'){
-        send_to_char("Сказать что?\n\r", ch);
-        return;
+    if (argument[0] == '\0')
+    {
+	send_to_char("Сказать что?\n\r", ch);
+	return;
     }
 
     for (c = argument + strlen(argument) - 1; IS_SPACE(*c); c--)
@@ -1562,33 +1595,37 @@ void do_say(CHAR_DATA *ch, char *argument){
     act("Ты $tшь: {C$T{x", ch, speak, argument, TO_CHAR);
     MOBtrigger = TRUE;
 
-    if (!IS_NPC(ch)){
-        CHAR_DATA *mob, *mob_next;
-        OBJ_DATA *obj, *obj_next;            /* OPROGS */
+    if (!IS_NPC(ch))
+    {
+	CHAR_DATA *mob, *mob_next;
+	OBJ_DATA *obj, *obj_next;            /* OPROGS */
 
-        LIST_FOREACH_SAFE(mob, &(ch->in_room->people), room_link, mob_next){
-            if (IS_NPC(mob) && has_trigger(mob->pIndexData->progs, TRIG_SPEECH, EXEC_ALL)   &&    ((mob->position == mob->pIndexData->default_pos) || (POS_FIGHT(mob)))){
-                p_act_trigger(argument, mob, NULL, NULL, ch, NULL, NULL, TRIG_SPEECH);
-            } else {
-                chatperform(mob,ch,argument, CHAT_SAY);
-            }
+	LIST_FOREACH_SAFE(mob, &(ch->in_room->people), room_link, mob_next)
+	{
+	    if (IS_NPC(mob) && has_trigger(mob->pIndexData->progs, TRIG_SPEECH, EXEC_ALL)
+		&& ((mob->position == mob->pIndexData->default_pos) || (POS_FIGHT(mob))))
+	    {
+		p_act_trigger(argument, mob, NULL, NULL, ch, NULL, NULL, TRIG_SPEECH);
+	    }
+	    else
+		chatperform(mob,ch,argument, CHAT_SAY);
 
+	    for (obj = mob->carrying; obj; obj = obj_next)
+	    {
+		obj_next = obj->next_content;
+		if (has_trigger(obj->pIndexData->progs, TRIG_SPEECH, EXEC_ALL))
+		    p_act_trigger(argument, NULL, obj, NULL, ch, NULL, NULL, TRIG_SPEECH);
+	    }
+	}
+	for (obj = ch->in_room->contents; obj; obj = obj_next)
+	{
+	    obj_next = obj->next_content;
+	    if (has_trigger(obj->pIndexData->progs, TRIG_SPEECH, EXEC_ALL))
+		p_act_trigger(argument, NULL, obj, NULL, ch, NULL, NULL, TRIG_SPEECH);
+	}
 
-            for (obj = mob->carrying; obj; obj = obj_next){
-                obj_next = obj->next_content;
-                if (has_trigger(obj->pIndexData->progs, TRIG_SPEECH, EXEC_ALL))
-                    p_act_trigger(argument, NULL, obj, NULL, ch, NULL, NULL, TRIG_SPEECH);
-            }
-        }
-
-        for (obj = ch->in_room->contents; obj; obj = obj_next){
-            obj_next = obj->next_content;
-            if (has_trigger(obj->pIndexData->progs, TRIG_SPEECH, EXEC_ALL))
-            p_act_trigger(argument, NULL, obj, NULL, ch, NULL, NULL, TRIG_SPEECH);
-        }
-
-        if (has_trigger(ch->in_room->progs, TRIG_SPEECH, EXEC_ALL))
-            p_act_trigger(argument, NULL, NULL, ch->in_room, ch, NULL, NULL, TRIG_SPEECH);
+	if (has_trigger(ch->in_room->progs, TRIG_SPEECH, EXEC_ALL))
+	    p_act_trigger(argument, NULL, NULL, ch->in_room, ch, NULL, NULL, TRIG_SPEECH);
 
     }
     return;
@@ -1606,11 +1643,11 @@ void do_shout(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (!IS_NPC(ch) && ch->pcdata->successed == 0)
+/*     if (!IS_NPC(ch) && ch->pcdata->successed == 0)
     {
 		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
 		return;
-    }
+    } */
 
     if (argument[0] == '\0')
     {
@@ -1732,11 +1769,11 @@ void do_tell_(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (!IS_NPC(ch) && (ch->pcdata->successed == 0) && !IS_IMMORTAL(victim))
+/*     if (!IS_NPC(ch) && (ch->pcdata->successed == 0) && !IS_IMMORTAL(victim))
     {
 		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
 		return;
-    }
+    } */
 
 
     if (!(IS_IMMORTAL(ch) && ch->level > LEVEL_IMMORTAL) && !IS_AWAKE(victim))
@@ -1774,7 +1811,8 @@ void do_tell_(CHAR_DATA *ch, char *argument)
 	    sprintf(buf, "%s говорит тебе: {R%s{x\n\r",PERS(ch, victim, 0), argument);
 	buf[0] = UPPER(buf[0]);
 	add_buf(victim->pcdata->buffer, buf);
-	victim->reply	= ch;
+	ch->ptell = victim;
+	victim->reply = ch;
 	return;
     }
 
@@ -1784,7 +1822,8 @@ void do_tell_(CHAR_DATA *ch, char *argument)
 	argument = makehowl(argument,ch);
     act_new("$n говорит тебе: {R$t{x", ch, argument, victim, TO_VICT, POS_DEAD);     
     MOBtrigger = TRUE;
-    victim->reply	= ch;
+    ch->ptell = victim;
+    victim->reply = ch;
 
     if (!IS_NPC(ch) && IS_NPC(victim) && has_trigger(victim->pIndexData->progs, TRIG_SPEECH, EXEC_ALL))
 	p_act_trigger(argument, victim, NULL, NULL, ch, NULL, NULL, TRIG_SPEECH);
@@ -1828,11 +1867,11 @@ void do_reply(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (!IS_NPC(ch) && (ch->pcdata->successed == 0) && !IS_IMMORTAL(victim))
+/*     if (!IS_NPC(ch) && (ch->pcdata->successed == 0) && !IS_IMMORTAL(victim))
     {
 		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
 		return;
-    }
+    } */
 
 
     if (!IS_IMMORTAL(ch) && !IS_AWAKE(victim))
@@ -1871,6 +1910,8 @@ void do_reply(CHAR_DATA *ch, char *argument)
 	    sprintf(buf, "{K%s говорит тебе: {k%s{x\n\r", PERS(ch, victim, 0), argument);
 	buf[0] = UPPER(buf[0]);
 	add_buf(victim->pcdata->buffer, buf);
+	ch->ptell = victim;
+	victim->reply = ch;
 	return;
     }
 
@@ -1878,12 +1919,27 @@ void do_reply(CHAR_DATA *ch, char *argument)
     if (is_lycanthrope(ch) && !is_lycanthrope(victim) && !IS_IMMORTAL(victim))
 	argument = makehowl(argument,ch);    
     act_new("$n говорит тебе: {R$t{x", ch, argument, victim, TO_VICT, POS_DEAD);
-    victim->reply	= ch;
+    ch->ptell = victim;
+    victim->reply = ch;
 
     chatperform(victim,ch,argument,CHAT_TELL);
 
     return;
 }
+
+
+
+void do_ptell(CHAR_DATA *ch, char *argument)
+{
+    CHAR_DATA *tmp;
+
+    tmp = ch->reply;
+    ch->reply = ch->ptell;
+    do_reply(ch, argument);
+    ch->reply = tmp;
+}
+
+
 
 void do_yell(CHAR_DATA *ch, char *argument)
 {
@@ -1895,11 +1951,11 @@ void do_yell(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (!IS_NPC(ch) && ch->pcdata->successed == 0)
+/*     if (!IS_NPC(ch) && ch->pcdata->successed == 0)
     {
 		send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
 		return;
-    }
+    } */
 
     if ((IS_SET(ch->comm, COMM_NOSHOUT) && !IS_NPC(ch)))
     {
@@ -2306,23 +2362,27 @@ static void quitdrop(CHAR_DATA *ch, OBJ_DATA *obj)
     
     if (IS_OBJ_STAT(obj, ITEM_MELT_DROP))
     {
-	act("$p исчеза$r в облачке дыма.", ch, obj, NULL, TO_ALL);
+	act("$p исчезает в облачке дыма.", ch, obj, NULL, TO_ALL);
 	extract_obj(obj, TRUE, FALSE);
     }
 }
 
-void do_quit(CHAR_DATA *ch, char *argument){
+void do_quit(CHAR_DATA *ch, char *argument)
+{
     DESCRIPTOR_DATA *d, *d_next;
     OBJ_DATA *obj, *iobj, *onext, *ionext;
     int id;
     char bfr[MAX_STRING_LENGTH];
     bool silent_quit = FALSE;
 
-    if (IS_NPC(ch)) return;
+    if (IS_NPC(ch))
+	return;
 
-    if (!strcmp(argument, "_silent_quit")) silent_quit = TRUE;
+    if (!strcmp(argument, "_silent_quit"))
+	silent_quit = TRUE;
 
-    if (!can_quit(ch))	return;
+    if (!can_quit(ch))
+	return;
 
 /*    if ((ch->pcdata->questmob > 0 || ch->pcdata->questobj > 0)
 	&& ch->pcdata->countdown > 0)
@@ -2336,24 +2396,23 @@ void do_quit(CHAR_DATA *ch, char *argument){
 
     do_quote(ch);
 
-    if (strcmp(argument, "delete")){
-        time_t clock;
+    if (strcmp(argument, "delete"))
+    {
+	time_t clock;
 
-        clock = ((int)current_time + 60*60*24*7*ch->level);
-        sprintf(bfr, "Твой персонаж будет храниться до %s\n\r", ctime(&clock));
-        send_to_char(bfr, ch);
-        return_limit_from_char(ch, FALSE);
-    //    save_chest(0);
+	clock = ((int)current_time + 60*60*24*7*ch->level);
+	sprintf(bfr, "Твой персонаж будет храниться до %s\n\r", ctime(&clock));
+	send_to_char(bfr, ch);
+	return_limit_from_char(ch, FALSE);
+//    save_chest(0);
     }
-
     d = ch->desc;
     id = ch->id;
 
 
     
-    if (!silent_quit){
-        act("$n покидает этот мир.", ch, NULL, NULL, TO_SOUND /*TO_ROOM*/);
-    }
+    if (!silent_quit)
+	act("$n покидает этот мир.", ch, NULL, NULL, TO_ROOM /*TO_SOUND*/ /*TO_ROOM*/);
 
     sprintf(bfr, "%s has quit.", ch->name);
     log_string(bfr);
@@ -2363,27 +2422,28 @@ void do_quit(CHAR_DATA *ch, char *argument){
     sprintf(bfr, "[R: %d] %s@%s выходит из игры.",
 	    ch->in_room ? ch->in_room->vnum : 0,
 	    ch->name,
-	    d != NULL ? d->ip : "unknown"
-	    );
-
+	    d != NULL ? dns_gethostname((char *)d->Host) : "unknown");
     convert_dollars(bfr);
     wiznet(bfr, ch, NULL, WIZ_LOGINS, 0, get_trust(ch));
 
 
-    for (obj = ch->carrying; obj; obj = onext){
-        onext = obj->next_content;
+    for (obj = ch->carrying; obj; obj = onext)
+    {
+	onext = obj->next_content;
+	
+	if (IS_OBJ_STAT(obj, ITEM_QUITDROP))
+	{
+	    quitdrop(ch, obj);
+	    continue;
+	}
 
-        if (IS_OBJ_STAT(obj, ITEM_QUITDROP)){
-            quitdrop(ch, obj);
-            continue;
-        }
-
-        for (iobj = obj->contains; iobj; iobj = ionext){
-            ionext = iobj->next_content;
-
-            if (IS_SET(iobj->extra_flags, ITEM_QUITDROP))
-            quitdrop(ch, iobj);
-        }
+	for (iobj = obj->contains; iobj; iobj = ionext)
+	{
+	    ionext = iobj->next_content;
+	    
+	    if (IS_SET(iobj->extra_flags, ITEM_QUITDROP))
+		quitdrop(ch, iobj);
+	}
     }
     
     /*
@@ -2397,16 +2457,18 @@ void do_quit(CHAR_DATA *ch, char *argument){
 	close_socket(d);
 
     /* toast evil cheating bastards */
-    SLIST_FOREACH_SAFE(d, &descriptor_list, link, d_next){
-        CHAR_DATA *tch;
+    SLIST_FOREACH_SAFE(d, &descriptor_list, link, d_next)
+    {
+	CHAR_DATA *tch;
 
-        tch = CH(d);
+	tch = CH(d);
 
-        if (tch && tch->id == id){
-            return_limit_from_char(tch, FALSE);
-            extract_char_for_quit(tch, TRUE);
-            close_socket(d);
-        }
+	if (tch && tch->id == id)
+	{
+	    return_limit_from_char(tch, FALSE);
+	    extract_char_for_quit(tch, TRUE);
+	    close_socket(d);
+	}
     }
 
     return;
@@ -2438,8 +2500,8 @@ void do_follow(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (victim == ch)
-    {
+/*     if (victim == ch) Тут была бага, когда после двух команд "след <имя своего чара> можно было делать бесконечное количество оседлышей
+    { 
 	if (ch->master == NULL)
 	{
 	    act("Ты теперь сам$T по себе.", ch, NULL, SEX_ENDING(ch), TO_CHAR);
@@ -2447,7 +2509,22 @@ void do_follow(CHAR_DATA *ch, char *argument)
 	}
 	stop_follower(ch);
 	return;
+    } */
+	
+	if (victim == ch)
+    {		
+	    act("Ты теперь сам$T по себе.", ch, NULL, SEX_ENDING(ch), TO_CHAR);
+		if (can_see(ch->master, ch) && ch->in_room != NULL)
+		{
+			act("$N прекращает следовать за тобой.", ch->master, NULL, victim, TO_CHAR);
+			ch->master = NULL;
+		}
+	    return;
+	
+	//stop_follower(ch);
+	return;
     }
+	
     if (!IS_NPC(victim) && IS_SET(victim->act, PLR_NOFOLLOW))
     {
 	act("$N не желает, чтобы за $t следовали.\n\r", ch, 
@@ -2799,7 +2876,7 @@ void do_group(CHAR_DATA *ch, char *argument)
 	{
 	    if (is_same_group(gch, ch))
 	    {
-		strcpy(arg, class_table[gch->classid].who_name);
+		strcpy(arg, class_table[gch->class].who_name);
 		arg[5] = '\0';
 		sprintf(buf,
 			"[%2d %5s] %-16s %5d/%-5d %5d/%-5d %5d/%-5d %4d  %s{x\n\r",
@@ -4323,9 +4400,34 @@ void do_temp_RIP(CHAR_DATA *ch, char *argument)
 }
 
 
+void do_disordermind(CHAR_DATA *ch, char *argument)
+{
+	CHAR_DATA *victim;
+
+	if ((victim = get_char_room(ch, NULL, argument, TRUE)) == NULL)
+	{
+		send_to_char("Таких здесь нет.\n\r", ch);
+		return;
+	}
+	if (IS_NPC(victim))
+	{
+		send_to_char("Мобы тверды в рассудке.\n\r", ch);
+		return;
+	}
+	if(ch->level < victim->level)
+	{
+		send_to_char("Ты на кого батон крошишь?! Похоже, ты сам немного не в себе!\n\r", ch);
+		act("Ты чувствуешь, что здравый смысл изменяет тебе.", ch, NULL, NULL, TO_CHAR);
+		act("$n слегка съезжает с катушек.", ch, NULL, NULL, TO_ROOM);
+		ch->pcdata->condition[COND_INSANITY] += 2;
+		return;
+	} else {
+		act("Ты помрачаешь разум $N1! Зачем ты так?", ch, NULL, victim, TO_CHAR);
+		act("$n помрачает разум $N1! Во дела!", ch, NULL, victim, TO_NOTVICT);
+		act("$n помрачает твой разум! Какое коварство!", ch, NULL, victim, TO_VICT);
+		victim->pcdata->condition[COND_INSANITY] += 10;
+		return;
+	}
+}
 
 /* charset=cp1251 */
-
-
-
-

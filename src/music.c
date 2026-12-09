@@ -34,7 +34,8 @@
 #include "music.h"
 #include "recycle.h"
 
-
+//static char const rcsid[] =
+    //"$Id: music.c,v 1.13.2.1 2006/03/10 05:42:35 kemm Exp $";
 
 int channel_songs[MAX_GLOBAL + 1];
 struct song_data song_table[MAX_SONGS];
