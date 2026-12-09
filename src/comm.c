@@ -499,8 +499,8 @@ int main(int argc, char *argv[])
     int ch;
     char *conf_file = NULL;
 
-#if !defined(ONEUSER)
     FILE	*fp = NULL;
+#if !defined(ONEUSER)
     extern 	int max_ever;
 #endif
 
