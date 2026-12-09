@@ -47,6 +47,9 @@ rom: $(O_FILES)
 	rm -f rom
 	$(CC) $(L_FLAGS) -o rom $(O_FILES) $(LIBS)
 
+test: clean
+	$(MAKE) C_FLAGS="$(C_FLAGS) -DTEST_GOD"
+
 devel_rom: $(O_FILES)
 	rm -f rom
 	$(CC) $(L_FLAGS) -o rom $(O_FILES) $(LIBS)
