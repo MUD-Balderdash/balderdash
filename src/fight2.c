@@ -14,6 +14,8 @@
 #include "magic.h"
 #include "recycle.h"
 
+//static char const rcsid[] =
+//    "$Id: fight2.c,v 1.1.2.16 2009/06/29 17:54:04 mud Exp $";
 
 char * makehowl (char *string, CHAR_DATA * ch)
 {
@@ -112,8 +114,7 @@ void set_lycanthrope(CHAR_DATA *ch)
 	    }
 	}
 
-	/*Получает следующие аффекты
-	*/
+	//Получает следующие аффекты
 	SET_BIT(ch->affected_by, AFF_SNEAK);
 	SET_BIT(ch->affected_by, AFF_INFRARED);
 	SET_BIT(ch->affected_by, AFF_DETECT_CAMOUFLAGE);
@@ -142,7 +143,7 @@ void set_lycanthrope(CHAR_DATA *ch)
 void recovery_lycanthrope(CHAR_DATA *ch)
 {
     int i;
-    int hph = 0;
+    //int hph = 0;
     OBJ_DATA *obj;
 
     if (!ch->in_room || !ch)
@@ -176,31 +177,26 @@ void recovery_lycanthrope(CHAR_DATA *ch)
 	affect_check(ch,TO_AFFECTS,AFF_SNEAK);
 	affect_check(ch,TO_AFFECTS,AFF_INFRARED);
 
-	/*Убираем вой, рев
-	*/
+	//Убираем вой, рев
 	affect_strip(ch, gsn_howl);
 	affect_strip(ch, gsn_growl);
 
-	/*Убираем мягкие шаги
-	*/
+	//Убираем мягкие шаги
 	affect_strip(ch, gsn_silent_step);
 
-	/*Убираем ауру когтей
-	*/
+	//Убираем ауру когтей
 	affect_strip(ch, gsn_claws);
 
-	/*Убираем успокоить животного
-	*/
+	//Убираем успокоить животного
 	affect_strip(ch, gsn_animal_taming);
 
-	/*Уничтожаем когти
-	*/
+	//Уничтожаем когти
 	if ((obj = get_eq_char(ch, WEAR_WIELD)) != NULL)
 	    extract_obj(obj, FALSE, TRUE);
 	if ((obj = get_eq_char(ch, WEAR_SECONDARY)) != NULL)
 	    extract_obj(obj, FALSE, TRUE);
 
-	hph = 150;
+	//hph = 150;
     }
     if (is_lycanthrope_spirit(ch))
     {
@@ -217,12 +213,11 @@ void recovery_lycanthrope(CHAR_DATA *ch)
 	    }
         }
 
-	hph = 70;
+	//hph = 70;
     }
 
-/*    if (!IS_IMMORTAL(ch))
-*	ch->hit -= hph;
-*/
+//    if (!IS_IMMORTAL(ch))
+//	ch->hit -= hph;
 }
 
 void do_spirit(CHAR_DATA *ch, char *argument)
@@ -253,7 +248,7 @@ void do_spirit(CHAR_DATA *ch, char *argument)
 
     if (arg[0] == '\0')
     {
-	if (ch->classid != CLASS_LYCANTHROPE)
+	if (ch->class != CLASS_LYCANTHROPE)
 	    send_to_char("Вызвать дух? Это как?\n\r", ch);
 	else
 	    send_to_char("Ты можешь вызвать дух волка или медведя.\n\r", ch);
@@ -279,8 +274,7 @@ void do_spirit(CHAR_DATA *ch, char *argument)
     if (skill < number_percent())
     {
 	act("У тебя не получается вызвать дух.", ch, NULL, NULL, TO_CHAR);
-/*	act("$n пытается возвать духа, но ничего не получается.", ch, NULL, NULL, TO_ROOM);
-*/
+//	act("$n пытается возвать духа, но ничего не получается.", ch, NULL, NULL, TO_ROOM);
 	check_improve(ch, NULL, sn, FALSE, 3);
 	return;
     }
@@ -307,8 +301,7 @@ void do_spirit(CHAR_DATA *ch, char *argument)
     check_improve(ch, NULL, sn, FALSE, 2);
     WAIT_STATE(ch, skill_table[sn].beats);
 
-    /*Изменяем вульны и резисты
-    */
+    //Изменяем вульны и резисты
     set_lycanthrope(ch);
 }
 
@@ -341,7 +334,7 @@ void do_form(CHAR_DATA *ch, char *argument)
 
     if (arg[0] == '\0')
     {
-	if (ch->classid != CLASS_LYCANTHROPE)
+	if (ch->class != CLASS_LYCANTHROPE)
 	    send_to_char("Изменить обличие? Это как?\n\r", ch);
 	else
 	    send_to_char("Ты можешь изменить обличие на волка или медведя.\n\r", ch);
@@ -367,8 +360,7 @@ void do_form(CHAR_DATA *ch, char *argument)
     if (skill < number_percent())
     {
 	act("У тебя не получается изменить обличие.", ch, NULL, NULL, TO_CHAR);
-/*	act("$n пытается поменять обличие, но ничего не получается.", ch, NULL, NULL, TO_ROOM);
-*/
+//	act("$n пытается поменять обличие, но ничего не получается.", ch, NULL, NULL, TO_ROOM);
 	check_improve(ch, NULL, sn, FALSE, 3);
 	return;
     }
@@ -395,8 +387,7 @@ void do_form(CHAR_DATA *ch, char *argument)
     check_improve(ch, NULL, sn, FALSE, 2);
     WAIT_STATE(ch, skill_table[sn].beats);
 
-    /*Снимаются: щит, оружие, зажато в руке... одеваются 2 когтя
-    */
+    //Снимаются: щит, оружие, зажато в руке... одеваются 2 когтя
     if ((obj = get_eq_char(ch, WEAR_SHIELD)) != NULL)
 	unequip_char(ch, obj, TRUE);
 
@@ -409,8 +400,7 @@ void do_form(CHAR_DATA *ch, char *argument)
     if ((obj = get_eq_char(ch, WEAR_HOLD)) != NULL)
 	unequip_char(ch, obj, TRUE);
 
-    /*Появляются когти
-    */
+    //Появляются когти
     obj = create_object(get_obj_index(OBJ_VNUM_CLAW), 0);
     obj->level = ch->level;
     obj->weight = ch->level * 1.5;
@@ -427,23 +417,19 @@ void do_form(CHAR_DATA *ch, char *argument)
     obj_to_char(obj, ch);
     equip_char(ch, obj, WEAR_SECONDARY);
 
-    /*Убираем аффект шерсть
-    */
+    //Убираем аффект шерсть
     affect_strip(ch, gsn_hair);
 
-    /*Изменяем вульны и резисты
-    */
+    //Изменяем вульны и резисты
     set_lycanthrope(ch);
 
-    /*Спадают корни, слово страха
-    */
+    //Спадают корни, слово страха
     affect_strip(ch, skill_lookup("roots"));
     REMOVE_BIT(ch->affected_by, AFF_ROOTS);
 
     affect_strip(ch, gsn_power_word_fear);
 
-    /*Очары разбегаются
-    */
+    //Очары разбегаются
     REMOVE_BIT(ch->act, PLR_NOFOLLOW);
     do_function(ch, &do_nofollow, "");
 }

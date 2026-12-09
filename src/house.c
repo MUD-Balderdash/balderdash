@@ -13,6 +13,9 @@
 #include "merc.h"
 #include "interp.h"
 
+//static char const rcsid[] =
+  //  "$Id: house.c,v 1.5.2.4 2009/04/11 12:34:37 key Exp $";
+
 
 void do_invite( CHAR_DATA *ch, char *argument )
 {
@@ -387,7 +390,7 @@ void do_build_room( CHAR_DATA *ch, char *argument )
 	ch->pcdata->quest_curr -= 500;
 	send_to_char("Ты платишь за постройку дома 5000 золота и 500 очков удачи.\n\r", ch);
 
-	sprintf(buf, "Зодчий строит тебе дом в направлении %s.\n\r", arg);
+	snprintf(buf, MAX_INPUT_LENGTH, "Зодчий строит тебе дом в направлении %s.\n\r", arg);
 	send_to_char(buf, ch);
 	return;
     }

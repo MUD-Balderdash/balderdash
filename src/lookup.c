@@ -30,6 +30,8 @@
 #include <time.h>
 #include "merc.h"
 
+//static char const rcsid[] =
+    //"$Id: lookup.c,v 1.23.2.3 2007/05/08 08:40:32 Shagrad Exp $";
 
 CHAR_DATA *pc_id_lookup(long id)
 {
@@ -301,17 +303,17 @@ int wiznet_lookup (const char *name)
 /* returns class number */
 int class_lookup (const char *name)
 {
-   int classid;
+   int class;
  
    if (IS_NULLSTR(name))
       return -1;
 
-   for (classid = 0; classid < MAX_CLASS && !IS_NULLSTR(class_table[classid].name); classid++)
+   for (class = 0; class < MAX_CLASS && !IS_NULLSTR(class_table[class].name); class++)
    {	
-        if (LOWER(name[0]) == LOWER(class_table[classid].name[0])
-	    && !str_prefix(name,class_table[classid].name))
+        if (LOWER(name[0]) == LOWER(class_table[class].name[0])
+	    && !str_prefix(name,class_table[class].name))
 	{
-            return classid;
+            return class;
 	}
    }
  

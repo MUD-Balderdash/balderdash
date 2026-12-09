@@ -4,16 +4,19 @@
 #include <string.h>
 #include <stdlib.h>
 #include <time.h>
-
+#ifndef WIN32
 #include <regex.h>
-
+#else
+#include <pcre.h>
+#include <pcreposix.h>
+#endif
 #include "merc.h"
 
 #define MAX_REGEXP_TO_ANGRY	10
 #define NMATCH 			8
 
-
-CHAT_KEYS  *chatkeys_list;
+//static char const rcsid[] =
+  //  "$Id: eliza.c,v 1.6.2.1 2006/02/09 15:35:31 kemm Exp $";
 
 char regexp_vars[NMATCH][MAX_INPUT_LENGTH];
 

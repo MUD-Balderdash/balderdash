@@ -38,7 +38,8 @@
 #include "merc.h"
 #include "interp.h"
 
-
+//static char const rcsid[] =
+    //"$Id: mount.c,v 1.26.2.5 2009/04/11 22:50:02 key Exp $";
 
 
 bool mount_success(CHAR_DATA *ch, CHAR_DATA *mount, bool canattack, bool improve)
@@ -299,15 +300,10 @@ void do_buy_mount( CHAR_DATA *ch, char *argument )
     int cost,roll;
     char arg[MAX_INPUT_LENGTH];
     char buf[MAX_STRING_LENGTH];
-    char color[80], name[30], size[30];
     CHAR_DATA *mount;
     ROOM_INDEX_DATA *pRoomIndexNext;
     ROOM_INDEX_DATA *in_room;
     
-    name[0] = '\0';
-    size[0] = '\0';
-    color[0] = '\0'; 
-
     if (IS_NPC(ch))
         return;
 
@@ -394,7 +390,7 @@ void do_buy_mount( CHAR_DATA *ch, char *argument )
     mount->gold = 0;
     mount->silver = 0;
 
-    if (ch->classid == CLASS_RANGER)
+    if (ch->class == CLASS_RANGER)
     {
 	mount->hit += (mount->hit * 3 * ch->level / 200);
 	mount->max_hit = mount->hit;

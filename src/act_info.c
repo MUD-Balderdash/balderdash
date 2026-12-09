@@ -37,7 +37,8 @@
 #include "magic.h"
 #include "recycle.h"
 
-
+//static char const rcsid[] =
+    //"$Id: act_info.c,v 1.100.2.52 2014/01/25 21:37:55 mud Exp $";
 
 #define MAX_PROMPT_LENGTH	100
 
@@ -69,7 +70,7 @@ struct where_type	where_name	[] =
     {"<в руке>             ", FALSE },
     {"<второе оружие>      ", FALSE },
     {"<летает около>       ", TRUE  },
-    {"\n\r<сидит на плече>     ", TRUE  },
+    {"<тотемное животное>  ", FALSE },
 };
 
 
@@ -80,8 +81,10 @@ int max_ever = 0;
 /*
  * Local functions.
  */
-char *	format_obj_to_char	args((OBJ_DATA *obj, CHAR_DATA *ch, bool fShort, bool showCond));
-void	show_list_to_char	args((OBJ_DATA *list, CHAR_DATA *ch, bool fShort, bool fShowNothing, bool sacrifice, const int iDefaultAction));
+char *	format_obj_to_char	args((OBJ_DATA *obj, CHAR_DATA *ch,
+				      bool fShort, bool showCond));
+void	show_list_to_char	args((OBJ_DATA *list, CHAR_DATA *ch,
+				      bool fShort, bool fShowNothing, bool sacrifice, const int iDefaultAction));
 void	show_char_to_char_0	args((CHAR_DATA *victim, CHAR_DATA *ch));
 void	show_char_to_char_1	args((CHAR_DATA *victim, CHAR_DATA *ch));
 void	show_char_to_char	args((CHAR_DATA *list, CHAR_DATA *ch));
@@ -214,11 +217,11 @@ void do_shortestpath(CHAR_DATA *ch, char *argument)
 					sprintf(buf, "%s", buf2);
 					if (count > 1)
 					{
-					    sprintf(buf2, "%s%d%s", shortdir_name[door2], count, buf);
+					    snprintf(buf2, MAX_STRING_LENGTH, "%s%d%s", shortdir_name[door2], count, buf);
 					}
 					else
 					{
-					    sprintf(buf2, "%s%s", shortdir_name[door2], buf);
+					    snprintf(buf2, MAX_STRING_LENGTH, "%s%s", shortdir_name[door2], buf);
 					}
 					count = 1;
 					sprintf(buf3, "%s", shortdir_name[door2]);
@@ -230,18 +233,18 @@ void do_shortestpath(CHAR_DATA *ch, char *argument)
 			if (count > 1)
 			{
 			    sprintf(buf, "%s", buf2);
-			    sprintf(buf2, "%d%s", count, buf);
+			    snprintf(buf2, MAX_STRING_LENGTH, "%d%s", count, buf);
 			}
 
 			if (fArea)
 			{
-			    sprintf(buf, "Самый короткий путь до %s из %s - %d шагов:\n\r %s.\n\r",
+			    snprintf(buf, MAX_STRING_LENGTH, "Самый короткий путь до %s из %s - %d шагов:\n\r %s.\n\r",
 				    pArea->name, source->name,
 				    pexit->u1.to_room->distance_from_source, buf2);
 			}
 			else
 			{
-			    sprintf(buf, "Самый короткий путь - %d шагов:\n\r %s\n\r",
+			    snprintf(buf, MAX_STRING_LENGTH, "Самый короткий путь - %d шагов:\n\r %s\n\r",
 				    pexit->u1.to_room->distance_from_source, buf2);
 			}
 			send_to_char(buf, ch);
@@ -267,60 +270,67 @@ char *format_obj_to_char(OBJ_DATA *obj, CHAR_DATA *ch, bool fShort, bool showCon
 
     buf[0] = '\0';
 
-    if ((fShort && (obj->short_descr == NULL || obj->short_descr[0] == '\0'))
-		|| obj->description == NULL	|| obj->description[0] == '\0') {
-		return buf;
+    if ((fShort
+	 && (obj->short_descr == NULL
+	     || obj->short_descr[0] == '\0'))
+	|| obj->description == NULL
+	|| obj->description[0] == '\0')
+    {
+	return buf;
     }
 
-    if (IS_OBJ_STAT(obj, ITEM_INVIS)){
-		strcat(buf, "({DНевид{x) ");
-	}
+    if (IS_OBJ_STAT(obj, ITEM_INVIS))
+	strcat(buf, "({DНевид{x) ");
+    if (IS_AFFECTED(ch, AFF_DETECT_EVIL)
+	&& IS_OBJ_STAT(obj, ITEM_EVIL))
+    {
+	strcat(buf, "({RКрасная Аура{x) ");
+    }
+    if (IS_AFFECTED(ch, AFF_DETECT_GOOD)
+	&& IS_OBJ_STAT(obj, ITEM_BLESS))
+    {
+	strcat(buf,  "({BСиняя аура{x) ");
+    }
+    if (IS_AFFECTED(ch, AFF_DETECT_MAGIC)
+	&& IS_OBJ_STAT(obj, ITEM_MAGIC))
+    {
+	strcat(buf, "({GМагическое{x) ");
+    }
+    if (IS_OBJ_STAT(obj, ITEM_GLOW))
+    {
+	strcat(buf, "({MСветится{x) ");
+    }
+    if (IS_OBJ_STAT(obj, ITEM_HUM))
+    {
+	strcat(buf, "({CИздает звук{x) ");
+    }
+    if (obj->item_type == ITEM_ARTIFACT)
+    {
+	strcat(buf, "({WАртефакт{x) ");
+    }
+    if (obj->item_type == ITEM_INGREDIENT)
+    {
+	strcat(buf, "({YИнгредиент{x) ");
+    }
 
-	if (IS_AFFECTED(ch, AFF_DETECT_EVIL) && IS_OBJ_STAT(obj, ITEM_EVIL)) {
-    	strcat(buf, "({RКрасная Аура{x) ");
-    }
-    if (IS_AFFECTED(ch, AFF_DETECT_GOOD) && IS_OBJ_STAT(obj, ITEM_BLESS)){
-		strcat(buf,  "({BСиняя аура{x) ");
-    }
-
-	if (IS_AFFECTED(ch, AFF_DETECT_MAGIC) && IS_OBJ_STAT(obj, ITEM_MAGIC)){
-		strcat(buf, "({GМагическое{x) ");
-    }
-
-    if (IS_OBJ_STAT(obj, ITEM_GLOW)){
-		strcat(buf, "({MСветится{x) ");
-    }
-
-    if (IS_OBJ_STAT(obj, ITEM_HUM)){
-		strcat(buf, "({CИздает звук{x) ");
-    }
-
-	if (obj->item_type == ITEM_ARTIFACT){
-		strcat(buf, "({WАртефакт{x) ");
-    }
-    if (obj->item_type == ITEM_INGREDIENT){
-		strcat(buf, "({YИнгредиент{x) ");
-    }
-
-	// Цвет вещей по умолчанию темно зеленый
     strcat(buf, "{g");
-
-    if (fShort){
+    if (fShort)
+    {
 	if (obj->short_descr != NULL)
 	    strcat(buf, obj->short_descr);
-    } else {
+    }
+    else
+    {
 	if (obj->description != NULL)
 	    strcat(buf, obj->description);
     }
-
     strcat(buf, "{x");
-
-	// Лежит здесь, весит в воздухе и прочее состояния/положения вещи
-    if (showCond){
-		// Valgrind: Overlapping source and destination blocks
-		sprintf(buf, "%s (%s)", buf, show_condition(obj));
-	}
-
+    if (showCond)
+    {
+	strcat(buf, "(");
+	strcat(buf, show_condition(obj));
+	strcat(buf, ")");
+    }
     return buf;
 }
 
@@ -520,7 +530,9 @@ void show_char_to_char_0(CHAR_DATA *victim, CHAR_DATA *ch)
     }
 
     if (IS_AFFECTED(victim, AFF_CAMOUFLAGE))
+	{
 	strcat(buf, "({DКамуфляж{x) ");
+	}
 
 	if (IS_AFFECTED(victim, AFF_CHARM))
 	{
@@ -569,7 +581,7 @@ void show_char_to_char_0(CHAR_DATA *victim, CHAR_DATA *ch)
     if (IS_AFFECTED(victim, AFF_SANCTUARY))
 	strcat(buf, "({WБелая Аура{x) ");
 
-    if (is_affected(victim, gsn_ghostaura))
+    if (is_affected(victim, gsn_ghost_aura))
 	strcat(buf, "({CПризрачная Аура{x) ");
 
     if (IS_HELPER(victim))
@@ -629,11 +641,15 @@ void show_char_to_char_0(CHAR_DATA *victim, CHAR_DATA *ch)
     switch (victim->position)
     {
     case POS_DEAD:
-	sprintf(buf, "%s мертв%s!!", buf, SEX_ENDING(victim));
+	strcat(buf, " мертв");
+	strcat(buf, SEX_ENDING(victim));
+	strcat(buf, "!!");
 	break;
 
     case POS_MORTAL:
-	sprintf(buf, "%s смертельно ранен%s.", buf, SEX_ENDING(victim));
+	strcat(buf, " смертельно ранен");
+	strcat(buf, SEX_ENDING(victim));
+	strcat(buf, ".");
 	break;
 
     case POS_INCAP:
@@ -641,7 +657,9 @@ void show_char_to_char_0(CHAR_DATA *victim, CHAR_DATA *ch)
 	break;
 
     case POS_STUNNED:
-	sprintf(buf, "%s оглушен%s.", buf, SEX_ENDING(victim));
+	strcat(buf, " оглушен");
+	strcat(buf, SEX_ENDING(victim));
+	strcat(buf, ".");
 	break;
 
     case POS_SLEEPING:
@@ -865,19 +883,31 @@ void show_char_to_char_1(CHAR_DATA *victim, CHAR_DATA *ch)
     if (percent >= 100)
 	strcat(buf, " {Gв прекрасном состоянии");
     else if (percent >= 90)
-	sprintf(buf, "%s {gслегка поцарапан%s", buf, SEX_ENDING(victim));
+    {
+	strcat(buf, " {gслегка поцарапан");
+	strcat(buf, SEX_ENDING(victim));
+    }
     else if (percent >= 75)
 	strcat(buf, " {Cимеет несколько ран");
     else if (percent >=  50)
-	sprintf(buf, "%s {cранен%s", buf, SEX_ENDING(victim));
+    {
+	strcat(buf, " {cранен");
+	strcat(buf, SEX_ENDING(victim));
+    }
     else if (percent >= 30)
-	sprintf(buf, "%s {Yсерьезно ранен%s", buf, SEX_ENDING(victim));
+    {
+	strcat(buf, " {Yсерьезно ранен");
+	strcat(buf, SEX_ENDING(victim));
+    }
     else if (percent >= 15)
 	strcat (buf, " {yвыглядит очень плохо");
     else if (percent >= 0)
 	strcat (buf, " {rв ужасном состоянии");
     else
-	sprintf(buf, "%s {rпрактически мертв%s", buf, SEX_ENDING(victim));
+    {
+	strcat(buf, " {rпрактически мертв");
+	strcat(buf, SEX_ENDING(victim));
+    }
 
     strcat(buf, "{x.\n\r");
 
@@ -934,7 +964,7 @@ void show_char_to_char_1(CHAR_DATA *victim, CHAR_DATA *ch)
 	    show_list_to_char(victim->carrying,
 			      ch, TRUE, TRUE, FALSE, eItemNothing);
 
-	    if (ch->classid == CLASS_THIEF
+	    if (ch->class == CLASS_THIEF
 		&& number_percent() < get_skill(ch, gsn_peek)/2)
 	    {
 		int money = victim->gold + victim->silver/100;
@@ -1327,6 +1357,23 @@ void do_nocancel(CHAR_DATA *ch, char *argument)
     }
 }
 
+void do_roomvnums(CHAR_DATA *ch, char *argument)
+{
+    if (IS_NPC(ch))
+	return;
+
+    if (IS_SET(ch->act, PLR_DISPLAY_ROOM_VNUMS))
+    {
+	send_to_char("Теперь ты не будешь видеть номера комнат.\n\r", ch);
+	REMOVE_BIT(ch->act, PLR_DISPLAY_ROOM_VNUMS);
+    }
+    else
+    {
+	send_to_char("Теперь ты будешь видеть номера комнат.\n\r", ch);
+	SET_BIT(ch->act, PLR_DISPLAY_ROOM_VNUMS);
+    }
+}
+
 void do_autoexit(CHAR_DATA *ch, char *argument)
 {
     char arg[MAX_INPUT_LENGTH];
@@ -1580,7 +1627,7 @@ void do_prompt(CHAR_DATA *ch, char *argument)
     }
 
     if (!strcmp(argument, "all") || !strcmp(argument, "все"))
-	strcpy(buf, "<%hhp %mm %vmv> ");
+	strcpy(buf, "{WЗона: {Y%z {WХП: {R%h {WМана: {C%m {WШаги: {B%v {WВремя: {M%t {WНатура: %a%b ");
     else if (!strcmp(argument, "показ") || !strcmp(argument, "show"))
     {
 	if (ch->prompt != NULL)
@@ -2011,8 +2058,8 @@ char *obj_vnum(CHAR_DATA *ch, OBJ_DATA *obj)
 
     if (obj && IS_IMMORTAL(ch))
     {
-	sprintf(buf, "{R{r[{RObject %d{r]{x\n\r", obj->pIndexData->vnum);
-	return buf;
+	sprintf(buf, "{r[{RObject %d{r]{x\n\r", obj->pIndexData->vnum);
+	send_to_char(buf, ch);
     }
     return "";
 }
@@ -2046,6 +2093,9 @@ bool show_descr(CHAR_DATA *ch, OBJ_DATA *list, int number, int *count, char *arg
 
 	    if (IS_OBJ_STAT(obj, ITEM_HAS_SOCKET))
 		strcat(ow, "Имеется свободное гнездо для артефакта.\n\r");
+		
+	    if (IS_OBJ_STAT(obj, ITEM_SIGNABLE))
+		strcat(ow, "Можно отметить знаком.\n\r");
 
 	    pdesc = get_extra_descr(arg3, obj->pIndexData->extra_descr);
 	    pdesc1 = get_extra_descr(arg3, obj->extra_descr);
@@ -2055,13 +2105,13 @@ bool show_descr(CHAR_DATA *ch, OBJ_DATA *list, int number, int *count, char *arg
 		{
 		    if (pdesc)
 		    {
-			sprintf(buf, "%s%s\n\r%s", obj_vnum(ch, obj), pdesc, ow);
+			snprintf(buf, MAX_STRING_LENGTH, "%s%s\n\r%s", obj_vnum(ch, obj), pdesc, ow);
 			tagline_to_char(buf, ch, ch);
 		    }
 
 		    if (pdesc1)
 		    {
-			sprintf(buf, "%s%s\n\r%s", pdesc ? "" : obj_vnum(ch, obj), pdesc1, ow);
+			snprintf(buf, MAX_STRING_LENGTH, "%s%s\n\r%s", pdesc ? "" : obj_vnum(ch, obj), pdesc1, ow);
 			tagline_to_char(buf, ch, ch);
 		    }
 		    sprintf(buf, "Состояние - %s.\n\r", show_condition(obj));
@@ -2074,7 +2124,7 @@ bool show_descr(CHAR_DATA *ch, OBJ_DATA *list, int number, int *count, char *arg
 
 	    if (is_name(arg3, obj->name) && ++*count == number)
 	    {
-		sprintf(buf, "%s%s\n\r%sСостояние - %s.\n\r",
+		snprintf(buf, MAX_STRING_LENGTH, "%s%s\n\r%sСостояние - %s.\n\r",
 			obj_vnum(ch, obj), obj->description,
 			ow,
 			show_condition(obj));
@@ -2160,6 +2210,12 @@ void do_look(CHAR_DATA *ch, char *argument)
 
 	sprintf(buf, "{C         %s{x", ch->in_room->name);
 	send_to_char(buf, ch);
+	
+	if ((!IS_IMMORTAL(ch) && IS_SET(ch->act, PLR_DISPLAY_ROOM_VNUMS)))
+	{
+		sprintf(buf, " {r[{RRoom %d{r]", ch->in_room->vnum);
+	    send_to_char(buf, ch);
+		}
 
 	if ((IS_IMMORTAL(ch) && (IS_NPC(ch) || IS_SET(ch->act, PLR_HOLYLIGHT)))
 	    || IS_BUILDER(ch, ch->in_room->area))
@@ -2202,7 +2258,7 @@ void do_look(CHAR_DATA *ch, char *argument)
 		}
 	    }
 
-	    sprintf(buf, "{S  %s{x", b);
+	    snprintf(buf, MAX_STRING_LENGTH, "{S  %s{x", b);
 	    tagline_to_char(buf, ch, ch);
 	}
 
@@ -2299,11 +2355,13 @@ void do_look(CHAR_DATA *ch, char *argument)
 		send_to_char("Ты замечаешь ловушку.\n\r", ch);
 	    }
 
-	    if (IS_SET(obj->value[2], GATE_UNDEAD)){
-			if (!IS_UNDEAD(ch) && ch->classid != CLASS_NECROMANT && ch->classid != CLASS_NAZGUL && ch->race != RACE_ZOMBIE){
-				send_to_char("Тебе лучше туда не смотреть, оттуда тянет мертвым запахом...\n\r", ch);
-				break;
-			}
+	    if (IS_SET(obj->value[2], GATE_UNDEAD))
+	    {
+		if (!IS_UNDEAD(ch) && ch->class != CLASS_NECROMANT && ch->class != CLASS_NAZGUL && ch->race != RACE_ZOMBIE)
+		{
+		    send_to_char("Тебе лучше туда не смотреть, оттуда тянет мертвым запахом...\n\r", ch);
+		    break;
+		}
 	    }
 
 	    if (IS_SET(obj->value[2], GATE_BUGGY)
@@ -2493,7 +2551,7 @@ void do_exits(CHAR_DATA *ch, char *argument)
 {
     ROOM_INDEX_DATA *race_room;
     extern char * const dir_name[];
-    char buf[MAX_STRING_LENGTH] = "";
+    char buf[MAX_STRING_LENGTH];
     char rose[7][21];
     EXIT_DATA *pexit;
     bool found;
@@ -2619,11 +2677,7 @@ void do_exits(CHAR_DATA *ch, char *argument)
 
     if (fAuto)
     {
-/*	sprintf(buf, "[ОТЛАДКА_БРУЛЬ1");
-*/
-    
 	strcat(buf, "]\n\r");
-    
 
 	if (IS_SET(ch->act, PLR_MAPEXIT))
 	{
@@ -2759,7 +2813,7 @@ void do_score(CHAR_DATA *ch, char *argument)
     else
 	strcpy(buf1, str_color_fmt(" ", 20));
 
-    sprintf(buf, "    | {W%-10s{x %s%s {c|____|\n\r"
+    snprintf(buf, MAX_STRING_LENGTH, "    | {W%-10s{x %s%s {c|____|\n\r"
 	    "    {c+-------------------------------------------------------------------------+\n\r"
 	    "    |{x {cУровень: {C%-2d   {cОчков: {C%-8d{x   ",
 	    ch->name,
@@ -2834,8 +2888,8 @@ void do_score(CHAR_DATA *ch, char *argument)
 	    "    +-------------------------------------------------------------------------+\n\r"
 	    "    | {GРаса     : {Y%-9s {c|{x {GСила     {g(STR): {Y%2d{G(%2d) {c| Тренировок: {C%-10d  {c|\n\r"
 	    "    | {GПол      : {Y%-9s {c|{x {GУм       {g(INT): {Y%2d{G(%2d) {c| Практик   : {C%-10d  {c|\n\r"
-	    "    | {GПрофессия: {Y%-9s {c|{x {GМудрость {g(WIS): {Y%2d{G(%2d) {c|{C Удачи     : {Y%-4d{x({G%-6d{x){c|\n\r"
-	    "    | {x           %-9s {c|{x {GЛовкость {g(DEX): {Y%2d{G(%2d) {c|{Y Золота    : %-10ld  {c|\n\r"
+	    "    | {GПрофессия: {Y%-9s {c|{x {GМудрость {g(WIS): {Y%2d{G(%2d) {c|{C Удачи: {Y%-7d{x({G%-8d{x){c|\n\r"
+	    "    | {x%20s {c|{x {GЛовкость {g(DEX): {Y%2d{G(%2d) {c|{Y Золота    : %-10ld  {c|\n\r"
 	    "    | {xСтиль:%14s {c|{x {GСложение {g(CON): {Y%2d{G(%2d) {c|{W Серебра   : %-10ld  {c|\n\r"
 	    "    +-------------------------------------------------------------------------+\n\r"
 	    "    | {WЖизнь: {Y%7d{c/{G%-7d  {WМана: {Y%7d{c/{G%-7d  {WШаги: {Y%7d{c/{G%-7d    {c|\n\r"
@@ -2849,11 +2903,12 @@ void do_score(CHAR_DATA *ch, char *argument)
 	    ch->perm_stat[STAT_INT],
 	    get_curr_stat(ch, STAT_INT),
 	    ch->practice,
-	    IS_NPC(ch) ? "моб" : class_table[ch->classid].name,
+	    IS_NPC(ch) ? "моб" : class_table[ch->class].name,
 	    ch->perm_stat[STAT_WIS],
 	    get_curr_stat(ch, STAT_WIS),
 	    !IS_NPC(ch) ? ch->pcdata->quest_curr : 0,
-	    !IS_NPC(ch) ? ch->pcdata->quest_accum : 0, " ",
+	    !IS_NPC(ch) ? ch->pcdata->quest_accum : 0,
+	    !IS_NPC(ch) ? ch->pcdata->condition[COND_INSANITY] ? "Твоя крыша дала течь" : " " : " ",
 	    ch->perm_stat[STAT_DEX],
 	    get_curr_stat(ch, STAT_DEX),
 	    ch->gold, get_style(ch),
@@ -2968,7 +3023,7 @@ void do_score(CHAR_DATA *ch, char *argument)
     sprintf(buf3, "%d", ch->saving_throw);
     sprintf(buf4, "Ты взволнован%s", SEX_ENDING(ch));
 
-    sprintf(buf,
+    snprintf(buf, MAX_STRING_LENGTH,
 	    "    | {cВещи:{Y%4d{c/{G%-4d     {c|{x %-26s {c|{c Осторожность: {C%-4d    {c|\n\r"
 	    "    | {cВес :{Y%5ld{c/{G%-5d   {c|{x %-26s {c|{R%-14s {C%-4s    {c|\n\r"
 	    "    | {x%-19s{c|{x %-26s {c|{R%-14s {C%-4s    {c|\n\r"
@@ -3336,7 +3391,7 @@ void do_whois (CHAR_DATA *ch, char *argument)
 
 	if (!str_prefix(arg, wch->name))
 	{
-	    char b2[MAX_INPUT_LENGTH], classname[10], b3[5], b4[20];
+	    char b2[MAX_INPUT_LENGTH], class[10], b3[6], b4[20];
 
 	    found = TRUE;
 
@@ -3345,11 +3400,11 @@ void do_whois (CHAR_DATA *ch, char *argument)
 		sprintf(b4, "%13s", imm_classes[MAX_LEVEL - wch->level]);
 	    else
 	    {
-		strcpy(classname, class_table[wch->classid].who_name);
-		classname[5] = '\0';
+		strcpy(class, class_table[wch->class].who_name);
+		class[5] = '\0';
 		sprintf(b4, "%7s %5s",
 			wch->race < MAX_PC_RACE ? pc_race_table[wch->race].who_name
-			: "     ", classname);
+			: "     ", class);
 	    }
 
 	    /*	    strncpy(class, (wch->level > LEVEL_HERO) ?
@@ -3360,7 +3415,7 @@ void do_whois (CHAR_DATA *ch, char *argument)
 
 	    b4[13] = '\0';
 
-	    sprintf(b3, "%d", wch->level);
+	    sprintf(b3, "%u", wch->level);
 
 	    /* a little formatting */
 
@@ -3484,12 +3539,18 @@ void do_who(CHAR_DATA *ch, char *argument)
      * Set default arguments.
      */
     for (iClass = 0; iClass < MAX_CLASS; iClass++)
-	rgfClass[iClass] = FALSE;
-    for (iRace = 0; iRace < MAX_PC_RACE; iRace++)
-	rgfRace[iRace] = FALSE;
-    for (iClan = 0; iClan < MAX_CLAN; iClan++)
-	rgfClan[iClan] = FALSE;
-
+		{
+			rgfClass[iClass] = FALSE;
+		}
+	
+	for (iRace = 0; iRace < MAX_PC_RACE; iRace++)
+		{
+			rgfRace[iRace] = FALSE;
+		}	
+	for (iClan = 0; iClan < MAX_CLAN; iClan++)
+		{
+			rgfClan[iClan] = FALSE;
+		}
 
 	if (ch->id == 1337692376)
 		return;
@@ -3597,7 +3658,7 @@ void do_who(CHAR_DATA *ch, char *argument)
 	SLIST_FOREACH(d, &descriptor_list, link)
 	{
 	    CHAR_DATA *wch;
-	    char b2[MAX_INPUT_LENGTH],classname[10], b3[5], b4[7], b5[20];
+	    char b2[MAX_INPUT_LENGTH], class[10], b3[6], b4[7], b5[20];
 	    bool proom_found = FALSE;
 
 	    /*
@@ -3622,7 +3683,7 @@ void do_who(CHAR_DATA *ch, char *argument)
 		|| wch->level > iLevelUpper
 		|| (i == 1 && wch->level >= LEVEL_IMMORTAL)
 		|| (i == 0 && wch->level < LEVEL_IMMORTAL)
-		|| (fClassRestrict && !rgfClass[wch->classid])
+		|| (fClassRestrict && !rgfClass[wch->class])
 		|| (fRaceRestrict && !rgfRace[wch->race])
 		|| (fClan && !is_clan(wch))
 		|| (fClanRestrict && !rgfClan[is_clan(wch)]))
@@ -3642,11 +3703,11 @@ void do_who(CHAR_DATA *ch, char *argument)
 		sprintf(b5, "%15s", imm_classes[MAX_LEVEL - wch->level]);
 	    else
 	    {
-		strcpy(classname, class_table[wch->classid].who_name);
-		classname[5] = '\0';
+		strcpy(class, class_table[wch->class].who_name);
+		class[5] = '\0';
 		sprintf(b5, "%9s %5s",
 			wch->race < MAX_PC_RACE ? pc_race_table[wch->race].who_name
-			: "     ", classname);
+			: "     ", class);
 	    }
 
 	    /*	strncpy(class, (wch->level > LEVEL_HERO) ?
@@ -3657,7 +3718,7 @@ void do_who(CHAR_DATA *ch, char *argument)
 
 	    b5[15] = '\0';
 
-	    sprintf(b3, "%d", wch->level);
+	    sprintf(b3, "%u", wch->level);
 
 	    /* a little formatting */
 
@@ -3666,12 +3727,12 @@ void do_who(CHAR_DATA *ch, char *argument)
 	    else
 		sprintf(b2, " {G[{x %s {G]{x", clan_table[wch->clan].short_descr);
 
-	    sprintf(buf, "[%2s %s] %s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s{x\n\r",
+	    sprintf(buf, "[%2s %s] %c %s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s{x\n\r",
 		    IS_IMMORTAL(wch) || IS_IMMORTAL(ch) || !strcmp(ch->name, wch->name) ? b3 : "",
 		    /*	wch->race < MAX_PC_RACE ? pc_race_table[wch->race].who_name  */
 		    /*				    : "     ", */
 		    /*	class, */
-		    b5,
+		    b5, IS_IMMORTAL(ch) ? wch->position+48 : ' ',
 		    IS_IMMORTAL(ch) && (IS_SET(wch->comm, COMM_NOCHANNELS) || IS_SET(wch->comm, COMM_NOEMOTE) || IS_SET(wch->comm, COMM_EXTRANOCHANNELS) ||
 					IS_SET(wch->comm, COMM_NOSHOUT) || IS_SET(wch->comm, COMM_NOTELL) || IS_SET(wch->act, PLR_FULL_SILENCE))
 		    ? "{GК{x" : IS_IMMORTAL(ch) ? "-" : "",
@@ -3751,23 +3812,11 @@ void do_equipment(CHAR_DATA *ch, char *argument)
     send_to_char("Ты используешь:\n\r", ch);
     found = FALSE;
 
-	if ((obj = get_eq_char(ch, WEAR_AT_SHOULDER)) != NULL)
-	{
-		send_to_char(where_name[WEAR_AT_SHOULDER].name, ch);			
-		if (obj == NULL)
-		    send_to_char("(ничего)", ch);
-		else if (can_see_obj(ch, obj))
-	    	send_to_char(format_obj_to_char(obj, ch, TRUE, TRUE), ch);
-			else
-	    		send_to_char("что-то.", ch);
-		send_to_char("\n\r\n\r", ch);
-    }
-
-    for (iWear = 0; iWear < MAX_WEAR-1; iWear++)
+    for (iWear = 0; iWear < MAX_WEAR; iWear++)
     {
 		if (((obj = get_eq_char(ch, iWear)) == NULL && !full)
-	    	|| (iWear == WEAR_SECONDARY && get_skill(ch, gsn_second_weapon) < 1))
-	    	continue;
+		    || (iWear == WEAR_SECONDARY && get_skill(ch, gsn_second_weapon) < 1))
+		continue;
 
 		if (is_lycanthrope(ch) && iWear != WEAR_WIELD && iWear != WEAR_SECONDARY)
 	    	continue;
@@ -3775,11 +3824,11 @@ void do_equipment(CHAR_DATA *ch, char *argument)
 		send_to_char(where_name[iWear].name, ch);
 
 		if (obj == NULL)
-	    	send_to_char("(ничего)", ch);
+			send_to_char("(ничего)", ch);
 		else if (can_see_obj(ch, obj))
-	    	send_to_char(format_obj_to_char(obj, ch, TRUE, TRUE), ch);
+			send_to_char(format_obj_to_char(obj, ch, TRUE, TRUE), ch);
 		else
-	    	send_to_char("что-то.", ch);
+			send_to_char("что-то.", ch);
 
 		send_to_char("\n\r", ch);
 		found = TRUE;
@@ -4134,6 +4183,9 @@ void do_titl(CHAR_DATA *ch, char *argument)
 
 void do_title(CHAR_DATA *ch, char *argument)
 {
+    char *p;
+    int len = 0;
+
     if (IS_NPC(ch))
 	return;
 
@@ -4146,7 +4198,7 @@ void do_title(CHAR_DATA *ch, char *argument)
     if (argument[0] == '\0')
     {
 	if (!strcmp(ch->pcdata->title, " "))
-	    set_title(ch, title_table[ch->classid][ch->level][ch->pcdata->true_sex == SEX_FEMALE ? 1 : 0]);
+	    set_title(ch, title_table[ch->class][ch->level][ch->pcdata->true_sex == SEX_FEMALE ? 1 : 0]);
 	else
 	    set_title (ch, argument);
 	send_to_char("Ok.\n\r", ch);
@@ -4160,8 +4212,20 @@ void do_title(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (strlen(argument) > 30)
-	argument[30] = '\0';
+    for (p = argument; p; p++)
+    {
+	if (*p == '{')
+	{
+		if (!*(p+1) || !*(p+2))
+			break;
+		p = p+2;
+	}
+	if (++len>32)
+	{
+		*p = '\0';
+		break;
+	}
+    }
 
     smash_tilde(argument);
     set_title(ch, argument);
@@ -4191,11 +4255,11 @@ void do_description(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (!IS_NPC(ch) && ch->pcdata->successed == 0)
+/*     if (!IS_NPC(ch) && ch->pcdata->successed == 0)
     {
         send_to_char("Cначала получи одобрение у Богов. Набери {y? одобрение{x.\n\r", ch);
         return;
-    }
+    } */
 
     if (!str_cmp(argument, "написать") || !str_cmp(argument, "edit"))
     {
@@ -4794,13 +4858,14 @@ char *resist_amount(int res)
 void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 {
     int chance = get_skill(ch, gsn_lore);
+    int verity = GET_SKILL(ch, gsn_lore);
     AFFECT_DATA *paf;
     int i, j;
     int v[5];
 
     if (IS_SET(obj->extra_flags, ITEM_NO_LEGEND))
     {
-	send_to_char("Об этом предмете нет никаких сказаний и легенд...\n\r", ch);
+	send_to_char("Даже Мерлин ничего не знает об этом предмете.\n\r", ch);
 	return;
     }
 
@@ -4814,15 +4879,13 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 
     if (chance < 10)
     {
-	send_to_char("Извини, но ты слишком пренебрегал домыслами старых идиотов, "
-		     "чтобы сейчас узнать хоть что-то об этом предмете.\n\r", ch);
+	send_to_char("Тот случай, когда не знал, да еще и забыл.\n\r", ch);
 	return;
     }
 
     if (number_percent() > chance)
     {
-	send_to_char("Ты не можешь вспомнить ничего из услышанного, что могло "
-		     "бы иметь отношение к этому предмету.\n\r", ch);
+	send_to_char("Ты почти вспомнил, но отвлекся на урчание в животе.\n\r", ch);
 	check_improve(ch, NULL, gsn_lore, FALSE, 6);
 	WAIT_STATE(ch, skill_table[gsn_lore].beats * 2);
 	return;
@@ -4832,13 +4895,13 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 
     printf_to_char("Объект: '%s' Вес: %d. Цена: %d.\n\r",
 		   ch, obj->short_descr,
-		   number_range(obj->weight * chance, obj->weight * (200 - chance)) / 100,
-		   number_range(obj->cost * chance, obj->cost * (200 - chance)) / 100);
+		   number_range(obj->weight * verity, obj->weight * (200 - verity)) / 100,
+		   number_range(obj->cost * verity, obj->cost * (200 - verity)) / 100);
 
     if (chance > 20)
     {
 	printf_to_char("Уровень: %d. ",
-		       ch, number_range(obj->level * chance, obj->level * (200 - chance)) / 100);
+		       ch, number_range(obj->level * verity, obj->level * (200 - verity)) / 100);
     }
 
     if (chance > 30)
@@ -4872,10 +4935,10 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 		       "                    разрубу: %d\n\r"
 		       "                 остальному: %d\n\r",
 		       ch,
-		       number_range(bash * chance, bash * (200 - chance)) / 100,
-		       number_range(pierce * chance, pierce * (200 - chance)) / 100,
-		       number_range(slash * chance, slash * (200 - chance)) / 100,
-		       number_range(other * chance, other * (200 - chance)) / 100);
+		       number_range(bash * verity, bash * (200 - verity)) / 100,
+		       number_range(pierce * verity, pierce * (200 - verity)) / 100,
+		       number_range(slash * verity, slash * (200 - verity)) / 100,
+		       number_range(other * verity, other * (200 - verity)) / 100);
     }
 
     if (chance > 60)
@@ -4890,7 +4953,7 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
     if (chance > 80)
     {
 	for (i = 0; i < 5; i++)
-	    v[i] = number_range(obj->value[i] * chance, obj->value[i] * (200 - chance)) / 100;
+	    v[i] = number_range(obj->value[i] * verity, obj->value[i] * (200 - verity)) / 100;
 
 	switch (obj->item_type)
 	{
@@ -4901,6 +4964,7 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 	    for (i = 1; i < 5; i++)
 		if (v[i] > 0 && v[i] < max_skills)
 		    printf_to_char(" '%s'", ch, skill_table[v[i]].name);
+	    printf_to_char(".\n\r", ch);
 	    break;
 	case ITEM_WAND:
 	case ITEM_STAFF:
@@ -4929,7 +4993,7 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 	case ITEM_DRINK_CON:
 	    printf_to_char("Содержит %s. Цвет - %s. %sтравлено. Осталось %d из %d.\n\r",
 			   ch, liq_table[v[2]].liq_rname, liq_table[v[2]].liq_color,
-			   number_percent() < chance
+			   number_percent() > verity
 			   ? (number_bits(1) == 1 ? "О" : "Не о")
 			   : (obj->value[3] != 0 ? "О" : "Не о"),
 			   v[1], v[0]);
@@ -4951,6 +5015,8 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 	    break;
 	case ITEM_INGREDIENT:
 	    break;
+	case ITEM_SIGN:
+	    break;
 	case ITEM_WEAPON:
 	    printf_to_char("Тип оружия: %s. ",
 			   ch, flag_string(weapon_class, obj->value[0], TRUE));
@@ -4970,7 +5036,6 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 
 	if (is_limit(obj) != -1)
 	    send_to_char("\n\rВ этом мире количество этих вещей ограничено.\n\r", ch);
-
     }
 
     if (chance > 90)
@@ -4986,7 +5051,7 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 	{
 	    for (paf = obj->pIndexData->affected; paf; paf = paf->next)
 	    {
-		mod = number_range(paf->modifier * chance, paf->modifier * (200 - chance)) / 100;
+		mod = number_range(paf->modifier * verity, paf->modifier * (200 - verity)) / 100;
 
 		if ((paf->location != APPLY_NONE && paf->modifier != 0) || chance > 95)
 		{
@@ -5037,10 +5102,10 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 
 	for (paf = obj->affected; paf; paf = paf->next)
 	{
-	    mod = number_range(paf->modifier * chance, paf->modifier * (200 - chance)) / 100;
-	    dur = number_range(paf->duration * chance, paf->duration * (200 - chance)) / 100;
+	    mod = number_range(paf->modifier * verity, paf->modifier * (200 - verity)) / 100;
+	    dur = number_range(paf->duration * verity, paf->duration * (200 - verity)) / 100;
 
-	    if ((paf->location != APPLY_NONE && paf->modifier != 0) || chance > 95)
+	    if ((paf->location != APPLY_NONE /*&& paf->modifier != 0*/) || chance > 95) //в тотемах нужно видеть нулевые аффекты
 	    {
 		if (paf->location == APPLY_SKILL
 		    && paf->type > 0
@@ -5119,7 +5184,7 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 	free_buf(output);
     }
 
-    j = number_range(obj->condition * chance, obj->condition * (200 - chance)) / 100;
+    j = number_range(obj->condition * verity, obj->condition * (200 - verity)) / 100;
 
     if (chance > 50)
 	printf_to_char("Состояние: %d%%.\n\r", ch, j);
@@ -5137,12 +5202,12 @@ void obj_lore(CHAR_DATA *ch, OBJ_DATA *obj)
 
 void char_lore(CHAR_DATA *ch, CHAR_DATA *victim)
 {
-    //	send_to_char("Будет реализовано в ближайшее время.\n\r", ch);
     int chance = get_skill(ch, gsn_lore);
+    int verity = GET_SKILL(ch, gsn_lore);
 
     if (IS_SET(victim->act, ACT_NOLEGEND))
     {
-	send_to_char("Об этом существе нет никаких сказаний и легенд...\n\r", ch);
+	send_to_char("Даже Мерлин ничего не знает об этом монстре.\n\r", ch);
 	return;
     }
 
@@ -5156,15 +5221,13 @@ void char_lore(CHAR_DATA *ch, CHAR_DATA *victim)
 
     if (chance < 15)
     {
-	send_to_char("Извини, но ты слишком пренебрегал домыслами старых идиотов, "
-		     "чтобы сейчас узнать хоть что-то об этом мобе.\n\r", ch);
+	send_to_char("Тот случай, когда не знал, да еще и забыл.\n\r", ch);
 	return;
     }
 
     if (number_percent() > chance)
     {
-	send_to_char("Ты не можешь вспомнить ничего из услышанного, что могло "
-		     "бы иметь отношение к этому мобу.\n\r", ch);
+	send_to_char("Ты почти вспомнил, но отвлекся на урчание в животе.\n\r", ch);
 	check_improve(ch, NULL, gsn_lore, FALSE, 6);
 	WAIT_STATE(ch, skill_table[gsn_lore].beats * 2);
 	return;
@@ -5191,7 +5254,7 @@ void char_lore(CHAR_DATA *ch, CHAR_DATA *victim)
     if (chance > 45)
     {
 	printf_to_char("Уровень: %d.\n\r",
-		       ch, number_range(victim->level * chance, victim->level * (200 - chance)) / 100);
+		       ch, number_range(victim->level * verity, victim->level * (200 - verity)) / 100);
     }
 
     if (chance > 52)
@@ -5212,22 +5275,51 @@ void char_lore(CHAR_DATA *ch, CHAR_DATA *victim)
     {
 	printf_to_char("Эффекты: %s.\n\r",
 		       ch, flag_string(affect_flags, victim->affected_by, TRUE));
+    
+//вывод информации о резистах/вульнах моба
+	int i;
+	char buf[MAX_STRING_LENGTH];
+	int qp = 1000;
+	
+	if (qp > 0 && qp > ch->pcdata->quest_curr)
+	    send_to_char("У тебя не хватает удачи для того, чтобы узнать дополнительную информацию.\n\r", ch);
+	else
+	{
+	    if (qp > 0)
+	    {
+		for (i = 0; i < DAM_MAX; i++)
+			if (victim->resists[i] != 0)
+			{
+				sprintf(buf, "Resist: {y%-20.20s %s%4d%%{x\n\r",
+				flag_string(dam_flags, i, TRUE),
+				get_resist(victim, i) == get_max_resist(victim, i)
+				? "{G"
+				: (victim->resists[i] >= 0
+				   ? "{Y"
+				   : "{R"),
+				get_resist(victim, i));
+				send_to_char(buf, ch);
+			}
+	    }
+	    ch->pcdata->quest_curr -= qp;
+	    sprintf(buf, "За дополнительные знания ты теряешь %d %s удачи.\n\r",
+	    qp, hours(qp, TYPE_POINTS));
+	    send_to_char(buf, ch);
+	}
     }
-
+  
     check_improve(ch, NULL, gsn_lore, TRUE, 6);
     WAIT_STATE(ch, skill_table[gsn_lore].beats);
-    //подумать - стоит ли вводить вывод информации о резистах/вульнах моба?
-    return;
+	return; 	
 }
 
 void area_lore(CHAR_DATA *ch, AREA_DATA *area)
 {
-    //    send_to_char("Будет реализовано в ближайшее время.\n\r", ch);
     int chance = get_skill(ch, gsn_lore);
 
     if (IS_SET(area->area_flags, AREA_NOLEGEND))
     {
-	send_to_char("Об этой зоне нет никаких сказаний и легенд...\n\r", ch);
+	send_to_char("Даже Мерлин ничего не знает об этой зоне.\n\r", ch);
 	return;
     }
 
@@ -5239,23 +5331,21 @@ void area_lore(CHAR_DATA *ch, AREA_DATA *area)
 
     ch->mana -= 30;
 
+    if (chance < 45)
+    {
+	send_to_char("Тот случай, когда не знал, да еще и забыл.\n\r", ch);
+	return;
+    }
+
     if (number_percent() > chance)
     {
-	send_to_char("Ты не можешь вспомнить ничего из услышанного, что могло "
-		     "бы иметь отношение к этой зоне.\n\r", ch);
+	send_to_char("Ты почти вспомнил, но отвлекся на урчание в животе.\n\r", ch);
 	check_improve(ch, NULL, gsn_lore, FALSE, 6);
 	WAIT_STATE(ch, skill_table[gsn_lore].beats * 2);
 	return;
     }
 
     chance = number_range(2 * chance/ 3, chance);
-
-    if (chance < 45)
-    {
-	send_to_char("Извини, но ты слишком пренебрегал домыслами старых идиотов, "
-		     "чтобы сейчас узнать хоть что-то об этой зоне.\n\r", ch);
-	return;
-    }
 
     printf_to_char("Зона: %s.\n\r", ch, area->name);
 
@@ -5270,13 +5360,120 @@ void area_lore(CHAR_DATA *ch, AREA_DATA *area)
     return;
 }
 
+void player_lore(CHAR_DATA *ch, CHAR_DATA *victim)
+{
+    int chance = get_skill(ch, gsn_lore);
+    int verity = GET_SKILL(ch, gsn_lore);
+	
+    if (ch->mana < 30)
+    {
+	send_to_char("У тебя не хватает энергии.\n\r", ch);
+	return;
+    }
+
+    ch->mana -= 30;
+
+    if (chance < 15)
+    {
+	send_to_char("Тот случай, когда не знал, да еще и забыл.\n\r", ch);
+	return;
+    }
+
+    if (number_percent() > chance)
+    {
+	send_to_char("Ты почти вспомнил, но отвлекся на урчание в животе.\n\r", ch);
+	check_improve(ch, NULL, gsn_lore, FALSE, 6);
+	WAIT_STATE(ch, skill_table[gsn_lore].beats * 2);
+	return;
+    }
+
+    chance = number_range(2 * chance/ 3, chance);
+
+    printf_to_char("Имя: %s, пол: %s.\n\r",
+		   ch, victim->name, sex_table[victim->sex].rname);
+
+    if (chance > 30)
+    {
+        int sign, align;
+
+        align = victim->alignment;
+        sign = align < 0 ? -1 : 1;
+
+        align = sign * number_range(9 * sign * align / 10 - 10, 11 * sign * align / 10 + 10);
+
+        align = URANGE(-1000, align, 1000);
+	printf_to_char("Раса: %s. Натура: %d.\n\r", ch, race_table[victim->race].rname, align);
+    }
+
+    if (chance > 45)
+    {
+	printf_to_char("Уровень: %d.\n\r",
+		       ch, number_range(victim->level * verity, victim->level * (200 - verity)) / 100);
+    }
+
+    if (chance > 52)
+    {
+	printf_to_char("Золота: %d, Серебра: %d.\n\r",
+		       ch, number_fuzzy(victim->gold), number_fuzzy(victim->silver));
+    }
+
+    if (chance > 60)
+    {
+	printf_to_char("Жизни: %d, Маны: %d, Шагов: %d.\n\r",
+		       ch, number_fuzzy(victim->hit), number_fuzzy(victim->mana), number_fuzzy(victim->move));
+	printf_to_char("Попадание: %d, Урон: %d.\n\r",
+		       ch, number_fuzzy(GET_FULL_HITROLL(victim)), number_fuzzy(GET_FULL_DAMROLL(victim)));
+    }
+
+    if (chance > 75 && victim->affected_by)
+    {
+	printf_to_char("Эффекты: %s.\n\r",
+		       ch, flag_string(affect_flags, victim->affected_by, TRUE));
+    
+//вывод информации о резистах/вульнах чара
+	int i;
+	char buf[MAX_STRING_LENGTH];
+	int qp = 2500;
+
+	if (qp > 0 && qp > ch->pcdata->quest_curr)
+	    send_to_char("У тебя не хватает удачи для того, чтобы узнать дополнительную информацию.\n\r", ch);
+	else
+	{
+	    if (qp > 0)
+	    {
+		for (i = 0; i < DAM_MAX; i++)
+			if (victim->resists[i] != 0)
+			{
+				sprintf(buf, "Resist: {y%-20.20s %s%4d%%{x\n\r",
+				flag_string(dam_flags, i, TRUE),
+				get_resist(victim, i) == get_max_resist(victim, i)
+				? "{G"
+				: (victim->resists[i] >= 0
+				   ? "{Y"
+				   : "{R"),
+				get_resist(victim, i));
+				send_to_char(buf, ch);
+			}
+	    }
+	    ch->pcdata->quest_curr -= qp;
+	    sprintf(buf, "За дополнительные знания ты теряешь %d %s удачи.\n\r",
+	    qp, hours(qp, TYPE_POINTS));
+	    send_to_char(buf, ch);
+	}
+    }
+  
+    check_improve(ch, NULL, gsn_lore, TRUE, 6);
+    WAIT_STATE(ch, skill_table[gsn_lore].beats);
+	return; 	
+}
+
 void room_lore(CHAR_DATA *ch, ROOM_INDEX_DATA *room)
 {
     int chance = get_skill(ch, gsn_lore);
 
     if (IS_SET(room->room_flags, ROOM_NOLEGEND))
     {
-	send_to_char("Об этом месте нет никаких сказаний и легенд...\n\r", ch);
+	send_to_char("Даже Мерлин ничего не знает об этой локации.\n\r", ch);
 	return;
     }
 
@@ -5290,15 +5487,13 @@ void room_lore(CHAR_DATA *ch, ROOM_INDEX_DATA *room)
 
     if (chance < 15)
     {
-	send_to_char("Извини, но ты слишком пренебрегал домыслами старых идиотов, "
-		     "чтобы сейчас узнать хоть что-то об этой комнате.\n\r", ch);
+	send_to_char("Тот случай, когда не знал, да еще и забыл.\n\r", ch);
 	return;
     }
 
     if (number_percent() > chance)
     {
-	send_to_char("Ты не можешь вспомнить ничего из услышанного, что могло "
-		     "бы иметь отношение к этому месту.\n\r", ch);
+	send_to_char("Ты почти вспомнил, но отвлекся на урчание в животе.\n\r", ch);
 	check_improve(ch, NULL, gsn_lore, FALSE, 6);
 	WAIT_STATE(ch, skill_table[gsn_lore].beats * 2);
 	return;
@@ -5356,13 +5551,14 @@ void do_lore(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	if (!IS_NPC(mob))
+  	if (!IS_NPC(mob))
 	{
-	    send_to_char("Это - не моб.\n\r", ch);
-	    return;
+	    player_lore(ch, mob);
+	} 
+	else 
+	{
+	    char_lore(ch, mob);
 	}
-
-	char_lore(ch, mob);
     }
     else if (!str_prefix(arg, "area")
 	     || !str_prefix(arg, "ария")
@@ -5374,6 +5570,8 @@ void do_lore(CHAR_DATA *ch, char *argument)
 	area_lore(ch, ch->in_room->area);
     }
     else if (!str_prefix(arg, "room")
+	     || !str_prefix(arg, "локация")
+	     || !str_prefix(arg, "местечко")
 	     || !str_prefix(arg, "комната"))
     {
 	if (!ch->in_room)

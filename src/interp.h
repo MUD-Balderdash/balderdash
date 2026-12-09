@@ -77,8 +77,7 @@ DECLARE_DO_FUN( do_afk		);
 DECLARE_DO_FUN( do_alia		);
 DECLARE_DO_FUN( do_alias	);
 DECLARE_DO_FUN(	do_allow	);
-/*DECLARE_DO_FUN( do_answer	);
-*/
+/*DECLARE_DO_FUN( do_answer	);*/
 DECLARE_DO_FUN(	do_areas	);
 DECLARE_DO_FUN(	do_at		);
 DECLARE_DO_FUN(	do_auction	);
@@ -109,9 +108,7 @@ DECLARE_DO_FUN( do_clone	);
 DECLARE_DO_FUN(	do_close_	);
 DECLARE_DO_FUN(	do_colour	);
 DECLARE_DO_FUN(	do_commands	);
-/* DECLARE_DO_FUN( do_combine	); 
-*/
-
+/* DECLARE_DO_FUN( do_combine	); */
 DECLARE_DO_FUN( do_compact	);
 DECLARE_DO_FUN(	do_compare	);
 DECLARE_DO_FUN(	do_consider	);
@@ -198,8 +195,7 @@ DECLARE_DO_FUN( do_nochannels	);
 DECLARE_DO_FUN( do_extranochannels	);
 DECLARE_DO_FUN(	do_noemote	);
 DECLARE_DO_FUN( do_nofollow	);
-/* DECLARE_DO_FUN( do_noloot	); 
-*/
+/* DECLARE_DO_FUN( do_noloot	); */
 DECLARE_DO_FUN(	do_north	);
 DECLARE_DO_FUN(	do_noshout	);
 DECLARE_DO_FUN(	do_note		);
@@ -219,8 +215,7 @@ DECLARE_DO_FUN( do_penalty	);
 DECLARE_DO_FUN( do_permban	);
 DECLARE_DO_FUN(	do_pick		);
 DECLARE_DO_FUN( do_play		);
-/* DECLARE_DO_FUN( do_pmote	); 
-*/
+/* DECLARE_DO_FUN( do_pmote	); */
 DECLARE_DO_FUN( do_pour		);
 DECLARE_DO_FUN(	do_practice	);
 DECLARE_DO_FUN( do_prefi	);
@@ -230,13 +225,11 @@ DECLARE_DO_FUN( do_protect	);
 DECLARE_DO_FUN(	do_purge	);
 DECLARE_DO_FUN(	do_put		);
 DECLARE_DO_FUN(	do_quaff	);
-/*DECLARE_DO_FUN( do_question	);
-*/
+/*DECLARE_DO_FUN( do_question	);*/
 DECLARE_DO_FUN(	do_qui		);
 DECLARE_DO_FUN( do_quiet	);
 DECLARE_DO_FUN(	do_quit		);
-/* DECLARE_DO_FUN( do_quote	); 
-*/
+/* DECLARE_DO_FUN( do_quote	); */
 DECLARE_DO_FUN( do_read		);
 DECLARE_DO_FUN(	do_reboo	);
 DECLARE_DO_FUN(	do_reboot	);
@@ -274,8 +267,7 @@ DECLARE_DO_FUN(	do_sla		);
 DECLARE_DO_FUN(	do_slay		);
 DECLARE_DO_FUN(	do_sleep	);
 DECLARE_DO_FUN(	do_slookup	);
-/* DECLARE_DO_FUN( do_smote	); 
-*/
+/* DECLARE_DO_FUN( do_smote	); */
 DECLARE_DO_FUN(	do_sneak	);
 DECLARE_DO_FUN(	do_snoop	);
 DECLARE_DO_FUN( do_socials	);
@@ -289,10 +281,10 @@ DECLARE_DO_FUN( do_stat		);
 DECLARE_DO_FUN(	do_steal	);
 DECLARE_DO_FUN( do_story	);
 DECLARE_DO_FUN( do_string	);
-/* DECLARE_DO_FUN(	do_surrender	); 
-*/
+/* DECLARE_DO_FUN(	do_surrender	); */
 DECLARE_DO_FUN(	do_switch	);
 DECLARE_DO_FUN(	do_tell_	);
+DECLARE_DO_FUN(	do_ptell	);
 DECLARE_DO_FUN(	do_time		);
 DECLARE_DO_FUN(	do_systime	);
 DECLARE_DO_FUN(	do_title	);
@@ -321,6 +313,7 @@ DECLARE_DO_FUN(	do_wimpy	);
 DECLARE_DO_FUN(	do_wizhelp	);
 DECLARE_DO_FUN(	do_wizlock	);
 DECLARE_DO_FUN( do_wizlist	);
+DECLARE_DO_FUN( do_roomvnums);
 DECLARE_DO_FUN( do_wiznet	);
 DECLARE_DO_FUN( do_worth	);
 DECLARE_DO_FUN(	do_yell		);
@@ -483,20 +476,19 @@ DECLARE_DO_FUN( do_gallop	);
 DECLARE_DO_FUN( do_immcompare   );
 
 DECLARE_DO_FUN( do_scribe	);
+DECLARE_DO_FUN( do_scratchmark	);
+DECLARE_DO_FUN( do_disordermind	);
+DECLARE_DO_FUN( do_feedtotem	);
 DECLARE_DO_FUN( do_beep		);
 DECLARE_DO_FUN( do_bandage	);
 
 DECLARE_DO_FUN( do_gift		);
 
-/*команды приглашения/отказа от него домой
-*/
-
+//команды приглашения/отказа от него домой
 DECLARE_DO_FUN( do_invite	);
 DECLARE_DO_FUN( do_refuse	);
 
-/*команды постройки дома.
-*/
-
+//команды постройки дома.
 DECLARE_DO_FUN( do_build_room	);
 DECLARE_DO_FUN( do_build_mob	);
 DECLARE_DO_FUN( do_build_obj	);
@@ -513,7 +505,7 @@ DECLARE_DO_FUN( do_immracetalk  );
 DECLARE_DO_FUN( do_repent	);
 
 DECLARE_DO_FUN( do_insert	);
-//DECLARE_DO_FUN( do_arena        );
+DECLARE_DO_FUN( do_arena        );
 DECLARE_DO_FUN( do_socketing	);
 DECLARE_DO_FUN( do_renaming	);
 DECLARE_DO_FUN( do_recipe       );
@@ -559,13 +551,9 @@ DECLARE_DO_FUN( do_pierce	);
 DECLARE_DO_FUN( do_reg_answer );
 
 DECLARE_DO_FUN( do_cover	);
-/*функция установки команды выполнения при лосте чара и попадания того в бой
-*/
-
+//функция установки команды выполнения при лосте чара и попадания того в бой
 DECLARE_DO_FUN( do_lost_command	);
-/*функция свадьбы у моба
-*/
-
+//функция свадьбы у моба
 DECLARE_DO_FUN( do_automarry	);
 
 DECLARE_DO_FUN( do_whoislist	);
@@ -579,6 +567,9 @@ DECLARE_DO_FUN( do_char_notepa	);
 DECLARE_DO_FUN( do_char_notepad	);
 DECLARE_DO_FUN( do_immnotepad	);
 
+#if !defined(__CYGWIN32__)
+DECLARE_DO_FUN( do_spellcheck);
+#endif
 
 #if defined(ONEUSER)
 DECLARE_DO_FUN( do_promote	);
@@ -586,8 +577,6 @@ DECLARE_DO_FUN( do_promote	);
 
 DECLARE_DO_FUN( do_votes	);
 DECLARE_DO_FUN( do_temp_RIP	);
-DECLARE_DO_FUN( do_immaffects	);
-
 
 #endif /* INTERP_H */
 

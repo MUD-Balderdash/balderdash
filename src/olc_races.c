@@ -10,7 +10,9 @@
 #include "olc.h"
 
 
-
+//static char const rcsid[] =
+    //"$Id: olc_races.c,v 1.4.2.2 2009/01/21 10:38:49 sasha Exp $";
+    
 /* Useful macros */
 #define CHECK_EDIT_PC(ch, race)					\
     if ((race)->pc_race == TRUE					\
@@ -728,7 +730,7 @@ bool raedit_skill(CHAR_DATA *ch, char *argument)
 
 bool raedit_class(CHAR_DATA *ch, char *argument)
 {
-    int classid;
+    int class;
     char buf[MAX_STRING_LENGTH];
     struct race_type *race;
 
@@ -738,16 +740,16 @@ bool raedit_class(CHAR_DATA *ch, char *argument)
     argument = one_argument(argument, buf);
     
     if (IS_NULLSTR(argument) || IS_NULLSTR(buf) || !is_number(argument)
-	|| (classid = class_lookup(buf)) == -1)
+	|| (class = class_lookup(buf)) == -1)
     {
 	send_to_char("Syntax: class <class name> <exp multiplier>\n\r", ch);
 	return FALSE;
     }
 
-    race->class_mult[classid] = atoi(argument);
+    race->class_mult[class] = atoi(argument);
 
     printf_to_char("Class [%s]: multiplier set to %d%%.\n\r",
-		   ch, class_table[classid].name, atoi(argument));
+		   ch, class_table[class].name, atoi(argument));
     return TRUE;
 }
 
