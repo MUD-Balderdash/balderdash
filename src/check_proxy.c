@@ -58,6 +58,52 @@
 //static char const rcsid[] =
 //    "$Id: check_proxy.c,v 1.30.2.2 2009/02/23 10:29:55 mud Exp $";
 
+#if !defined(__CYGWIN32__)
+static char *fgetln(FILE *stream, size_t *len)
+{
+    static char *buf = NULL;
+    static size_t cap = 0;
+    size_t n = 0;
+    int c;
+
+    while ((c = fgetc(stream)) != EOF)
+    {
+	if (n + 1 >= cap)
+	{
+	    cap = cap ? cap * 2 : 1024;
+	    buf = realloc(buf, cap);
+	    if (buf == NULL)
+		return NULL;
+	}
+	buf[n++] = (char)c;
+	if (c == '\n')
+	    break;
+    }
+    if (c == EOF && n == 0)
+	return NULL;
+    buf[n] = '\0';
+    *len = n;
+    return buf;
+}
+
+static char *strnstr(const char *haystack, const char *needle, size_t len)
+{
+    size_t needle_len = strlen(needle);
+    size_t i;
+
+    if (needle_len == 0)
+	return (char *)haystack;
+    if (needle_len > len)
+	return NULL;
+    for (i = 0; i + needle_len <= len; i++)
+    {
+	if (haystack[i] == needle[0] && strncmp(haystack + i, needle, needle_len) == 0)
+	    return (char *)haystack + i;
+    }
+    return NULL;
+}
+#endif
+
 void _perror(const char *str);
 
 #define SOCKS_PORT 1080

@@ -38,6 +38,8 @@
 #include "interp.h"
 #include "recycle.h"
 
+//static char const rcsid[] =
+    //"$Id: act_obj.c,v 1.167.2.75 2014/01/25 17:59:36 mud Exp $";
 
 ROOM_INDEX_DATA *	find_location	args((CHAR_DATA *ch, char *arg));
 /*
@@ -64,6 +66,8 @@ int find_exit(CHAR_DATA *ch, char *arg);
 void trap_damage(CHAR_DATA *ch, OBJ_DATA *trap);
 bool check_primary_secondary(CHAR_DATA *ch, OBJ_DATA *prim, OBJ_DATA *sec);
 bool check_auction_obj(CHAR_DATA *ch, OBJ_DATA *obj);
+void strip_colors(char *str);
+void strip_nonalpha(char *str);
 
 #undef OD
 #undef	CD
@@ -71,10 +75,9 @@ bool check_auction_obj(CHAR_DATA *ch, OBJ_DATA *obj);
 
 bool check_obj_spells(OBJ_DATA *obj, int sn)
 {
-    if (obj->item_type != ITEM_SCROLL && obj->item_type != ITEM_ROD) {
-        return FALSE;
-    }
     if (obj == NULL || sn < 0 || sn >= max_skills)
+	return FALSE;
+    if (obj->item_type != ITEM_SCROLL && obj->item_type != ITEM_WAND && obj->item_type != ITEM_STAFF && obj->item_type != ITEM_ROD)
 	return FALSE;
 
     if (!str_cmp(skill_table[obj->value[sn]].name, "locate object")
@@ -87,7 +90,8 @@ bool check_obj_spells(OBJ_DATA *obj, int sn)
     return FALSE;
 }
 
-bool check_mortar_put(OBJ_DATA *mortar){
+bool check_mortar_put(OBJ_DATA *mortar)
+{
     OBJ_DATA *pobj;
     int i = 0;
 
@@ -97,24 +101,28 @@ bool check_mortar_put(OBJ_DATA *mortar){
     return (i < mortar->value[2]);
 }
 
-void act_wear(char *txt, CHAR_DATA *ch, OBJ_DATA *obj){
+void act_wear(char *txt, CHAR_DATA *ch, OBJ_DATA *obj)
+{
     CHAR_DATA *rch, *safe_rch;
 
     if (!ch->in_room)
 	return;
 
-    LIST_FOREACH_SAFE(rch, &ch->in_room->people, room_link, safe_rch){
-		if (ch != rch && SUPPRESS_OUTPUT(check_blind(rch))){
+    LIST_FOREACH_SAFE(rch, &ch->in_room->people, room_link, safe_rch)
+    {
+	if (ch != rch && SUPPRESS_OUTPUT(check_blind(rch)))
+	{
 	    char buf[MSL];
 
 	    sprintf(buf, txt, !can_see_obj(rch, obj) ? "о" : "");
 	    act(buf, ch, obj, rch, TO_VICT);
-		}
+	}
     }
 }
 
 
-void show_weapon_level(CHAR_DATA *ch, OBJ_DATA *obj, bool secondary){
+void show_weapon_level(CHAR_DATA *ch, OBJ_DATA *obj, bool secondary)
+{
     int sn, skill;
 
     sn = get_weapon_sn(ch, secondary);
@@ -145,7 +153,8 @@ void show_weapon_level(CHAR_DATA *ch, OBJ_DATA *obj, bool secondary){
     return;
 }
 
-bool can_loot(CHAR_DATA *ch, OBJ_DATA *obj){
+bool can_loot(CHAR_DATA *ch, OBJ_DATA *obj)
+{
     CHAR_DATA *owner, *wch;
     int sl = MAX_LEVEL / 2;
 
@@ -178,7 +187,7 @@ bool can_loot(CHAR_DATA *ch, OBJ_DATA *obj){
     if (is_same_group(ch, owner))
 	return TRUE;
     
-//— а ўлиҐ 30 га®ў­п ­Ґ ¬®¦Ґв «гвЁвм г з а  ­Ё¦Ґ 30 Ё ­ ®Ў®а®в
+//- а ?ли? 30 га(R)?-п -? not(R)|?в <<гвЁвм г з а  -Ё|? 30 Ё - (R)?(R)а(R)в
     if (ch->level - sl + obj->level < 51)
 	return TRUE;
 
@@ -193,7 +202,8 @@ bool can_loot(CHAR_DATA *ch, OBJ_DATA *obj){
 }
 
 
-bool get_obj(CHAR_DATA *ch, OBJ_DATA *obj, OBJ_DATA *container, bool fAll){
+bool get_obj(CHAR_DATA *ch, OBJ_DATA *obj, OBJ_DATA *container, bool fAll)
+{
     CHAR_DATA *gch, *safe_gch;
     int members;
     char buffer[100];
@@ -325,7 +335,8 @@ bool get_obj(CHAR_DATA *ch, OBJ_DATA *obj, OBJ_DATA *container, bool fAll){
     return TRUE;
 }
 
-void get_gold(CHAR_DATA *ch, char *arg1, char *arg2){
+void get_gold(CHAR_DATA *ch, char *arg1, char *arg2)
+{
     OBJ_DATA *container, *obj, *obj_new;
     int amount, gold, silver, bronze;
 
@@ -468,7 +479,8 @@ void get_gold(CHAR_DATA *ch, char *arg1, char *arg2){
     }
 }
 
-void do_get(CHAR_DATA *ch, char *argument){
+void do_get(CHAR_DATA *ch, char *argument)
+{
     char arg1[MAX_INPUT_LENGTH];
     char arg2[MAX_INPUT_LENGTH];
     char arg3[MAX_INPUT_LENGTH];
@@ -596,6 +608,12 @@ void do_get(CHAR_DATA *ch, char *argument){
 	    return;
 	}
 
+	if (IS_SET(container->extra_flags, ITEM_NO_GET_FROM))
+	{
+		    send_to_char("Ты не можешь ничего взять отсюда.\n\r", ch);
+		    return;
+	}
+
 	if (str_cmp(arg1, "all") && str_prefix("all.", arg1) && str_cmp(arg1, "все") && str_prefix("все.", arg1))
 	{
 	    /* 'get obj container' */
@@ -660,7 +678,8 @@ void do_get(CHAR_DATA *ch, char *argument){
     return;
 }
 
-int put_obj(CHAR_DATA *ch, OBJ_DATA *obj, OBJ_DATA *container){
+int put_obj(CHAR_DATA *ch, OBJ_DATA *obj, OBJ_DATA *container)
+{
     if (has_trigger(obj->pIndexData->progs, TRIG_PUT, EXEC_BEFORE|EXEC_DEFAULT))
 	p_percent_trigger(NULL, obj, NULL, ch, NULL, NULL, TRIG_PUT);
 
@@ -690,7 +709,8 @@ int put_obj(CHAR_DATA *ch, OBJ_DATA *obj, OBJ_DATA *container){
     return 0;
 }
 
-void do_put(CHAR_DATA *ch, char *argument){
+void do_put(CHAR_DATA *ch, char *argument)
+{
     char arg1[MAX_INPUT_LENGTH];
     char arg2[MAX_INPUT_LENGTH];
     OBJ_DATA *container;
@@ -873,7 +893,8 @@ void do_put(CHAR_DATA *ch, char *argument){
 
 void get_good_objs(CHAR_DATA *ch);
 
-void do_drop(CHAR_DATA *ch, char *argument){
+void do_drop(CHAR_DATA *ch, char *argument)
+{
     char arg[MAX_INPUT_LENGTH], arg1[MAX_INPUT_LENGTH];
     OBJ_DATA *obj;
     OBJ_DATA *obj_next;
@@ -884,122 +905,143 @@ void do_drop(CHAR_DATA *ch, char *argument){
 
     argument = one_argument(argument, arg);
 
-    if (arg[0] == '\0'){
+    if (arg[0] == '\0')
+    {
 		send_to_char("Бросить что?\n\r", ch);
 		return;
     }
 
-    if (is_number(arg)){
-		/* 'drop NNNN coins' */
-		int amount, gold = 0, silver = 0, bronze = 0;
+    if (is_number(arg))
+    {
+	/* 'drop NNNN coins' */
+	int amount, gold = 0, silver = 0, bronze = 0;
 
-		amount   = atoi(arg);
-		argument = one_argument(argument, arg);
-		if (amount <= 0
-			|| (str_cmp(arg, "coins") && str_cmp(arg, "coin")
-			&& str_cmp(arg, "gold") && str_cmp(arg, "silver")
-			&& str_cmp(arg, "bronze") && str_cmp(arg, "бронзы")
-			&& str_cmp(arg, "монеты") && str_cmp(arg, "монет")
-			&& str_cmp(arg, "золота") && str_cmp(arg, "серебра"))){
+	amount   = atoi(arg);
+	argument = one_argument(argument, arg);
+	if (amount <= 0
+	    || (str_cmp(arg, "coins") && str_cmp(arg, "coin")
+		&& str_cmp(arg, "gold") && str_cmp(arg, "silver")
+//		&& str_cmp(arg, "bronze") && str_cmp(arg, "бронзы")
+		&& str_cmp(arg, "монеты") && str_cmp(arg, "монет")
+		&& str_cmp(arg, "золота") && str_cmp(arg, "серебра")))
+	{
+	    send_to_char("Извини, ты не можешь этого.\n\r", ch);
+	    return;
+	}
 
-			send_to_char("Извини, ты не можешь этого.\n\r", ch);
+	if ((str_cmp(arg, "bronze") && str_cmp(arg, "бронзы")) && IS_NPC(ch))
+	{
+	    return;
+	}
+
+	if (!str_cmp(arg, "coins") || !str_cmp(arg, "coin")
+	    || !str_cmp(arg, "silver") || !str_cmp(arg, "монет")
+	    || !str_cmp(arg, "серебра"))
+	{
+	    if (ch->silver < amount)
+	    {
+		send_to_char("У тебя нет столько серебра.\n\r", ch);
+		return;
+	    }
+
+	    ch->silver -= amount;
+	    silver = amount;
+	}
+	else if (!str_cmp(arg, "gold") || !str_cmp(arg, "золота"))
+		{
+	    	if (ch->gold < amount)
+	    	{
+			send_to_char("У тебя нет столько золота.\n\r", ch);
 			return;
+	    	}
+
+	    	ch->gold -= amount;
+	    	gold = amount;
 		}
-
-		if ((str_cmp(arg, "bronze") && str_cmp(arg, "бронзы")) && IS_NPC(ch)) return;
-
-
-		if (!str_cmp(arg, "coins") || !str_cmp(arg, "coin") || !str_cmp(arg, "silver") || !str_cmp(arg, "монет") || !str_cmp(arg, "серебра")){
-			if (ch->silver < amount){
-				send_to_char("У тебя нет столько серебра.\n\r", ch);
-				return;
-			}
-			ch->silver -= amount;
-			silver = amount;
-		}
-
-		if (!str_cmp(arg, "gold") || !str_cmp(arg, "золота")){
-			if (ch->gold < amount){
-				send_to_char("У тебя нет столько золота.\n\r", ch);
-				return;
-			}
-			ch->gold -= amount;
-			gold = amount;
-		}
-
-		if (!str_cmp(arg, "bronze") || !str_cmp(arg, "бронзы")){
-			if (!IS_NPC(ch)) {
-				if (ch->pcdata->bronze < amount){
+		else
+		{   if (!IS_NPC(ch))
+		 	{
+	    		if (ch->pcdata->bronze < amount)
+	    		{
 					send_to_char("У тебя нет столько бронзы.\n\r", ch);
 					return;
-				}
-			//	send_to_char("Бросание бронзы временно отключено.\n\r", ch);
-			//	return;
-				ch->pcdata->bronze -= amount;
-				bronze = amount;
-				}
-			}
-
-		for (obj = ch->in_room->contents; obj != NULL; obj = obj_next){
-			obj_next = obj->next_content;
-
-			switch (obj->pIndexData->vnum){
-			case OBJ_VNUM_SILVER_ONE:
-				if (!str_cmp(arg, "gold") || !str_cmp(arg, "silver") || !str_cmp(arg, "золота") || !str_cmp(arg, "серебра")){
-					silver += 1;
-					extract_obj(obj, FALSE, FALSE);
-				}
-				break;
-
-			case OBJ_VNUM_BRONZE_ONE:
-				if (!str_cmp(arg, "bronze") || !str_cmp(arg, "бронзы")){
-					bronze += 1;
-					extract_obj(obj, FALSE, FALSE);
-				}
-				break;
-
-			case OBJ_VNUM_GOLD_ONE:
-				if (!str_cmp(arg, "gold") || !str_cmp(arg, "silver") || !str_cmp(arg, "золота") || !str_cmp(arg, "серебра")){
-					gold += 1;
-					extract_obj(obj, FALSE, FALSE);
-				}
-				break;
-
-			case OBJ_VNUM_SILVER_SOME:
-				if (!str_cmp(arg, "gold") || !str_cmp(arg, "silver") || !str_cmp(arg, "золота") || !str_cmp(arg, "серебра")){
-					silver += obj->value[0];
-					extract_obj(obj, FALSE, FALSE);
-				}
-				break;
-
-			case OBJ_VNUM_BRONZE_SOME:
-				if (!str_cmp(arg, "bronze") || !str_cmp(arg, "бронзы")){
-					bronze += obj->value[0];
-					extract_obj(obj, FALSE, FALSE);
-				}
-				break;
-
-			case OBJ_VNUM_GOLD_SOME:
-				if (!str_cmp(arg, "gold") || !str_cmp(arg, "silver") || !str_cmp(arg, "золота") || !str_cmp(arg, "серебра")){
-					gold += obj->value[1];
-					extract_obj(obj, FALSE, FALSE);
-				}
-				break;
-
-			case OBJ_VNUM_COINS:
-				if (!str_cmp(arg, "gold") || !str_cmp(arg, "silver") || !str_cmp(arg, "золота") || !str_cmp(arg, "серебра")){
-					silver += obj->value[0];
-					gold += obj->value[1];
-					extract_obj(obj, FALSE, FALSE);
-				}
-				break;
+	    		}
+			send_to_char("Бросание бронзы временно отключено.\n\r", ch);
+			return;
+	    		ch->pcdata->bronze -= amount;
+	    		bronze = amount;
 			}
 		}
 
-		obj_to_room(create_money(gold, silver, bronze), room);
-		act("$n бросает несколько монет.", ch, NULL, NULL, TO_ROOM);
-		send_to_char("OK.\n\r", ch);
-		return;
+	for (obj = ch->in_room->contents; obj != NULL; obj = obj_next)
+	{
+	    obj_next = obj->next_content;
+
+	    switch (obj->pIndexData->vnum)
+	    {
+	    case OBJ_VNUM_SILVER_ONE:
+		if (!str_cmp(arg, "gold") || !str_cmp(arg, "silver") || !str_cmp(arg, "золота") || !str_cmp(arg, "серебра"))
+		{
+			silver += 1;
+			extract_obj(obj, FALSE, FALSE);
+		}
+		break;
+	    
+		case OBJ_VNUM_BRONZE_ONE:
+		if (!str_cmp(arg, "bronze") || !str_cmp(arg, "бронзы"))
+		{
+			bronze += 1;
+			extract_obj(obj, FALSE, FALSE);
+		}
+		break;
+
+	    case OBJ_VNUM_GOLD_ONE:
+		if (!str_cmp(arg, "gold") || !str_cmp(arg, "silver") || !str_cmp(arg, "золота") || !str_cmp(arg, "серебра"))
+		{
+			gold += 1;
+			extract_obj(obj, FALSE, FALSE);
+		}
+		break;
+
+	    case OBJ_VNUM_SILVER_SOME:
+		if (!str_cmp(arg, "gold") || !str_cmp(arg, "silver") || !str_cmp(arg, "золота") || !str_cmp(arg, "серебра"))
+		{
+			silver += obj->value[0];
+			extract_obj(obj, FALSE, FALSE);
+		}
+		break;
+
+	    case OBJ_VNUM_BRONZE_SOME:
+		if (!str_cmp(arg, "bronze") || !str_cmp(arg, "бронзы"))
+		{		
+			bronze += obj->value[0];
+			extract_obj(obj, FALSE, FALSE);
+		}
+		break;
+
+	    case OBJ_VNUM_GOLD_SOME:
+		if (!str_cmp(arg, "gold") || !str_cmp(arg, "silver") || !str_cmp(arg, "золота") || !str_cmp(arg, "серебра"))
+		{
+			gold += obj->value[1];
+			extract_obj(obj, FALSE, FALSE);
+		}
+		break;
+
+	    case OBJ_VNUM_COINS:
+		if (!str_cmp(arg, "gold") || !str_cmp(arg, "silver") || !str_cmp(arg, "золота") || !str_cmp(arg, "серебра"))
+		{
+			silver += obj->value[0];
+			gold += obj->value[1];
+			extract_obj(obj, FALSE, FALSE);
+		}
+		break;
+	    }
+	}
+
+	obj_to_room(create_money(gold, silver, bronze), room);
+	act("$n бросает несколько монет.", ch, NULL, NULL, TO_ROOM);
+	send_to_char("OK.\n\r", ch);
+	return;
     }
 
     argument = one_argument(argument, arg1);
@@ -1025,7 +1067,7 @@ void do_drop(CHAR_DATA *ch, char *argument){
 	if ((IS_SET(portal->value[2], GATE_RANDOM) || portal->value[3] == -1)
 	    || (IS_SET(portal->value[2], GATE_BUGGY) && number_percent() < 5))
 	{
-	    room = get_random_room(ch);
+	    room = get_random_room(ch, -1);
 	}
 	else
 	    room = get_room_index(portal->value[3]);
@@ -1087,6 +1129,23 @@ void do_drop(CHAR_DATA *ch, char *argument){
 
 	if (obj && IS_OBJ_STAT(obj, ITEM_MELT_DROP))
 	{
+	    if (obj->item_type == ITEM_CONTAINER)
+	    {
+		OBJ_DATA *t_obj, *next_obj;
+
+		for (t_obj = obj->contains; t_obj; t_obj = next_obj)
+		{
+			next_obj = t_obj->next_content;
+                	obj_from_obj(t_obj);
+			if (IS_OBJ_STAT(t_obj, ITEM_MELT_DROP))
+			{
+	    			act("$p исчеза$r в облачке дыма.", ch, t_obj, NULL, TO_ALL);
+	    			extract_obj(t_obj, TRUE, FALSE);
+			}
+			else
+				obj_to_room(t_obj, ch->in_room);
+		}
+	    }
 	    act("$p исчеза$r в облачке дыма.", ch, obj, NULL, TO_ALL);
 	    extract_obj(obj, TRUE, FALSE);
 	}
@@ -1096,68 +1155,80 @@ void do_drop(CHAR_DATA *ch, char *argument){
 	/* 'drop all' or 'drop all.obj' */
 	found = FALSE;
 
-	for (obj = ch->carrying; obj != NULL; obj = obj_next){
+	for (obj = ch->carrying; obj != NULL; obj = obj_next)
+	{
 	    obj_next = obj->next_content;
 
-	    if ((arg[3] == '\0' || is_name(&arg[4], obj->name))	&& can_see_obj(ch, obj) && obj->wear_loc == WEAR_NONE && can_drop_obj(ch, obj)){
-			found = TRUE;
-			obj_from_char(obj, TRUE);
-			obj_to_room(obj, room);
+	    if ((arg[3] == '\0' || is_name(&arg[4], obj->name))
+		&& can_see_obj(ch, obj)
+		&& obj->wear_loc == WEAR_NONE
+		&& can_drop_obj(ch, obj))
+	    {
+		found = TRUE;
+		obj_from_char(obj, TRUE);
+		obj_to_room(obj, room);
 
-			if (arg[3] != '\0'){
-				if (is_portal){
-					act("$n бросает $p6 в $P6.", ch, obj, portal, TO_ROOM);
-					act("Ты бросаешь $p6 в $P6.", ch, obj, portal, TO_CHAR);
-					ch->in_room = room;
-					act("$p вываливается из $P1!",
-					ch, obj, portal, TO_ROOM);
-					ch->in_room = old_room;
-				} else {
-					act("$n бросает $p6.", ch, obj, NULL, TO_ROOM);
-					act("Ты бросаешь $p6.", ch, obj, NULL, TO_CHAR);
-				}
-			}
+		if (arg[3] != '\0')
+		{
+		    if (is_portal)
+		    {
+			act("$n бросает $p6 в $P6.", ch, obj, portal, TO_ROOM);
+			act("Ты бросаешь $p6 в $P6.", ch, obj, portal, TO_CHAR);
+			ch->in_room = room;
+			act("$p вываливается из $P1!",
+			    ch, obj, portal, TO_ROOM);
+			ch->in_room = old_room;
+		    }
+		    else
+		    {
+			act("$n бросает $p6.", ch, obj, NULL, TO_ROOM);
+			act("Ты бросаешь $p6.", ch, obj, NULL, TO_CHAR);
+		    }
+		}
 
-			if (obj->item_type == ITEM_CHEST && obj->in_room != NULL)
-				save_chest(obj->id);	// Сохраняем сундук в файл
+		if (obj->item_type == ITEM_CHEST && obj->in_room != NULL)
+		    save_chest(obj->id);	// Сохраняем сундук в файл
 
-			if (has_trigger(obj->pIndexData->progs, TRIG_DROP, EXEC_AFTER|EXEC_DEFAULT))
-				p_give_trigger(NULL, obj, NULL, ch, obj, TRIG_DROP);
+		if (has_trigger(obj->pIndexData->progs, TRIG_DROP, EXEC_AFTER|EXEC_DEFAULT))
+		    p_give_trigger(NULL, obj, NULL, ch, obj, TRIG_DROP);
 
-			if (has_trigger(room->progs, TRIG_DROP, EXEC_AFTER|EXEC_DEFAULT))
-				p_give_trigger(NULL, NULL, room, ch, obj, TRIG_DROP);
+		if (has_trigger(room->progs, TRIG_DROP, EXEC_AFTER|EXEC_DEFAULT))
+		    p_give_trigger(NULL, NULL, room, ch, obj, TRIG_DROP);
 
-			if (obj && IS_OBJ_STAT(obj, ITEM_MELT_DROP)){
-				act("$p исчеза$r в облачке дыма.", ch, obj, NULL, TO_ALL);
-				extract_obj(obj, TRUE, FALSE);
-			}
+		if (obj && IS_OBJ_STAT(obj, ITEM_MELT_DROP))
+		{
+		    act("$p исчеза$r в облачке дыма.", ch, obj, NULL, TO_ALL);
+		    extract_obj(obj, TRUE, FALSE);
+		}
 	    }
 	}
 
-	if (!found){
+	if (!found)
+	{
 	    if (arg[3] == '\0')
 		act("Ты ничего не несешь.",
 		    ch, NULL, arg, TO_CHAR);
 	    else
 		act("Ты не несешь ни одной вещи с названием '$T'.",
 		    ch, NULL, &arg[4], TO_CHAR);
-	} else {
-		if (arg[3] == '\0'){
-			act("$n бросает $x весь свой инвентарь.",
-				ch, NULL, NULL, TO_ROOM);
-			act("Ты бросаешь весь свой инвентарь $x.", ch, NULL, NULL, TO_CHAR);
-		}
-		}
+	}
+	else if (arg[3] == '\0')
+	{	
+	    act("$n бросает $x весь свой инвентарь.",
+		ch, NULL, NULL, TO_ROOM);
+	    act("Ты бросаешь весь свой инвентарь $x.", ch, NULL, NULL, TO_CHAR);
+	}
     }
 
 #if 0
-    for (vch = ch->in_room->people; vch; vch = vch_next) {
-		vch_next = vch->next_in_room;
+    for (vch = ch->in_room->people; vch; vch = vch_next)
+    {
+	vch_next = vch->next_in_room;
 
-		if (!IS_NPC(vch) || vch->fighting == NULL)
-	    	continue;
+	if (!IS_NPC(vch) || vch->fighting == NULL)
+	    continue;
 
-		get_good_objs(vch);
+	get_good_objs(vch);
     }
 #endif
 
@@ -1397,7 +1468,12 @@ void do_give(CHAR_DATA *ch, char *argument)
 		return;
     }
 
-    if (!can_drop_obj(ch, obj))
+// Разрешаем давать вещи с не_бросить (заменяем "if") 20220215
+//    if (!can_drop_obj(ch, obj))
+
+    if ((IS_SET(obj->extra_flags, ITEM_AUCTION) ||
+	IS_SET(obj->extra_flags, ITEM_INVENTORY)) &&
+	!(IS_NPC(ch) && get_trust(ch) >= LEVEL_IMMORTAL))
     {
 		send_to_char("Ты не можешь с этим расстаться.\n\r", ch);
 		return;
@@ -1994,9 +2070,9 @@ void do_eat(CHAR_DATA *ch, char *argument)
     act("$n ест $p6.",  ch, obj, NULL, TO_SOUND/*TO_ROOM*/);
     act("Ты ешь $p6.", ch, obj, NULL, TO_CHAR);
 
-    if (ch->classid == CLASS_NECROMANT && obj->pIndexData->vnum == OBJ_VNUM_TORN_HEART)
+    if (ch->class == CLASS_NECROMANT && obj->pIndexData->vnum == OBJ_VNUM_TORN_HEART)
     {
-	send_to_char("Ты чувстуешь себя немножко получше!\n\r", ch);
+	send_to_char("Ты чувствуешь себя немножко получше!\n\r", ch);
 	ch->hit = UMIN(ch->hit + dice(3, 8) + ch->level, ch->max_hit);
 	update_pos(ch);
     }
@@ -2381,17 +2457,22 @@ void wear_obj(CHAR_DATA *ch, OBJ_DATA *obj, bool fReplace)
     {
 	if (!remove_obj(ch, WEAR_FLOAT, fReplace))
 	    return;
-	act_wear("$n бросает $p6, и это начинает летать вокруг $s1.", ch, obj);
-	act("Ты бросаешь $p6, и это начинает летать вокруг тебя.", ch, obj, NULL, TO_CHAR);
+	act_wear("$n подбрасывает $p6, и это начинает летать вокруг $s1.", ch, obj);
+	act("Ты подбрасываешь $p6, и это начинает летать вокруг тебя.", ch, obj, NULL, TO_CHAR);
 	equip_char(ch, obj, WEAR_FLOAT);
     }
-    else if (CAN_WEAR(obj, ITEM_WEAR_AT_SHOULDER))
+    else if (CAN_WEAR(obj, ITEM_TOTEM))
     {
-		if (!remove_obj(ch, WEAR_AT_SHOULDER, fReplace))
+		if (!remove_obj(ch, WEAR_TOTEM, fReplace))
 	    	return;
-		act_wear("$n сажает $p6 себе на плечо.", ch, obj);
-		act("Ты сажаешь $p6 себе на плечо.", ch, obj, NULL, TO_CHAR);
-		equip_char(ch, obj, WEAR_AT_SHOULDER);
+		if (obj->item_type != ITEM_ALIVE)
+		{
+			send_to_char ("Это неживое.\n\r", ch);
+			return;
+		}
+		act_wear("$n держит $p6 при себе.", ch, obj);
+		act("Ты держишь $p6 при себе.", ch, obj, NULL, TO_CHAR);
+		equip_char(ch, obj, WEAR_TOTEM);
     }
 
     else if (fReplace)
@@ -2943,7 +3024,10 @@ void do_brandish(CHAR_DATA *ch, char *argument)
     CHAR_DATA *vch;
     CHAR_DATA *vch_next;
     OBJ_DATA *staff;
+    char arg[MAX_INPUT_LENGTH];
     int sn;
+
+    argument = one_argument(argument, arg);
 
     if ((staff = get_eq_char(ch, WEAR_HOLD)) == NULL)
     {
@@ -3318,7 +3402,9 @@ void do_steal(CHAR_DATA *ch, char *argument)
 	|| !str_cmp(arg1, "золото")
 	|| !str_cmp(arg1, "серебро"))
     {
-	int gold, silver, bronze;
+	int gold=0;
+	int silver=0;
+	int bronze=0;
 
 	gold = victim->gold * number_range(1, ch->level) / MAX_LEVEL;
 	silver = victim->silver * number_range(1, ch->level) / MAX_LEVEL;
@@ -3736,7 +3822,7 @@ void do_buy(CHAR_DATA *ch, char *argument)
 	pet->gold = 0;
 	pet->silver = 0;
 
-	if (ch->classid == CLASS_RANGER)
+	if (ch->class == CLASS_RANGER)
 	{
 	    pet->hit += (pet->hit * 3 * ch->level / 200);
 	    pet->max_hit = pet->hit;
@@ -3979,18 +4065,18 @@ void do_list(CHAR_DATA *ch, char *argument)
 	    if (obj->wear_loc == WEAR_NONE
 		&&   can_see_obj(ch, obj)
 		&&   can_see_obj(keeper, obj)
-		&&   (cost = get_cost(keeper, obj, TRUE)) > 0
-		&&   (arg[0] == '\0'
-		      ||  is_name(arg, obj->name)))
+		&&   (cost = get_cost(keeper, obj, TRUE)) > 0)
 	    {
-		if (!found)
-		{
-		    found = TRUE;
-		    send_to_char("[#  Ур Цена  Кол] Вещь\n\r", ch);
-		}
 		cnt++;
-		if (IS_OBJ_STAT(obj, ITEM_INVENTORY))
-		    sprintf(buf, "[%-2d %2d %5d -- ] "
+		if (arg[0] == '\0' || is_name(arg, obj->name))
+		{
+		    if (!found)
+		    {
+			found = TRUE;
+			send_to_char("[#  Ур Цена  Кол] Вещь\n\r", ch);
+		    }
+		    if (IS_OBJ_STAT(obj, ITEM_INVENTORY))
+			sprintf(buf, "[%-2d %2d %5d -- ] "
 			    MXPTAG ("list '%.*s' '%s'")
 			    "%s"
 			    MXPTAG ("/list")
@@ -3999,19 +4085,18 @@ void do_list(CHAR_DATA *ch, char *argument)
 			    obj->level, cost,
 			    i, obj->name, obj->short_descr,
 			    obj->short_descr);
-		else
-		{
-		    count = 1;
-
-		    while (obj->next_content != NULL
-			   && obj->pIndexData == obj->next_content->pIndexData
-			   && !str_cmp(obj->short_descr,
-				       obj->next_content->short_descr))
+		    else
 		    {
-			obj = obj->next_content;
-			count++;
-		    }
-		    sprintf(buf, "[%-2d %2d %5d %2d ] "
+			count = 1;
+
+			while (obj->next_content != NULL
+			   && obj->pIndexData == obj->next_content->pIndexData
+			   && !str_cmp(obj->short_descr, obj->next_content->short_descr))
+			{
+			    obj = obj->next_content;
+			    count++;
+			}
+			sprintf(buf, "[%-2d %2d %5d %2d ] "
 			    MXPTAG ("list '%.*s' '%s'")
 			    "%s"
 			    MXPTAG ("/list")
@@ -4019,8 +4104,9 @@ void do_list(CHAR_DATA *ch, char *argument)
 			    cnt, obj->level, cost, count,
 			    i, obj->name, obj->short_descr,
 			    obj->short_descr);
+		    }
+		    send_to_char(buf, ch);
 		}
-		send_to_char(buf, ch);
 	    }
 	}
 
@@ -4438,7 +4524,7 @@ void make_worse_condition(CHAR_DATA *ch, int thing, int dam, int16_t dt)
     {
 	if ((obj = get_eq_char(ch, thing)) == NULL)
 	    return;
-	dam /= 2*(check_material(obj, dt));
+	dam /= 6*(check_material(obj, dt));
 	obj->condition -= dam;
 	check_condition(ch, obj);
     }
@@ -4650,7 +4736,7 @@ void do_activate(CHAR_DATA *ch, char *argument)
     }
     else if (!victim && !obj)
     {
-	send_to_char("Тереть на что или на кого?\n\r", ch);
+	send_to_char("Активировать на что или на кого?\n\r", ch);
 	return;
     }
 
@@ -5178,18 +5264,18 @@ void do_trap(CHAR_DATA *ch, char *argument)
     {
 	printf_to_char("Ты не знаешь, как ставить %s!\n\r",
 		       ch,
-		       ch->classid == CLASS_RANGER
+		       ch->class == CLASS_RANGER
 		       ? "капканы"
 		       : "ловушки");
 	return;
     }
 
-    if (!IS_IN_WILD(ch) && ch->classid == CLASS_RANGER)
+    if (!IS_IN_WILD(ch) && ch->class == CLASS_RANGER)
     {
 	send_to_char("К сожалению, здесь твой капкан будет слишком заметен...\n\r", ch);
 	return;
     }
-    else if (!IS_IN_TOWN(ch) && ch->classid == CLASS_THIEF)
+    else if (!IS_IN_TOWN(ch) && ch->class == CLASS_THIEF)
     {
 	send_to_char("Извини, но ты же не егерь...\n\r", ch);
 	return;
@@ -5423,17 +5509,7 @@ void do_repair(CHAR_DATA *ch, char *argument)
     if (!str_cmp(arg, "цена") || !str_cmp(arg, "cost"))
     {
 	one_argument(argument, arg);
-	if ((obj = get_obj_carry(ch, arg, ch)) == NULL)
-	{
-	    send_to_char("Но у тебя этого нет!\n\r", ch);
-	    return;
-	}
-
-	qp = (UMAX(obj->level, 1) * (is_limit(obj) != -1 ? 3 : 1));
-	sprintf(arg, "Починить эту вещь будет стоить тебе %d %s удачи.",
-		qp, hours(qp, TYPE_POINTS));
-	do_say(sm, arg);
-	return;
+	fCost = TRUE;
     }
 
     if ((obj = get_obj_carry(ch, arg, ch)) == NULL)
@@ -5460,10 +5536,8 @@ void do_repair(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    qp = UMAX(obj->level, 1);
-
-    if (is_limit(obj) != -1)
-	qp *= 3;
+    qp = (UMAX(obj->level, 1) * (is_limit(obj) != -1 ? 9 : 3));
+    qp *= (float) 2*(100 - obj->condition)/100; //стоимость завист от степени поломки. 20211230
 
     if (fCost)
     {
@@ -5480,7 +5554,8 @@ void do_repair(CHAR_DATA *ch, char *argument)
     }
 
     ch->pcdata->quest_curr -= qp;
-    obj->condition = UMIN(100, obj->condition + number_range(25, 75));
+//    obj->condition = UMIN(100, obj->condition + number_range(25, 75));
+    obj->condition = 100; //чиним полностью. 20211230
 
     act("$N починил $p6.", ch, obj, sm, TO_ALL);
 }
@@ -5591,78 +5666,88 @@ void do_csharpen(CHAR_DATA *ch, char *argument)
 
 bool can_create_socket(OBJ_DATA *obj);
 
-
-// #Гнездо у кузнеца
-void do_socketing(CHAR_DATA *ch, char *argument){
+void do_socketing(CHAR_DATA *ch, char *argument)
+{
     char arg[MAX_INPUT_LENGTH];
     OBJ_DATA *obj;
     CHAR_DATA *sm;
     int qp;
     bool fCost = FALSE;
 
-    if (IS_NPC(ch))	return;
+    if (IS_NPC(ch))
+	return;
 
-    LIST_FOREACH(sm, &ch->in_room->people, room_link){
-		if (IS_NPC(sm) && IS_SET(sm->act, ACT_SMITHER)) break;
+    LIST_FOREACH(sm, &ch->in_room->people, room_link)
+    {
+	if (IS_NPC(sm) && IS_SET(sm->act, ACT_SMITHER))
+	    break;
     }
 
-    if (sm == NULL){
-		send_to_char("Здесь тебе никто не поможет сделать гнездо в "
-				 "твоей вещи!\n\r", ch);
-		return;
+    if (sm == NULL)
+    {
+	send_to_char("Здесь тебе никто не поможет сделать гнездо в "
+		     "твоей вещи!\n\r", ch);
+	return;
     }
 
     argument = one_argument(argument, arg);
 
-    if (arg[0] == '\0'){
-		send_to_char("В какой вещи ты хотел сделать гнездо?\n\r", ch);
-		return;
+    if (arg[0] == '\0')
+    {
+	send_to_char("В какой вещи ты хотел сделать гнездо?\n\r", ch);
+	return;
     }
 
-    if (!str_cmp(arg, "цена") || !str_cmp(arg, "cost")){
-		one_argument(argument, arg);
-		fCost = TRUE;
+    if (!str_cmp(arg, "цена") || !str_cmp(arg, "cost"))
+    {
+	one_argument(argument, arg);
+	fCost = TRUE;
     }
 
-    if ((obj = get_obj_carry(ch, arg, ch)) == NULL){
-		send_to_char("Но у тебя этого нет!\n\r", ch);
-		return;
+    if ((obj = get_obj_carry(ch, arg, ch)) == NULL)
+    {
+	send_to_char("Но у тебя этого нет!\n\r", ch);
+	return;
     }
 
-    if (IS_OBJ_STAT(obj, ITEM_HAS_SOCKET)){
-		send_to_char("Но тут уже есть гнездо!\n\r", ch);
-		return;
+    if (IS_OBJ_STAT(obj, ITEM_HAS_SOCKET))
+    {
+	send_to_char("Но тут уже есть гнездо!\n\r", ch);
+	return;
     }
 
-    if (obj->enchanted || !can_create_socket(obj) || is_limit(obj) != -1){
-		send_to_char("В этой вещи нельзя сделать гнездо. Возможно, она была либо улучшена, либо является лимитной.\n\r", ch);
-		return;
+    if (obj->enchanted || !can_create_socket(obj) || is_limit(obj) != -1)
+    {
+	send_to_char("В этой вещи нельзя сделать гнездо. Возможно, она была либо улучшена, либо является лимитной.\n\r", ch);
+	return;
     }
 
-    if (obj->pIndexData->edited){
-		send_to_char("В этой вещи в данное время нельзя сделать гнездо. Попытайся через несколько минут.\n\r", ch);
-		return;
+    if (obj->pIndexData->edited)
+    {
+	send_to_char("В этой вещи в данное время нельзя сделать гнездо. Попытайся через несколько минут.\n\r", ch);
+	return;
     }
 
-    if (IS_SET(obj->extra_flags, ITEM_NODROP)){
-		send_to_char("Ты не можешь с этим расстаться!\n\r", ch);
-		return;
+    if (IS_SET(obj->extra_flags, ITEM_NODROP))
+    {
+	send_to_char("Ты не можешь с этим расстаться!\n\r", ch);
+	return;
     }
 
     qp = 25 + 2 * UMAX(obj->level, 1);
 
-    if (fCost){
-		sprintf(arg, "Сделать гнездо в этой вещи будет стоить тебе %d %s удачи.",
-			qp, hours(qp, TYPE_POINTS)
-			);
-
-		do_say(sm, arg);
-		return;
+    if (fCost)
+    {
+	sprintf(arg, "Сделать гнездо в этой вещи будет стоить тебе %d %s удачи.",
+		qp, hours(qp, TYPE_POINTS));
+	do_say(sm, arg);
+	return;
     }
 
-    if (ch->pcdata->quest_curr < qp){
-		send_to_char("У тебя нет требуемого количества пунктов удачи.\n\r", ch);
-		return;
+    if (ch->pcdata->quest_curr < qp)
+    {
+	send_to_char("У тебя нет требуемого количества пунктов удачи.\n\r", ch);
+	return;
     }
 
     ch->pcdata->quest_curr -= qp;
@@ -5675,7 +5760,7 @@ void do_socketing(CHAR_DATA *ch, char *argument){
 
 void do_renaming(CHAR_DATA *ch, char *argument)
 {
-    char arg[MAX_INPUT_LENGTH];
+   /*  char arg[MAX_INPUT_LENGTH];
     OBJ_DATA *obj;
     CHAR_DATA *sm;
     int qp;
@@ -5728,7 +5813,6 @@ void do_renaming(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-	// PERSON
     if (obj->item_type == ITEM_ARMOR || obj->item_type == ITEM_WEAPON || obj->item_type == ITEM_CONTAINER
 	|| IS_SET(obj->extra_flags, ITEM_NO_PERSONALIZE))
     {
@@ -5770,7 +5854,8 @@ void do_renaming(CHAR_DATA *ch, char *argument)
 
     sprintf(arg, "%s {/%s{x", obj->short_descr, cases(ch->name, 1));
     free_string(obj->short_descr);
-    obj->short_descr = str_dup(arg);
+    obj->short_descr = str_dup(arg); */
+		send_to_char("{GКроган{x запретил переименовывать вещи.\n\r", ch);
 }
 
 /*
@@ -5792,13 +5877,15 @@ static void auction_list(CHAR_DATA *ch)
 	if (!auctions[i].valid)
 	    continue;
 
-	sprintf(buf, "#%d: Предмет '%s{a' (уровень %d), владелец '%s', "
-		"текущая ставка %d золота, время до окончания %d %s\n\r",
+	sprintf(buf, "#%d: Предмет '%s{a' (уровень %d), владелец %s, "
+		"текущая ставка %d золота, покупатель %s, время до окончания %d %s\n\r",
 		i + 1,
 		PERS_OBJ(ch, auctions[i].obj, 0),
 		auctions[i].obj->level,
 		PERS(auctions[i].sender, ch, 0),
-		auctions[i].cost, 3 - auctions[i].time,
+		auctions[i].cost,
+		auctions[i].buyer ? PERS(auctions[i].buyer, ch, 0) : "никто",
+		3 - auctions[i].time,
 		hours(3 - auctions[i].time, TYPE_HOURS));
 	send_to_char(buf, ch);
     }
@@ -5913,7 +6000,7 @@ static void auction_put(CHAR_DATA *ch, char *argument)
     auctions[i].obj = obj;
     auctions[i].sender = ch;
     auctions[i].buyer = NULL;
-    auctions[i].cost = (arg2[0] == '\0') ? UMAX(obj->cost/100, 1) : URANGE(1, atoi(arg2), 150000);
+    auctions[i].cost = (arg2[0] == '\0') ? UMAX(obj->cost/100, 1) : URANGE(1, atoi(arg2), 1000000);
     auctions[i].time = 0;
     auctions[i].valid = TRUE;
 
@@ -6349,18 +6436,132 @@ void do_weigh(CHAR_DATA *ch, char *argument)
 
 char *denied_spells[] =
 {
-    "power word kill"	,
-    "order"		,
-    "shapechange"	,
+/* attack group */
+    "demonfire"		,
+    "dispel evil"	,
+    "dispel good"	,
+    "earthquake"	,
+    "flamestrike"	,
+    "heat metal"	,
+    "ray of truth"	,
+    "dispel magic"	,
+    "faerie fire"	,
+/* beguiling group */
+    "charm person"	,
+    "sleep"		,
+    "charm animal"	,
+/* combat group */
+    "acid blast"	,
+    "swarm insect"	,
+    "die sun"		,
+    "burning hands"	,
+    "chain lightning"	,
+    "chill touch"	,
+    "vampiric blast"	,
+    "colour spray"	,
+    "fireball"		,
+    "magic missile"	,
+    "acid rain"		,
+    "shocking grasp"	,
+    "needlestorm"	,
     "earthmaw"		,
+    "bone whirlwind"	,
+/* elemental magic group */
+    "earthen whirlwind"	,
+    "waterfall"		,
+    "ray of light"	,
+    "ultrasound"	,
+/* detection group */
+    "detect camouflage" ,
+/* draconian group */
+    "acid breath"	,
+    "fire breath"	,
+    "frost breath"	,
+    "gas breath"	,
+    "lightning breath"	,
+/* harmful group */
+    "cause critical"	,
+    "cause serious"	,
+    "cause light"	,
+    "harm"		,
+/* illusion group */
+    "shapechange"	,
+    "dissolve"		,
+/* maledictions group */
+    "blindness"		,
+    "change sex"	,
+    "curse"		,
+    "energy drain"	,
+    "plague"		,
+    "swamp"		,
+    "make old"		,
+    "fade"		,
+    "poison"		,
+    "slow"		,
+    "weaken"		,
+    "power word fear"	,
+    "puffball"		,
+    "hunger"		,
+    "thornwrack"	,
+    "manaleak"		,
+/* transportation group */
+    "gate"		,
+    "nexus"		,
+    "portal"		,
+    "beacon"		,
+    "find beacon"	,
+/* the rest of initial denied skills list */
+    "power word kill"	,
     "call animal"	,
+    "order"		,
     "animate tree"	,
     "call horse"	,
     "resurrect" 	,
-    "detect camouflage" ,
-    "charm person"	,
     "camouflage"	,
     "roots"		,
+/* wishes */
+    "turn undead"	,
+    "control undead"	,
+    "dust aura"		,
+    "recharge"		,
+    "animal taming"	,
+    "blood signs"	,
+    "energy cover"	,
+/* spells with TAR_IGNORE flag */
+    "lightning bolt"	,
+    "soul frenzy"	,
+    "cursed lands"	,
+    "acid_fog"		,
+    "animate_tree"	,
+    "ask_nature"	,
+    "aura_of_fear"	,
+    "bone_shield"	,
+    "call_animal"	,
+    "call_bear"		,
+    "call_horse"	,
+    "call_lightning"	,
+    "call_wolf"		,
+    "calm"		,
+    "create_creature"	,
+    "create_mortar"	,
+    "create_potion"	,
+    "create_scimitar"	,
+    "cultivate_forest"	,
+    "darkness"		,
+    "dead_warrior"	,
+    "earthquake"	,
+    "faerie_fog"	,
+    "flame_cloud"	,
+    "holy_word"		,
+    "mass_healing"	,
+    "nightfall"		,
+    "preserve"		,
+    "resurrect"		,
+    "spirit_symbol"	,
+    "stinking_cloud"	,
+    "trickle"		,
+    "ventriloquate"	,
+    "wind_of_death"	,
     NULL
 };
 
@@ -6388,18 +6589,11 @@ void do_scribe(CHAR_DATA *ch, char *argument)
     }
 
     if ((sn = find_spell(ch, arg)) <= 0
-	|| ch->level < skill_table[sn].skill_level[ch->classid]
+	|| ch->level < skill_table[sn].skill_level[ch->class]
 	|| ch->pcdata->learned[sn] < 1)
     {
 	send_to_char("Ты не можешь начертать на свиток заклинание, "
-		     " которого ты не знаешь.\n\r", ch);
-	return;
-    }
-
-    if ((skill_table[sn].target == TAR_IGNORE))
-    {
-	send_to_char("Ты не можешь начертать это заклинание на свиток.\n\r",
-		     ch);
+		     "которого ты не знаешь.\n\r", ch);
 	return;
     }
 
@@ -6418,12 +6612,6 @@ void do_scribe(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (object->enchanted)
-    {
-	send_to_char("На этот свиток уже вряд ли получиться что-нибудь записать.\n\r", ch);
-	return;
-    }
-
     if (check_auction_obj(ch, object))
 	return;
 
@@ -6433,11 +6621,16 @@ void do_scribe(CHAR_DATA *ch, char *argument)
      * to remove this or change them as you see fit.
      */
 
+    if (skill_table[sn].spell_fun == spell_null)
+    {
+	send_to_char("Это не заклинание.\n\r", ch);
+	return;
+    }
+
     for (i = 0; denied_spells[i] != NULL; i++)
 	if (!strcmp(denied_spells[i], skill_table[sn].name))
 	{
-	    send_to_char("Ты не можешь начертать это заклинание на свиток.\n\r",
-			 ch);
+	    send_to_char("Ты не можешь начертать это заклинание на свиток.\n\r", ch);
 	    return;
 	}
 
@@ -6452,7 +6645,7 @@ void do_scribe(CHAR_DATA *ch, char *argument)
     }
 
     mana = UMAX(skill_table[sn].min_mana,
-		100 / (2 + ch->level - skill_table[sn].skill_level[ch->classid]));
+		100 / (2 + ch->level - skill_table[sn].skill_level[ch->class]));
 
     if (ch->mana < mana)
     {
@@ -6479,21 +6672,113 @@ void do_scribe(CHAR_DATA *ch, char *argument)
     object->value[0] = UMIN(object->value[0], ch->level);
 
     object->value[i] = sn;
-    object->level = UMAX(1, ch->level - number_fuzzy(5));
+    object->level = ch->level;
+    object->value[0] = ch->level;
 
-    sprintf(buf, "%s %s", object->name, get_skill_name(ch, sn, TRUE));
-    free_string(object->name);
-    object->name = str_dup(buf);
+    if (i == 1)
+        sprintf(buf, "свиток с 1 записью");
+    else
+        sprintf(buf, "свиток с %d записями", i);
+    free_string(object->short_descr);
+    object->short_descr = str_dup(buf);
+    if (i == 1)
+        sprintf(buf, "Свиток с 1 записью лежит тут.");
+    else
+        sprintf(buf, "Свиток с %d записями лежит тут.", i);
+    free_string(object->description);
+    object->description = str_dup(buf);
 
     affect_enchant(object);
 
-    act("$n дописывает на свиток с заклинанием '$t'!",
+    act("$n дописывает на свиток заклинание '$t'!",
 	ch, get_skill_name(ch, sn, TRUE), NULL, TO_ROOM);
     sprintf(buf, "Ты дописываешь на свиток заклинание '%s'!\n\r",
 	    get_skill_name(ch, sn, TRUE));
     send_to_char(buf, ch);
     check_improve(ch, NULL, gsn_scribe, TRUE, 3);
     WAIT_STATE(ch, skill_table[gsn_scribe].beats);
+}
+
+void do_scratchmark(CHAR_DATA *ch, char *argument)
+{
+    char buf[MAX_INPUT_LENGTH];
+    char arg[MAX_INPUT_LENGTH];
+    OBJ_DATA *object;
+    char *sf; // some old scratch found
+    char *p;
+
+    argument = one_argument(argument, arg);
+    if ((object = get_obj_carry(ch, arg, ch)) == NULL)
+    {
+	send_to_char("Нацарапать на какую вещь?\n\r", ch);
+	return;
+    }
+    if ((sf = strstr(object->short_descr, " --")))
+	*sf = '\0'; // cutting off the old scratch
+    if ((sf = strstr(object->name, " --")))
+	*sf = '\0'; // cutting off the old scratch
+    if (IS_NULLSTR(argument))
+    {
+//	sprintf(buf, "Ты стираешь с %s метку.\n\r", cases(object->short_descr, 1));
+//	send_to_char(buf, ch);
+	act("Ты стираешь с $p1 метку.", ch, object, NULL, TO_CHAR);
+	act("$n стирает с $p1 метку.", ch, object, NULL, TO_ROOM);
+	return;
+    }
+    strip_colors(argument);
+    argument[UMIN(strlen(argument), 30)] = '\0';
+    for (p = argument; *p; p++)
+	if (!IS_ALPHA(*p) && *p != ' ')
+	{
+	    send_to_char("Ты не можешь нацарапать такую закорючку.\n\r", ch);
+	    return;
+	}
+//    sprintf(buf, "Ты нацарапываешь на %s метку.\n\r", cases(object->short_descr, 6));
+//    send_to_char(buf, ch);
+    act("Ты нацарапываешь на $p6 метку.", ch, object, NULL, TO_CHAR);
+    act("$n нацарапывает на $p6 метку.", ch, object, NULL, TO_ROOM);
+    sprintf(buf, "%s --%s--", object->short_descr, argument);
+    free_string(object->short_descr);
+    object->short_descr = str_dup(buf);
+    sprintf(buf, "%s -- %s", object->name, argument);
+    free_string(object->name);
+    object->name = str_dup(buf);
+}
+
+void do_feedtotem(CHAR_DATA *ch, char *argument)
+{
+	OBJ_DATA *objm, *objt, *obj_next;
+	bool found = FALSE;
+
+	for (objm = ch->carrying; objm != NULL; objm = objm->next_content)
+		if (objm->pIndexData->vnum == OBJ_MEAL_FOR_TOTEM)
+			break;
+	if (!objm) {
+		send_to_char("У тебя нет корма.\n\r", ch);
+		return;
+	}
+	if ((objt = get_eq_char(ch, WEAR_TOTEM)) && objt->item_type == ITEM_ALIVE) {
+		objt->value[0] += objm->level;
+		objt->condition = 100;
+		SET_BIT(objt->extra_flags, ITEM_HUM);
+		extract_obj(objm, FALSE, TRUE);
+		act("Ты кормишь свое тотемное животное.", ch, NULL, NULL, TO_CHAR);
+		act("$n кормит свое тотемное животное.", ch, NULL, NULL, TO_ROOM);
+	} else {
+		for (objt = ch->carrying; objt != NULL; objt = obj_next)
+		{
+			obj_next = objt->next_content;
+			if (objt->item_type == ITEM_ALIVE && CAN_WEAR(objt, ITEM_TOTEM))
+			{
+				found = TRUE;
+				break;
+			}
+		}
+		if (found)
+			send_to_char("Тотемное животное предпочитает есть у тебя на руках.\n\r", ch);
+		else
+			send_to_char("Тебе некого кормить.\n\r", ch);
+	}
 }
 
 void do_make_bag(CHAR_DATA *ch, char *argument)
@@ -6655,6 +6940,8 @@ void do_make_bag(CHAR_DATA *ch, char *argument)
 	    bag->cost = obj->level;
 
 	    arg = one_argument(obj->short_descr, name);
+	    if (arg[0] == '{' && arg[1] == '/')
+		arg = arg+2;
 
 	    sprintf(name, bag->name, arg);
 	    free_string(bag->name);
@@ -7264,7 +7551,8 @@ void do_slot(CHAR_DATA *ch, char *argument) // - Nikola(manga.thedigitalrealitie
 }
 
 
-void do_dig(CHAR_DATA *ch, char *argument){
+void do_dig(CHAR_DATA *ch, char *argument)
+{
     OBJ_INDEX_DATA *pObj;
     int hard = 0, i, skill;
     bool found = FALSE;
@@ -7431,17 +7719,16 @@ void do_dig(CHAR_DATA *ch, char *argument){
     WAIT_STATE(ch, skill_table[gsn_dig].beats); 
 }
 
-bool check_auction_obj(CHAR_DATA *ch, OBJ_DATA *obj) {
-	if (IS_SET(obj->extra_flags, ITEM_AUCTION)) {
-		send_to_char("Эта вещь выставлена на аукцион! Ты ничего не можешь с ней пока сделать...\n\r", ch);
-		return TRUE;
-	}
+bool check_auction_obj(CHAR_DATA *ch, OBJ_DATA *obj)
+{
+    if (IS_SET(obj->extra_flags, ITEM_AUCTION))
+    {
+	send_to_char("Эта вещь выставлена на аукцион! Ты ничего не можешь с ней пока сделать...\n\r", ch);
+	return TRUE;
+    }
 
-	return FALSE;
-
+    return FALSE;
 }
-
-
 
 /* charset=cp1251 */
 

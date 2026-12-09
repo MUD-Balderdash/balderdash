@@ -193,7 +193,28 @@ char *adject[] = {
  * Otherwise you get undefined value errors!
  */
 
+#if !defined(NO_ASPELL)
 #include <aspell.h>
+#else
+typedef struct AspellConfig AspellConfig;
+typedef struct AspellSpeller AspellSpeller;
+typedef struct AspellCanHaveError AspellCanHaveError;
+typedef struct AspellWordList AspellWordList;
+typedef struct AspellStringEnumeration AspellStringEnumeration;
+static AspellConfig *new_aspell_config(void) { return NULL; }
+static void delete_aspell_config(AspellConfig *c) { (void)c; }
+static void aspell_config_replace(AspellConfig *c, const char *k, const char *v) { (void)c; (void)k; (void)v; }
+static AspellCanHaveError *new_aspell_speller(AspellConfig *c) { (void)c; return NULL; }
+static int aspell_error_number(AspellCanHaveError *e) { (void)e; return 1; }
+static const char *aspell_error_message(AspellCanHaveError *e) { (void)e; return "aspell disabled"; }
+static AspellSpeller *to_aspell_speller(AspellCanHaveError *e) { (void)e; return NULL; }
+static void aspell_speller_add_to_personal(AspellSpeller *s, const char *w, int n) { (void)s; (void)w; (void)n; }
+static int aspell_speller_check(AspellSpeller *s, const char *w, int n) { (void)s; (void)w; (void)n; return 1; }
+static AspellWordList *aspell_speller_suggest(AspellSpeller *s, const char *w, int n) { (void)s; (void)w; (void)n; return NULL; }
+static AspellStringEnumeration *aspell_word_list_elements(AspellWordList *l) { (void)l; return NULL; }
+static const char *aspell_string_enumeration_next(AspellStringEnumeration *e) { (void)e; return NULL; }
+static void delete_aspell_string_enumeration(AspellStringEnumeration *e) { (void)e; }
+#endif
 
 AspellConfig *spell_config;
 static AspellSpeller *spell_checker;
