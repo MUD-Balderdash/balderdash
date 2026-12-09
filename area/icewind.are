@@ -28,19 +28,19 @@ P negative 70
 P holy -50
 P charm 100
 P summon 100
-M GRALL 43106 100~
-M SPEECH 43107 послушать историю~
-M SPEECH 43108 посмотреть товары~
-M SPEECH 43109 белое зелье~
-M SPEECH 43110 зелье здоровь€~
-M SPEECH 43111 зелье волшбы~
-M SPEECH 43112 питье защиты от нечистика~
-M SPEECH 43113 оградительное питье~
-M SPEECH 43114 кукла л€л€~
-M SPEECH 43115 осколок белокамн€~
-M SPEECH 43116 домашнее варево~
-M SPEECH 43117 прокл€тый камень~
 M SPEECH 43118 30000 серебра~
+M SPEECH 43117 прокл€тый камень~
+M SPEECH 43116 домашнее варево~
+M SPEECH 43115 осколок белокамн€~
+M SPEECH 43114 кукла л€л€~
+M SPEECH 43113 оградительное питье~
+M SPEECH 43112 питье защиты от нечистика~
+M SPEECH 43111 зелье волшбы~
+M SPEECH 43110 зелье здоровь€~
+M SPEECH 43109 белое зелье~
+M SPEECH 43108 посмотреть товары~
+M SPEECH 43107 послушать историю~
+M GRALL 43106 100~
 Z –одериго at Wed Jun  9 18:18:58 2010~
 #43101
 деревенский знахарь~
@@ -60,9 +60,9 @@ P negative -50
 P holy 70
 P charm 100
 P summon 100
-M GRALL 43104 100~
-M SPEECH 43103 выслушаю~
 M GIVE 43119 43110~
+M SPEECH 43103 выслушаю~
+M GRALL 43104 100~
 Z –одериго at Wed Jun  9 18:38:33 2010~
 #43102
 кресть€нин~
@@ -127,8 +127,8 @@ P holy -25
 P disease 100
 P silver -10
 P summon 100
-M DEATH 43105 100~
 M GRALL 43122 30~
+M DEATH 43105 100~
 A hills ~
 Z BaldEd~
 #43105
@@ -181,8 +181,8 @@ P holy -50
 P disease 100
 P silver -10
 P summon 100
-M DEATH 43105 100~
 M GRALL 43126 30~
+M DEATH 43105 100~
 A hills ~
 Z BaldEd~
 #43107
@@ -211,8 +211,8 @@ P holy -45
 P disease 100
 P silver -10
 P summon 100
-M DEATH 43105 100~
 M GRALL 43120 30~
+M DEATH 43105 100~
 Z BaldEd~
 #43108
 кикимора~
@@ -237,8 +237,8 @@ P holy -35
 P disease 100
 P silver -10
 P summon 100
-M DEATH 43105 100~
 M GRALL 43121 30~
+M DEATH 43105 100~
 Z BaldEd~
 #43109
 волкодлак~
@@ -291,8 +291,8 @@ P disease 100
 P charm 100
 P silver -10
 P summon 100
-M KILL 43100 100~
 M DEATH 43105 100~
+M KILL 43100 100~
 Z –одериго at Wed Jun  9 18:41:03 2010~
 #43111
 леший~
@@ -365,8 +365,8 @@ P wood -50
 P silver -50
 P summon 100
 P weapon 40
-M DEATH 43105 100~
 M GRALL 43123 30~
+M DEATH 43105 100~
 A inside ~
 Z BaldEd~
 #43114
@@ -418,8 +418,8 @@ P holy -25
 P disease 100
 P silver -10
 P summon 100
-M DEATH 43105 100~
 M GRALL 43124 30~
+M DEATH 43105 100~
 A inside ~
 Z BaldEd~
 #43116
@@ -457,7 +457,7 @@ Z BaldEd~
 ты, не сможет причинить ему ни малейшего вреда. 
 ~
 unique~
-ABGMTY CDFGHJOVZcim 0 -1000 0
+ABGMTYl CDFGHJOVZcim 0 -1000 0
 53 120 50d10+20000 0d0+530 4d140+25 drain
 -23 -23 -23 -23
 ADEFHIJKLMN stand stand male 10000
@@ -468,7 +468,7 @@ P charm 100
 P silver -10
 P weapon 20
 R 300
-Z –одериго at Fri Jun 11 20:07:52 2010~
+Z  роган at Tue Jul  6 16:11:59 2021~
 * сделал красавца толще, добавил spec_cast_undead~
 #43118
 див~
@@ -494,8 +494,8 @@ P holy -35
 P disease 50
 P silver -10
 P summon 100
-M DEATH 43105 100~
 M GRALL 43125 30~
+M DEATH 43105 100~
 A inside ~
 Z BaldEd~
 #43119
@@ -563,9 +563,9 @@ ABGMOPTc DFHJOZ 0 -1000 0
 ACDEFHIJKLNU stand stand male 3000
 AHIMV ABCDEFGHIJKZ large unknown
 P summon 100
-M GRALL 43101 100~
-M EXALL 43102 0~
 M DEATH 43105 100~
+M EXALL 43102 0~
+M GRALL 43101 100~
 Z Ќимм at Sun Jul  8 01:03:07 2012~
 #0
 
@@ -582,9 +582,9 @@ dagger 4 10 'stab' CL
 42 60 0 100
 0 A
 A
-19 5
-A
 18 5
+A
+19 5
 Z –одериго at Fri Jun 11 17:23:09 2010~
 * убрал заточку, €д, понизил авер и хитролл~
 E
@@ -600,9 +600,9 @@ dagger 7 5 'flame' AM
 42 50 0 100
 0 A
 A
-18 5
-A
 19 5
+A
+18 5
 Z –одериго at Fri Jun 11 17:24:23 2010~
 * убрал заточку, против_добрых, понизил авер~
 E
@@ -618,9 +618,9 @@ armor 0 AD
 51 10 0 100
 0 0
 A
-1 2
-A
 19 5
+A
+1 2
 Z BaldEd~
 E
 расцарапанна€ брон€~
@@ -635,9 +635,9 @@ armor 0 AF
 51 10 0 100
 0 0
 A
-2 2
-A
 18 5
+A
+2 2
 Z BaldEd~
 E
 клепаные штаны~
@@ -652,9 +652,9 @@ armor 0 AI
 51 10 0 100
 0 0
 A
-5 2
-A
 18 5
+A
+5 2
 Z BaldEd~
 E
 кованые наручи~
@@ -669,9 +669,9 @@ armor 0 AG
 51 10 0 100
 0 0
 A
-14 150
-A
 18 5
+A
+14 150
 Z BaldEd~
 E
 черные сапоги~
@@ -700,9 +700,9 @@ armor 0 AJ
 51 550 0 100
 0 0
 A
-13 40
-A
 20 -3
+A
+13 40
 Z BaldEd~
 E
 щиток одержимого~
@@ -734,17 +734,17 @@ armor ABCESTY AJ
 51 600 40000 100
 0 A
 A
-13 50
-A
-5 1
-F
-R 0 3 A
-F
-R 0 3 ADE
+20 -10
 A
 3 1
+F
+R 0 3 ADE
+F
+R 0 3 A
 A
-20 -10
+5 1
+A
+13 50
 Z Ћин at Mon Jun 25 23:41:52 2012~
 * с ходу круто порезал, часть вернул на место~
 E
@@ -851,15 +851,15 @@ light A A
 20 10 0 100
 0 0
 A
-13 30
-A
-4 1
-A
-5 1
+19 5
 A
 17 -20
 A
-19 5
+5 1
+A
+4 1
+A
+13 30
 Z –одериго at Fri Jun 11 17:32:45 2010~
 * сделал свет не бесконечным~
 E
@@ -875,9 +875,9 @@ dagger 5 7 'divine' D
 35 60 0 100
 0 0
 A
-19 3
-A
 18 6
+A
+19 3
 Z –одериго at Thu Jun 10 02:18:07 2010~
 * убрал электрик и заморозку~
 E
