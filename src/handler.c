@@ -903,11 +903,6 @@ int get_trust(CHAR_DATA *ch)
     if (ch->desc != NULL && ch->desc->original != NULL)
 	ch = ch->desc->original;
 
-#if defined(TEST_GOD)
-    if (!IS_NPC(ch))
-	return MAX_LEVEL;
-#endif
-
     if (ch->trust)
 	return ch->trust;
 

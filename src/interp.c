@@ -1088,11 +1088,6 @@ char *is_granted(CHAR_DATA *ch, char *command)
     if (ch->desc != NULL && ch->desc->original != NULL)
 	ch = ch->desc->original;
 
-#if defined(TEST_GOD)
-    if (!IS_NPC(ch))
-	return "*";
-#endif
-
     for (i = 0; cmd_table[i].name[0] != '\0'; i++)
 	if (!str_cmp(cmd_table[i].name, command))
 	{
