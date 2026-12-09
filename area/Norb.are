@@ -71,8 +71,8 @@ P charm 33
 P sound -50
 P iron -50
 P summon 100
-M ENTRY 18031 100~
 M GRALL 18030 100~
+M ENTRY 18031 100~
 #18003
 эльф дозорный elf patrol~
 дозорный эльф~
@@ -205,10 +205,10 @@ P disease 33
 P light -60
 P charm 100
 P summon 100
-M BRIBE 18008 5000~
-M GRALL 18009 100~
-M KILL 18010 100~
 M DELAY 18007 100~
+M KILL 18010 100~
+M GRALL 18009 100~
+M BRIBE 18008 5000~
 #18010
 вышибала огромный гигант knocker huge~
 Вышибала~
@@ -231,8 +231,8 @@ P mental -50
 P charm 100
 P sound 33
 P summon 100
-M DELAY 18012 100~
 M GIVE 18011 бутылка водки~
+M DELAY 18012 100~
 #18011
 эльф стражник elf sentinel~
 Королевский страж~
@@ -280,8 +280,8 @@ P disease 33
 P light -50
 P charm -50
 P summon 100
-M GRALL 18021 90~
 M FIGHT 18020 50~
+M GRALL 18021 90~
 Z Аэгнор at Thu Apr 21 03:29:55 2005~
 * Исправил ошибку в описании моба 18020 (не возможного= невозможного).~
 #18044
@@ -310,11 +310,11 @@ P charm 100
 P sound -50
 P iron -50
 P summon 100
-M FIGHT 18047 50~
-M KILL 18046 100~
-M GIVE 18045 all~
-M GRALL 18044 100~
 M DEATH 18048 100~
+M GRALL 18044 100~
+M GIVE 18045 all~
+M KILL 18046 100~
+M FIGHT 18047 50~
 Z Бруль at Sun Nov 25 19:20:34 2018~
 #18061
 засада отряд орк ambush force orc~
@@ -382,9 +382,9 @@ P disease 33
 P light -50
 P charm 100
 P summon 100
-M DEATH 18077 100~
-M FIGHT 18076 100~
 M KILL 18075 100~
+M FIGHT 18076 100~
+M DEATH 18077 100~
 #18076
 юноша маг young mage~
 Начинающий маг~
@@ -555,11 +555,11 @@ armor 0 AG
 15 20 500 100
 0 0
 A
-2 1
+13 10
 A
 19 3
 A
-13 10
+2 1
 Z Билдер at Thu Aug  6 20:54:50 2015~
 #18004
 шлем эльфийский helmet elf~
@@ -591,9 +591,9 @@ dagger 6 7 'pierce' D
 40 10 2500 100
 0 B
 A
-13 30
-A
 18 5
+A
+13 30
 Z Кей at Sun Jan  2 07:44:21 2005~
 #18007
 куртка эльфийская jacket elf~
@@ -605,17 +605,17 @@ armor CG AD
 40 128 1000 100
 0 0
 F
-R 0 15 A
+R 0 -50 BCE
+F
+R 0 -50 ABCD
 A
-5 -2
+13 40
 A
 20 -5
 A
-13 40
+5 -2
 F
-R 0 -50 ABCD
-F
-R 0 -50 BCE
+R 0 15 A
 Z Тананда at Tue Feb  7 16:17:44 2006~
 * вес~
 E
@@ -783,13 +783,13 @@ staff 6 11 'chill' BD
 51 100 7500 100
 0 HIKMN
 A
-20 -7
-A
-17 -20
+18 3
 A
 19 3
 A
-18 3
+17 -20
+A
+20 -7
 Z Лин at Sat Jul  7 01:18:18 2012~
 #18022
 меч короля норберта sword king norbert~
@@ -801,9 +801,9 @@ sword 7 10 'slime' D
 30 70 30000 100
 0 0
 A
-18 5
-A
 19 10
+A
+18 5
 Z Саприт at Sun Apr 26 02:36:25 2015~
 E
 меч норберта~
@@ -813,8 +813,8 @@ E
 "{DБлагородному нашему правителю от верных подданных{w"
                                    Оружейных дел мастер {DМ{rы{Bрд{x.
 ~
-O WEAR 18022 100~
 O GIVE 18023 100~
+O WEAR 18022 100~
 #18028
 проверка~
 проверка~
@@ -834,9 +834,9 @@ polearm 7 9 'smash' DFKN
 45 350 1000 100
 0 BC
 A
-2 1
-A
 18 8
+A
+2 1
 Z Билдер at Mon Jun  5 04:10:26 2017~
 #18035
 дубовый стол oak table~
@@ -911,16 +911,16 @@ armor AI AE
 0 0 0 0 0
 50 50 10000 100
 0 0
-F
-R 0 3 BD
 A
-4 2
-A
-20 -15
+12 70
 A
 13 30
 A
-12 70
+20 -15
+A
+4 2
+F
+R 0 3 BD
 Z Мизерай at Fri Jun  1 18:06:36 2012~
 #18045
 мантия короля king mantle~
@@ -931,18 +931,18 @@ armor IY AK
 0 0 0 0 0
 50 30 500 100
 0 0
+F
+R 0 7 B
 A
-19 6
-A
-18 6
-A
-13 50
+12 30
 A
 20 -10
 A
-12 30
-F
-R 0 7 B
+13 50
+A
+18 6
+A
+19 6
 Z Лин at Fri Jun 29 04:58:03 2012~
 #18046
 доспех короля норберт armor king norbert~
@@ -954,15 +954,15 @@ armor BGY AD
 50 540 5000 75
 0 0
 A
-19 5
-A
-18 5
-A
-13 50
+5 2
 A
 20 -10
 A
-5 2
+13 50
+A
+18 5
+A
+19 5
 Z Мизерай at Sun Jan 29 20:04:37 2012~
 * вес~
 #18047
@@ -974,20 +974,20 @@ gem FSTr AQ
 0 0 0 0 0
 50 10 0 100
 0 C
+F
+A 0 0 N
 A
-12 50
-A
-20 -15
-S 'detect good' 100
-S 'detect evil' 100
-A
-13 50
+19 11
 A
 5 1
 A
-19 11
-F
-A 0 0 N
+13 50
+S 'detect evil' 100
+S 'detect good' 100
+A
+20 -15
+A
+12 50
 Z Нимм at Tue Jul 17 07:23:57 2012~
 #18048
 фамильный герб arms~
@@ -998,18 +998,18 @@ light AIY A
 0 0 999 0 0
 51 19 1000 100
 0 CL
-F
-R 0 7 ADE
 A
-19 7
-A
-18 6
-A
-20 -10
+12 50
 A
 13 50
 A
-12 50
+20 -10
+A
+18 6
+A
+19 7
+F
+R 0 7 ADE
 Z Билдер at Thu May 12 01:28:56 2016~
 * Рез у оружию говорит сам за себя. Не трогаю.~
 E
@@ -1026,16 +1026,16 @@ jewelry BGSY AC
 0 0 0 0 0
 51 10 10000 100
 0 0
+F
+R 0 8 ABCE
 A
-12 60
-A
-13 30
+20 -17
 A
 4 1
 A
-20 -17
-F
-R 0 8 ABCE
+13 30
+A
+12 60
 Z Бруль at Sat Oct 27 13:44:43 2018~
 #18050
 пояс короля girdle king~
@@ -1047,19 +1047,19 @@ clothing BGS AL
 50 75 5000 50
 0 0
 A
-1 1
+20 -10
+F
+R 0 5 AB
+F
+R 0 5 B
 A
-18 6
+2 1
 A
 13 60
 A
-2 1
-F
-R 0 5 B
-F
-R 0 5 AB
+18 6
 A
-20 -10
+1 1
 Z Мизерай at Sun Jan 29 20:16:08 2012~
 #18051
 копье короля норберта spear king norbert~
@@ -1071,13 +1071,13 @@ spear 8 9 'thrust' DO
 50 200 10000 100
 0 0
 A
-19 5
-A
-18 5
+13 50
 A
 1 1
 A
-13 50
+18 5
+A
+19 5
 Z Кей at Sun Oct 21 19:16:53 2012~
 #18052
 топор короля норберта axe king norbert~
@@ -1089,9 +1089,9 @@ axe 17 3 'shock' G
 48 330 10000 100
 0 0
 A
-19 5
-A
 18 -3
+A
+19 5
 Z Бруль at Mon Oct 29 00:23:37 2018~
 #18054
 холст picture~
@@ -1182,9 +1182,9 @@ jewelry FG AC
 15 20 100 100
 0 0
 A
-2 2
-A
 14 -50
+A
+2 2
 Z Рыкгаш at Wed Dec  6 09:04:21 2006~
 #18091
 кинжал легкая смерть dagger death~
@@ -1196,11 +1196,11 @@ dagger 6 7 'stab' DL
 30 50 500 100
 0 A
 A
-19 2
+2 1
 A
 18 3
 A
-2 1
+19 2
 Z Билдер at Tue Aug 11 00:18:05 2015~
 #18092
 ключ key~
@@ -1230,18 +1230,18 @@ armor AEY AK
 10 10 10 5 0
 45 30 2000 100
 0 AB
+F
+A 0 0 L
+F
+R 0 10 C
 A
-12 40
-A
-2 1
+20 -10
 A
 13 40
 A
-20 -10
-F
-R 0 10 C
-F
-A 0 0 L
+2 1
+A
+12 40
 Z Мизерай at Thu Dec 29 02:40:42 2011~
 E
 плащ~
@@ -1257,11 +1257,11 @@ armor MNQYZ B
 0 10 0 100
 0 0
 A
-20 -90
+19 20
 A
 20 -10
 A
-19 20
+20 -90
 #18096
 платиновая цепочка~
 {Wплатиновая цепочка{x~
@@ -1272,17 +1272,17 @@ armor AGHY AC
 51 40 4000 100
 0 0
 A
-20 -10
-F
-R 0 7 ABE
-A
-12 70
-A
-3 1
+13 50
 A
 1 1
 A
-13 50
+3 1
+A
+12 70
+F
+R 0 7 ABE
+A
+20 -10
 Z Билдер at Sun Apr  9 05:52:33 2017~
 #0
 
@@ -1318,11 +1318,11 @@ D0
 дверь~
 0 0 18000
 Z Аэгнор at Thu Mar 31 17:44:16 2005~
-R POST_CMD 18003 cast~
-R POST_CMD 18003 колдовать~
-R POST_CMD 18002 родник~
-R GRALL 18000 100~
 R DROP 18001 18011~
+R GRALL 18000 100~
+R POST_CMD 18002 родник~
+R POST_CMD 18003 колдовать~
+R POST_CMD 18003 cast~
 S
 #18002
 Круг деревьев~
@@ -3137,7 +3137,7 @@ O 0      18043  0      18044    * Сундук loaded to Королевские покои
 P 0      18011  1      18043  1 * Стеклянная банка put inside стеклянная банка
 M 0      18044  1      18044  1 * Load король Норберт
 E 0      18044  0          6    * Золотая корона is loaded over the head of король Норберт
-E 0      18045  0         12    * {wмантия короля норберта{x is loaded about the shoulders of король Норберт
+E 0      18045  0         12    * {wмантия короля норберта{x is loaded about the body of король Норберт
 E 0      18046  0          5    * Доспех короля норберта is loaded on the body of король Норберт
 E 0      18047  0         19    * Дух справедливости is loaded floating nearby of король Норберт
 E 0      18048  0          0    * Фамильный герб {/норберта is loaded as a light of король Норберт
@@ -3170,7 +3170,7 @@ M 0      18091  1      18091  1 * Load Маг
 E 0      18093  0         16    * Острая сосулька is loaded wielded of Маг
 E 0      18095  0          1    * Saves45damr20 is loaded on the left finger of Маг
 M 0      18092  1      18092  1 * Load Маг
-E 0      18094  0         12    * Огненный плащ is loaded about the shoulders of Маг
+E 0      18094  0         12    * Огненный плащ is loaded about the body of Маг
 E 0      18095  0          1    * Saves45damr20 is loaded on the left finger of Маг
 M 0      18020  1      18095  1 * Load Верховный маг
 E 0      18020  0         16    * Посох 2-го измерения is loaded wielded of Верховный маг
@@ -3393,7 +3393,7 @@ else
 endif
 ~
 #18015
-if uses $n 'weapon'
+if uses $n 'wielded'
  mob echo $I произносит: {CВход с оружием запрещен, сними его!{x
  mob remember $n
 endif
@@ -3525,14 +3525,14 @@ mob echo  Король Норберт произносит: {CБезумец!!! И как только тебе в голову при
 mob echo  Король Норберт произносит: {CЗа это ты умрешь...{x
 close south
 if rand 60
- if uses $i 'weapon'
+ if uses $i 'wielded'
  break
  else
  mob echo Король Норберт хватает со стены копье.
 mob oload 18051 50 'wear'
  endif
 else
- if uses $i 'weapon'
+ if uses $i 'wielded'
  break
  else
  mob echo Король Норберт хватает со стены меч.

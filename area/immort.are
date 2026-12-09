@@ -106,8 +106,7 @@ ABQRT 0 -100 0 0
 P charm 100
 P magic 75
 P weapon 75
-M DEATH 26 100~
-Z Бруль at Sun Dec 30 11:29:53 2018~
+Z Бруль at Mon Dec 23 17:09:05 2019~
 #1203
 лохматый пес~
 большой лохматый пес~
@@ -908,6 +907,17 @@ fountain G 0
 100000 100000 'champagne' 0 0
 0 10 0 100
 0 0
+#1203
+Малая подарочная коробка~
+{GМалая подарочная коробка{x~
+Вот это удача! Малая подарочная коробка ждет, когда ее откроют :-)~
+unknown~
+trash RTYvx A
+0 0 0 0 0
+0 10 0 100
+0 0
+Z Бруль at Fri Dec 27 15:03:50 2019~
+O COMMAND 1214 открыть~
 #1204
 древний некрономикон necronomicon~
 {DДревний {r"Necronomicon"{X~
@@ -953,11 +963,21 @@ O WEAR 1234 100~
 {DСлеза {YЛарны{x~
 {DСлеза {YЛарны{x упала с небес~
 unknown~
-light RY A
+light RYx A
 0 0 999 0 0
-1 10 0 100
+0 10 0 100
 0 0
-Z Паравель at Mon Jan 19 10:21:36 2026~
+Z Бруль at Wed May 22 21:16:26 2019~
+#1206
+Золотые монеты 100~
+{YЗолотишко{x~
+{YЗолотишко{x лежит здесь )))~
+unknown~
+money 0 A
+100000 0 0 0 0
+0 10 0 100
+0 0
+Z Бруль at Fri Dec 27 14:25:01 2019~
 #1211
 монетка~
 {Wмонетка{x~
@@ -2418,6 +2438,7 @@ S
 восемь плит. Южную стену украшает громадное окно, через которое открывается
 вид на весь Мир. Рядом с окном стоит большой стол. А у восточной стены
 множество книжных полок, каждая из которых просто ломится от книг. 
+ 
 ~
 0 520 0
 E
@@ -2439,6 +2460,7 @@ D0
 дверь~
 1 -1 1217
 L 52 60
+Z Ария at Mon Aug 30 14:40:01 2021~
 S
 #1211
 Зал Судебных Заседаний~
@@ -2676,8 +2698,8 @@ D5
 Z Арунариона at Sat Jul 25 02:41:24 2009~
 S
 #1222
-Пещерка Кея~
-Тихая, уютная и мирная пещерка Кея.
+{RБ{rомбоубежищ{Rе {YСаприта{x~
+Тихое, уютное и  не хрена не мирное бомбоубежище Саприта.
 ~
 0 512 0
 D2
@@ -2685,7 +2707,7 @@ D2
 дверь~
 0 0 1219
 M 10000 H 10000
-Z Кей at Mon Jan  4 22:49:05 2016~
+Z Саприт at Fri May 29 19:29:37 2020~
 S
 #1227
 Сокровищница~
@@ -2862,7 +2884,7 @@ D 0  1218  2     1    * The юг door of Вальгалла is closed
 D 0  1251  2     1    * The юг door of Большая комната is closed
 D 0  1252  0     1    * The север door of Светлая комната is closed
 M 0       1200  1       1221  1 * Load Хеймдаль
-O 0         22  0       1222    * Волшебный родник loaded to Пещерка Кея
+O 0         22  0       1222    * Волшебный родник loaded to {RБ{rомбоубежищ{Rе {YСаприта{x
 O 0       1247  0       1232    * Пушистый ковер loaded to Комната
 O 0       1255  0       1232    * Стол эльфийской работы loaded to Комната
 S
@@ -2988,6 +3010,8 @@ if rand 50
 else
 зап
 endif
+~
+#1212
 ~
 #1220
 mob oload 17755
@@ -3463,6 +3487,12 @@ obj echoat $n Тихий голос из ниоткуда произносит: {CЯ тут. И почти всегда рядом.
 break
 endif
 ~
+#1214
+obj oload 3377
+obj echo Ты открывашь подарок и получашь бриллиант
+obj purge $i 
+return false
+~
 #1226
 if name $n Рыкгаш
 obj forget
@@ -3637,21 +3667,25 @@ obj echo {YЯрко-желтая руна{w на рукоятке {DВульнореза{w ярко вспыхивает.{x
 OBJ ATTRIB worn 51 *3 1 8 8 40 1
 break
 endif
+
 if race $n drow
 obj echo {YЯрко-желтая руна{w на рукоятке {DВульнореза{w ярко вспыхивает.{x
 OBJ ATTRIB worn 51 *3 1 8 8 40 1
 break
 endif
+
 if race $n elf
 obj echo {rКрасная руна{w на рукоятке {DВульнореза{w ярко вспыхивает.{x
 OBJ ATTRIB worn 51 *3 1 8 8 41 0
 break
 endif
+
 if race $n giant
 obj echo {bСиняя руна{x на рукоЯтке Вульнореза Ярко вспыхивает.
 obj attrib worn 51 *3 1 8 8 28 64
 break
 endif
+
 if race $n hobbit
 obj echo {DСерая руна{w на рукоятке {DВульнореза{w ярко вспыхивает.{x
 if rand 50
@@ -3661,6 +3695,7 @@ OBJ ATTRIB worn 51 *3 1 8 8 33 512
 endif
 break
 endif
+
 if race $n human
 obj echo {RКрасная руна{w на рукоятке {DВульнореза{w ярко вспыхивает.{x
 if rand 50
@@ -3670,6 +3705,7 @@ OBJ ATTRIB worn 51 *3 1 8 8 3 128
 endif
 break
 endif
+
 if race $n vampire
 obj echo {YЯрко-желтая руна{w на рукоятке {DВульнореза{w ярко вспыхивает.{x
 if rand 50
@@ -3679,6 +3715,7 @@ OBJ ATTRIB worn 51 *3 1 8 8 40 1
 endif
 break
 endif
+
 if race $n troll
 obj echo {gЗеленая руна{w на рукоятке {DВульнореза{w ярко вспыхивает.{x
 if rand 50
@@ -3688,6 +3725,17 @@ OBJ ATTRIB worn 51 *3 1 8 8 31 128
 endif
 break
 endif
+
+if race $n tigguan
+obj echo {gЗеленая руна{w на рукоятке {DВульнореза{w ярко вспыхивает.{x
+if rand 50
+OBJ ATTRIB worn 51 *3 1 8 8 29 1
+else
+OBJ ATTRIB worn 51 *3 1 8 8 33 512
+endif
+break
+endif
+
 if race $n snake
 obj echo {WБелая руна {wна рукоятке Вульнореза ярко вспыхивает.{x
 if rand 50
@@ -3697,11 +3745,23 @@ OBJ ATTRIB worn 51 *3 1 8 8 30 2
 endif
 break
 endif
+
+if race $n dragon
+obj echo {WБелая руна {wна рукоятке Вульнореза ярко вспыхивает.{x
+if rand 50
+OBJ ATTRIB worn 51 *3 1 8 8 2 0
+else
+OBJ ATTRIB worn 51 *3 1 8 8 30 2
+endif
+break
+endif
+
 if race $n dwarf
 obj echo {WБелая руна{w на рукоятке {DВульнореза{w ярко вспыхивает.{x
 OBJ ATTRIB worn 51 *3 1 8 8 30 2
 break
 endif
+
 if race $n zombie
 obj echo {CЛазурная руна{x на рукоЯтке Вульнореза Ярко вспыхивает. 
 obj attrib worn 51 *3 1 8 8 7 19
