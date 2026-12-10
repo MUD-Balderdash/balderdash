@@ -244,8 +244,8 @@ P poison 33
 P disease 33
 P drowning -50
 P charm 100
-M GIVE 7906 7921~
 M GIVE 7902 7918~
+M GIVE 7906 7921~
 Z Тананда at Mon Aug 14 14:34:53 2006~
 #7913
 сын красного отца~
@@ -262,9 +262,9 @@ A DFV -15 0 0
 0 sit sit male 500
 AHMV ABCDEFGHIJKZ tiny unknown
 P charm 100
-M GIVE 7904 7919~
-M GRALL 7903 100~
 M DEATH 7911 100~
+M GRALL 7903 100~
+M GIVE 7904 7919~
 Z Тананда at Fri Jun 30 21:56:18 2006~
 #7914
 придворный маг~
@@ -351,12 +351,12 @@ armor 0 AD
 6 6 6 12 0
 29 250 0 100
 0 0
-A
-1 1
-A
-13 20
 F
 A 0 0 N
+A
+13 20
+A
+1 1
 Z Шакс at Sat Sep  9 05:52:24 2006~
 E
 блестящий доспех~
@@ -371,14 +371,14 @@ clothing 0 AK
 0 0 0 0 0
 29 50 2560 100
 0 0
-A
-12 15
-A
-3 1
-F
-R 0 3 C
 F
 R 0 3 AC
+F
+R 0 3 C
+A
+3 1
+A
+12 15
 Z BaldEd~
 E
 красная накидка~
@@ -412,9 +412,9 @@ sword 5 6 'grep' D
 29 60 3200 100
 0 0
 A
-19 2
-A
 18 2
+A
+19 2
 Z BaldEd~
 E
 клинок верности~

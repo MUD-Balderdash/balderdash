@@ -53,8 +53,8 @@ P sound -50
 P iron -50
 P magic 100
 P summon 100
-M GRALL 20307 100~
 M GIVE 20308 20432~
+M GRALL 20307 100~
 #20402
 кэрдан prince~
 Кэрдан~
@@ -306,8 +306,8 @@ P wood 100
 P iron -50
 P magic 100
 P summon 100
-M GREET 20300 100~
 M GIVE 20301 20439~
+M GREET 20300 100~
 #20416
 страж bodyguard~
 страж~
@@ -435,15 +435,15 @@ AHMV ABCDEFGHIJKZ small unknown
 P charm 33
 P sound -50
 P iron -50
-M DELAY 20327 100~
-M SPEECH 20319 ^считаю$~
-M SPEECH 20319 ^Считаю$~
-M SPEECH 20320 ^Нет$~
-M SPEECH 20320 ^нет$~
-M GIVE 20324 20452~
-M GIVE 20321 All~
-M GREET 20304 100~
 M GIVE 20324 'глаз кита'~
+M GREET 20304 100~
+M GIVE 20321 All~
+M GIVE 20324 20452~
+M SPEECH 20320 ^нет$~
+M SPEECH 20320 ^Нет$~
+M SPEECH 20319 ^Считаю$~
+M SPEECH 20319 ^считаю$~
+M DELAY 20327 100~
 Z Мизерай at Sat Nov 19 18:59:33 2011~
 #20423
 менестрель~
@@ -482,8 +482,8 @@ AHMV ABCDEFGHIJKZ medium unknown
 P charm 33
 P sound -50
 P iron -50
-M GREET 20312 100~
 M GIVE 20313 20424~
+M GREET 20312 100~
 Z Шаград at Wed Jun 18 14:49:25 2008~
 #20425
 хверлу~
@@ -577,8 +577,8 @@ P disease 100
 P charm 100
 P magic 100
 P summon 100
-M GRALL 20309 100~
 M GIVE 20310 20438~
+M GRALL 20309 100~
 Z Сорг at Wed Sep 15 19:13:42 2004~
 #20429
 оракул~
@@ -601,8 +601,8 @@ P lightning -33
 P sound -33
 P summon 100
 P weapon 40
-M DELAY 20318 100~
 M GIVE 20317 13214~
+M DELAY 20318 100~
 Z Нимм at Thu Feb 19 23:28:53 2015~
 #20430
 растрепанная ведьма~
@@ -620,8 +620,8 @@ ABRT DFHi -45 -500 0
 0 stand stand female 0
 AHMV ABCDEFGHIJKZ medium unknown
 P charm 100
-M GIVE 20302 20436~
 M GRALL 20400 100~
+M GIVE 20302 20436~
 Z Рыкгаш at Sat Apr 29 13:43:47 2006~
 #20431
 рой мух~
@@ -835,8 +835,8 @@ P light 30
 P wood -20
 P silver 30
 P iron 15
-M FIGHT 20326 50~
 MB DEATH 20323 100~
+M FIGHT 20326 50~
 A inside city air ~
 Z Кроган at Tue Jul  6 16:11:12 2021~
 * Cloned from 17961.~
@@ -854,10 +854,10 @@ armor 0 AE
 10 10 10 10 0
 45 40 5000 100
 0 HIJO
-A
-13 60
 F
 A 0 0 B
+A
+13 60
 E
 обруч~
 Обруч выполнен ввиде двух драконов свитых меж собой. 
@@ -887,9 +887,9 @@ clothing 0 AD
 45 20 10 25
 D 0
 A
-12 100
-A
 4 1
+A
+12 100
 Z Аэгнор at Sun Dec 26 23:35:52 2004~
 E
 драное платье~
@@ -1095,9 +1095,9 @@ sword 5 7 'chop' 0
 38 20 2040 100
 0 0
 A
-18 3
-A
 19 3
+A
+18 3
 Z Кей at Sat Sep  4 17:36:37 2004~
 E
 широкий клинок~
@@ -1185,9 +1185,9 @@ staff 5 8 'none' F
 30 60 3000 100
 0 A
 A
-18 3
-A
 19 3
+A
+18 3
 Z Кей at Sat Sep  4 21:43:01 2004~
 #20410
 кольцо света~
@@ -1312,9 +1312,9 @@ sword 7 7 'divine' AK
 46 30 2400 100
 0 C
 A
-18 7
-A
 19 7
+A
+18 7
 Z Тананда at Sun Apr  1 04:56:17 2012~
 #20416
 иссеченные бронзовые наручи~
@@ -1337,9 +1337,9 @@ clothing 0 AK
 30 60 300 100
 0 C
 A
-17 -5
-A
 13 20
+A
+17 -5
 #20418
 кресло~
 кресло~
@@ -1363,9 +1363,9 @@ sword 7 7 'flbite' AL
 46 30 2400 100
 0 A
 A
-18 7
-A
 19 7
+A
+18 7
 Z Тананда at Sun Apr  1 04:57:06 2012~
 #20420
 глобус~
@@ -1404,16 +1404,16 @@ jewelry F AC
 0 0 0 0 0
 40 20 920 100
 0 C
-F
-R 0 3 ABCE
-F
-R 0 -5 ADE
 A
-13 35
+12 63
 A
 3 1
 A
-12 63
+13 35
+F
+R 0 -5 ADE
+F
+R 0 3 ABCE
 Z Лин at Wed Jun 20 21:05:45 2012~
 E
 обсидиановый амулет~
@@ -1606,9 +1606,9 @@ exotic 6 6 'slap' L
 40 50 2030 100
 0 AHMN
 A
-13 20
-A
 4 1
+A
+13 20
 E
 рука тикари~
 На иссохших пальцах все еще сверкают драгоценные кольца, бледные ногти
@@ -1635,10 +1635,10 @@ jewelry 0 AC
 0 0 0 0 0
 35 80 200 100
 0 O
-A
-12 40
 F
 R 0 10 AC
+A
+12 40
 Z Шаград at Mon May  9 21:51:13 2005~
 #20440
 крылатый шлем~
@@ -1709,10 +1709,10 @@ weapon 0 AN
 axe 8 5 'slash' O
 40 120 1500 100
 0 0
-A
-19 5
 F
 R 0 -50 BE
+A
+19 5
 #20445
 богатый кинжал~
 богатый кинжал~
@@ -1781,9 +1781,9 @@ jewelry I AC
 16 20 5000 100
 0 JLO
 A
-13 15
-A
 12 15
+A
+13 15
 Z Шакс at Sat Apr  1 20:09:29 2006~
 E
 серебряный~
@@ -1878,7 +1878,7 @@ A
 A
 12 70
 A
-4 1
+20 -10
 Z Нимм at Wed Jun 17 19:20:26 2015~
 E
 золотой~
@@ -1894,24 +1894,24 @@ armor AIY AC
 30 30 30 30 0
 51 70 10000 100
 0 FGHIJLMNOcd
-A
-13 50
-A
-18 10
-A
-19 10
-A
-20 -10
-A
-3 1
-A
-12 50
 F
-R 0 5 BC
+R 0 5 AD
 F
 R 0 5 AC
 F
-R 0 5 AD
+R 0 5 BC
+A
+12 50
+A
+3 1
+A
+20 -10
+A
+19 10
+A
+18 10
+A
+13 50
 Z Билдер at Sun Jan 28 17:28:41 2018~
 E
 орден~
@@ -1938,7 +1938,7 @@ A
 A
 3 1
 A
-20 -10
+4 1
 F
 A 0 0 N
 F
@@ -2125,22 +2125,22 @@ armor GY AG
 10 10 10 10 0
 51 50 5000 100
 0 FGHJKLMNOcd
-A
-5 1
-A
-13 60
-A
-14 100
-A
-19 10
-A
-20 -10
 F
-R 0 3 ADE
+A 0 0 T
 F
 R 0 15 D
 F
-A 0 0 T
+R 0 3 ADE
+A
+20 -10
+A
+19 10
+A
+14 100
+A
+13 60
+A
+5 1
 Z Лин at Wed Jun 20 19:34:58 2012~
 #20464
 росток жизни~

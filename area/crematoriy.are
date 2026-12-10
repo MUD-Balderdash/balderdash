@@ -27,12 +27,12 @@ AHMV ABCDEFGHIJKZ medium unknown
 P mental -25
 P disease 33
 P light -50
-M BRIBE 26032 100000~
-M SPEECH 26031 помогу~
-M SPEECH 26031 Помогу~
-M SPEECH 26031 Да~
-M SPEECH 26031 да~
 M GRALL 26030 100~
+M SPEECH 26031 да~
+M SPEECH 26031 Да~
+M SPEECH 26031 Помогу~
+M SPEECH 26031 помогу~
+M BRIBE 26032 100000~
 Z Кей at Fri Dec 12 22:27:34 2008~
 #26001
 разодранный зомби~
@@ -74,24 +74,24 @@ P bash 40
 P fire -50
 P acid -50
 P charm 100
-M GIVE 26007 13212~
-M SPEECH 26005 Покой~
-M SPEECH 26005 покой~
-M SPEECH 26006 Да~
-M SPEECH 26006 да~
-M GIVE 26007 130~
-M GIVE 26007 10414~
-M SPEECH 26006 Хочу~
-M SPEECH 26006 хочу~
-M SPEECH 26006 Помогу~
-M SPEECH 26006 помогу~
-M SPEECH 26005 наказание~
-M SPEECH 26005 Наказание~
-M SPEECH 26005 смерть~
-M SPEECH 26005 Смерть~
-M SPEECH 26005 страдания~
-M SPEECH 26005 Страдания~
 M GREET 26001 100~
+M SPEECH 26005 Страдания~
+M SPEECH 26005 страдания~
+M SPEECH 26005 Смерть~
+M SPEECH 26005 смерть~
+M SPEECH 26005 Наказание~
+M SPEECH 26005 наказание~
+M SPEECH 26006 помогу~
+M SPEECH 26006 Помогу~
+M SPEECH 26006 хочу~
+M SPEECH 26006 Хочу~
+M GIVE 26007 10414~
+M GIVE 26007 130~
+M SPEECH 26006 да~
+M SPEECH 26006 Да~
+M SPEECH 26005 покой~
+M SPEECH 26005 Покой~
+M GIVE 26007 13212~
 Z Кор at Mon Feb  1 22:20:16 2010~
 * Обьект 10414 - это спички из ада("коробок спичек")~
 #26003
@@ -133,12 +133,12 @@ P light -30
 P wood -30
 P silver -30
 P weapon 40
-M GIVE 26004 788~
-M SPEECH 26003 Хочу~
-M SPEECH 26003 Да~
-M SPEECH 26003 хочу~
-M SPEECH 26003 да~
 M GREET 26002 100~
+M SPEECH 26003 да~
+M SPEECH 26003 хочу~
+M SPEECH 26003 Да~
+M SPEECH 26003 Хочу~
+M GIVE 26004 788~
 Z Кей at Fri Dec 12 22:28:02 2008~
 #26005
 служитель крематория~
@@ -184,11 +184,11 @@ ABCGY DF 0 -1000 0
 -15 -15 -15 -15
 0 stand stand male 1000
 AHMV ABCDEFGHIJKZ medium unknown
-M SPEECH 26009 Готово~
-M SPEECH 26009 готово~
-M SPEECH 26010 Хочу~
-M SPEECH 26010 хочу~
 M GRALL 26008 100~
+M SPEECH 26010 хочу~
+M SPEECH 26010 Хочу~
+M SPEECH 26009 готово~
+M SPEECH 26009 Готово~
 Z Кей at Fri Dec 12 22:28:24 2008~
 #26008
 обгорелый труп~
@@ -223,14 +223,14 @@ ABQT DFHJNVZr -75 0 0
 FH stand stand male 67
 AHMV ABCDEFGHIJKZ medium unknown
 P mental 70
-M SPEECH 26015 Да~
-M SPEECH 26015 да~
-M SPEECH 26015 Хочу~
-M SPEECH 26015 хочу~
-M GRALL 26013 100~
-M RANDOM 26012 20~
-M FIGHT 26011 25~
 M GIVE 26021 26038~
+M FIGHT 26011 25~
+M RANDOM 26012 20~
+M GRALL 26013 100~
+M SPEECH 26015 хочу~
+M SPEECH 26015 Хочу~
+M SPEECH 26015 да~
+M SPEECH 26015 Да~
 Z Родериго at Fri Oct 24 21:52:15 2008~
 #26010
 безрукий зомби человека~
@@ -301,10 +301,10 @@ P holy -50
 P disease 100
 P charm 100
 P silver -10
-M ENTRY 26027 100~
-M SPEECH 26026 Да~
-M SPEECH 26026 да~
 M GREET 26025 100~
+M SPEECH 26026 да~
+M SPEECH 26026 Да~
+M ENTRY 26027 100~
 Z Кей at Fri Dec 12 22:28:44 2008~
 #26013
 молодая помощница рахнара~
@@ -324,13 +324,13 @@ P mental 25
 P charm 50
 P sound -33
 P iron -33
-M GIVE 26029 26042~
-M SPEECH 26024 могу~
-M SPEECH 26024 Могу~
-M SPEECH 26024 да~
-M SPEECH 26024 Да~
-M GREET 26023 1000~
 M RANDOM 26016 10~
+M GREET 26023 1000~
+M SPEECH 26024 Да~
+M SPEECH 26024 да~
+M SPEECH 26024 Могу~
+M SPEECH 26024 могу~
+M GIVE 26029 26042~
 Z Кей at Fri Dec 12 22:28:57 2008~
 #26014
 хозяин мертвых арашнах~
@@ -349,10 +349,10 @@ AHMV ABCDEFGHIJKZ large unknown
 P mental -25
 P disease 33
 P light -50
-M FIGHT 26020 19~
-M FIGHT 26019 45~
-M DEATH 26018 100~
 M GREET 26017 100~
+M DEATH 26018 100~
+M FIGHT 26019 45~
+M FIGHT 26020 19~
 Z Кей at Fri Dec 12 22:29:03 2008~
 #26015
 костяная собака~
@@ -413,9 +413,9 @@ exotic 7 6 'slime' HL
 40 20 1341 100
 0 A
 A
-13 25
-A
 20 -5
+A
+13 25
 Z Билдер at Thu Dec 31 13:41:00 2015~
 E
 кишка~
@@ -443,9 +443,9 @@ clothing 0 AD
 35 10 100 100
 0 0
 A
-12 30
-A
 13 30
+A
+12 30
 Z Родериго at Fri Oct 24 23:25:33 2008~
 E
 рваный балахон~
@@ -522,22 +522,22 @@ armor CEGY AH
 19 19 19 18 0
 51 52 55 100
 0 FGHIKMNcd
-A
-12 50
-A
-13 50
-A
-18 5
-A
-19 5
-A
-20 -10
 F
-R 0 5 ABCD
+A 0 0 V
 F
 R 0 5 CE
 F
-A 0 0 V
+R 0 5 ABCD
+A
+20 -10
+A
+19 5
+A
+18 5
+A
+13 50
+A
+12 50
 Z Тананда at Tue Mar 20 00:58:10 2012~
 * убрал спешку и гнездо~
 E
@@ -555,7 +555,7 @@ armor ABY AJ
 F
 R 0 10 ABCE
 A
-3 1
+13 50
 A
 4 1
 A
@@ -563,7 +563,7 @@ A
 F
 R 0 10 ADE
 A
-12 50
+20 -10
 A
 13 50
 Z Нимм at Sun Jul 15 23:32:58 2012~
@@ -581,7 +581,7 @@ mortar Y AO
 51 30 10 100
 0 FGHIJKLMNOd
 A
-13 50
+3 1
 A
 12 50
 F
@@ -593,7 +593,7 @@ R 0 5 ABC
 F
 R 0 5 BC
 A
-20 -10
+12 50
 A
 3 1
 Z Тананда at Fri Jul  6 22:25:17 2012~
@@ -829,9 +829,9 @@ clothing C AD
 45 20 231 100
 0 0
 A
-13 10
-A
 13 40
+A
+13 10
 Z Родериго at Sat Oct 25 00:02:46 2008~
 E
 балахон служителя черный~
@@ -961,9 +961,9 @@ dagger 6 6 'stab' 0
 45 20 5500 100
 0 0
 A
-18 3
-A
 19 3
+A
+18 3
 Z Родериго at Sat Oct 25 00:10:51 2008~
 * убрал заточку~
 #26031
@@ -1003,9 +1003,9 @@ dagger 7 7 'light' A
 51 10 20000 100
 0 FGIJKLMNOcd
 A
-19 5
-A
 18 5
+A
+19 5
 Z Бруль at Mon Mar 11 20:48:28 2019~
 E
 кинжал алых рун~
@@ -1033,9 +1033,9 @@ trash 0 AO
 51 10 150 100
 0 0
 A
-12 50
-A
 13 50
+A
+12 50
 Z Кей at Fri Dec 12 22:32:30 2008~
 E
 золотая руна~
@@ -1090,9 +1090,9 @@ exotic 10 5 'shock' DL
 51 50 250 100
 0 AB
 A
-19 5
-A
 1 1
+A
+19 5
 Z Тананда at Tue Mar 20 01:02:01 2012~
 E
 черная коса поработителя~
@@ -1134,9 +1134,9 @@ sword 8 8 'divine' N
 51 40 250 100
 0 JLOd
 A
-19 4
-A
 18 4
+A
+19 4
 Z Билдер at Fri Nov  4 01:08:52 2016~
 E
 меч святой каратель~
@@ -1619,12 +1619,12 @@ D1
 4 26020 26019
 Z Родериго at Wed Oct 22 21:53:50 2008~
 * Рум прогс 26002 служит для проверки количества рычагов, что бы не дай бог не при обновлении зоны(репопе) не появился еще 1 лишний =)~
-R RANDOM 26002 99~
-R NEW_CMD 26001 поднять рычаг~
-R NEW_CMD 26001 толкнуть рыч~
-R NEW_CMD 26000 дернуть рыч~
-R NEW_CMD 26000 потянуть рычаг~
 R NEW_CMD 26000 тянуть рычаг~
+R NEW_CMD 26000 потянуть рычаг~
+R NEW_CMD 26000 дернуть рыч~
+R NEW_CMD 26001 толкнуть рыч~
+R NEW_CMD 26001 поднять рычаг~
+R RANDOM 26002 99~
 S
 #26021
 Мраморный коридор~
@@ -2032,9 +2032,9 @@ D3
 дверь~
 0 0 26044
 Z Родериго at Sat Oct 25 01:29:03 2008~
-R RANDOM 26004 55~
-R NEW_CMD 26003 рыть~
 R NEW_CMD 26003 копать~
+R NEW_CMD 26003 рыть~
+R RANDOM 26004 55~
 S
 #26047
 Потайная комната~

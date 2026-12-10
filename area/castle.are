@@ -120,8 +120,8 @@ P disease 33
 P charm 100
 P magic -50
 P summon 100
-M GIVE 2405 ALL~
 M DELAY 2407 100~
+M GIVE 2405 ALL~
 Z Шаград at Fri Jun 24 15:53:00 2005~
 #2406
 старый колдун~
@@ -140,9 +140,9 @@ ABCR 0 -20 0 0
 AHMV ABCDEFGHIJKZ medium unknown
 P charm 100
 P summon 100
-M RANDOM 2400 100~
-M GIVE 2401 ALL~
 M ACT 2402 Ты пьешь воду~
+M GIVE 2401 ALL~
+M RANDOM 2400 100~
 #2407
 архолт дракон~
 Архолт~
@@ -181,8 +181,8 @@ AB DF -46 0 0
 AHMV ABCDEFGHIJKZ large unknown
 P charm 100
 P summon 100
-M GREET 2403 75~
 M GIVE 2404 ALL~
+M GREET 2403 75~
 #2409
 монах~
 монах~
@@ -260,12 +260,12 @@ weapon 0 AN
 staff 5 7 'bite' FG
 40 50 2500 100
 0 AHIO
-F
-R 0 11 BC
-A
-12 60
 A
 13 40
+A
+12 60
+F
+R 0 11 BC
 Z Кей at Tue Dec 14 05:27:27 2004~
 E
 посох~
@@ -310,9 +310,9 @@ armor CHZ AK
 45 20 3500 100
 0 HIN
 A
-12 60
-A
 20 -15
+A
+12 60
 Z Шаград at Tue May  9 22:03:03 2006~
 E
 сутана~
@@ -503,9 +503,9 @@ sword 15 4 'chill' BD
 46 230 7500 100
 0 0
 A
-18 5
-A
 19 7
+A
+18 5
 Z Билдер at Fri Nov  4 01:15:12 2016~
 * урезал авер~
 #2416
@@ -584,7 +584,7 @@ A
 A
 18 7
 A
-19 7
+20 -10
 Z Нимм at Sun Jul 15 23:26:04 2012~
 E
 когти~
@@ -651,7 +651,7 @@ A
 A
 18 7
 A
-20 -10
+19 7
 Z Лин at Mon Jun 25 18:06:10 2012~
 * рез к оружию, ролы и хп - нормальный лимит. Уберу снижение ловкости.~
 E
@@ -700,10 +700,10 @@ armor B AH
 0 0 0 0 0
 50 20 2300 100
 0 0
-F
-A 0 0 c
 A
 13 50
+F
+A 0 0 c
 Z Кей at Tue Dec 14 05:28:44 2004~
 #2425
 хитиновый шлем~

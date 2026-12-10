@@ -71,8 +71,8 @@ P charm 33
 P sound -50
 P iron -50
 P summon 100
-M GRALL 18030 100~
 M ENTRY 18031 100~
+M GRALL 18030 100~
 #18003
 эльф дозорный elf patrol~
 дозорный эльф~
@@ -205,10 +205,10 @@ P disease 33
 P light -60
 P charm 100
 P summon 100
-M DELAY 18007 100~
-M KILL 18010 100~
-M GRALL 18009 100~
 M BRIBE 18008 5000~
+M GRALL 18009 100~
+M KILL 18010 100~
+M DELAY 18007 100~
 #18010
 вышибала огромный гигант knocker huge~
 Вышибала~
@@ -231,8 +231,8 @@ P mental -50
 P charm 100
 P sound 33
 P summon 100
-M GIVE 18011 бутылка водки~
 M DELAY 18012 100~
+M GIVE 18011 бутылка водки~
 #18011
 эльф стражник elf sentinel~
 Королевский страж~
@@ -280,8 +280,8 @@ P disease 33
 P light -50
 P charm -50
 P summon 100
-M FIGHT 18020 50~
 M GRALL 18021 90~
+M FIGHT 18020 50~
 Z Аэгнор at Thu Apr 21 03:29:55 2005~
 * Исправил ошибку в описании моба 18020 (не возможного= невозможного).~
 #18044
@@ -310,11 +310,11 @@ P charm 100
 P sound -50
 P iron -50
 P summon 100
-M DEATH 18048 100~
-M GRALL 18044 100~
-M GIVE 18045 all~
-M KILL 18046 100~
 M FIGHT 18047 50~
+M KILL 18046 100~
+M GIVE 18045 all~
+M GRALL 18044 100~
+M DEATH 18048 100~
 Z Бруль at Sun Nov 25 19:20:34 2018~
 #18061
 засада отряд орк ambush force orc~
@@ -382,9 +382,9 @@ P disease 33
 P light -50
 P charm 100
 P summon 100
-M KILL 18075 100~
-M FIGHT 18076 100~
 M DEATH 18077 100~
+M FIGHT 18076 100~
+M KILL 18075 100~
 #18076
 юноша маг young mage~
 Начинающий маг~
@@ -591,9 +591,9 @@ dagger 6 7 'pierce' D
 40 10 2500 100
 0 B
 A
-18 5
-A
 13 30
+A
+18 5
 Z Кей at Sun Jan  2 07:44:21 2005~
 #18007
 куртка эльфийская jacket elf~
@@ -801,9 +801,9 @@ sword 7 10 'slime' D
 30 70 30000 100
 0 0
 A
-19 10
-A
 18 5
+A
+19 10
 Z Саприт at Sun Apr 26 02:36:25 2015~
 E
 меч норберта~
@@ -813,8 +813,8 @@ E
 "{DБлагородному нашему правителю от верных подданных{w"
                                    Оружейных дел мастер {DМ{rы{Bрд{x.
 ~
-O GIVE 18023 100~
 O WEAR 18022 100~
+O GIVE 18023 100~
 #18028
 проверка~
 проверка~
@@ -834,9 +834,9 @@ polearm 7 9 'smash' DFKN
 45 350 1000 100
 0 BC
 A
-18 8
-A
 2 1
+A
+18 8
 Z Билдер at Mon Jun  5 04:10:26 2017~
 #18035
 дубовый стол oak table~
@@ -962,7 +962,7 @@ A
 A
 18 5
 A
-19 5
+13 50
 Z Мизерай at Sun Jan 29 20:04:37 2012~
 * вес~
 #18047
@@ -1071,7 +1071,7 @@ spear 8 9 'thrust' DO
 50 200 10000 100
 0 0
 A
-13 50
+19 5
 A
 1 1
 A
@@ -1089,9 +1089,9 @@ axe 17 3 'shock' G
 48 330 10000 100
 0 0
 A
-18 -3
-A
 19 5
+A
+18 -3
 Z Бруль at Mon Oct 29 00:23:37 2018~
 #18054
 холст picture~
@@ -1182,9 +1182,9 @@ jewelry FG AC
 15 20 100 100
 0 0
 A
-14 -50
-A
 2 2
+A
+14 -50
 Z Рыкгаш at Wed Dec  6 09:04:21 2006~
 #18091
 кинжал легкая смерть dagger death~
@@ -1318,11 +1318,11 @@ D0
 дверь~
 0 0 18000
 Z Аэгнор at Thu Mar 31 17:44:16 2005~
-R DROP 18001 18011~
-R GRALL 18000 100~
-R POST_CMD 18002 родник~
-R POST_CMD 18003 колдовать~
 R POST_CMD 18003 cast~
+R POST_CMD 18003 колдовать~
+R POST_CMD 18002 родник~
+R GRALL 18000 100~
+R DROP 18001 18011~
 S
 #18002
 Круг деревьев~
