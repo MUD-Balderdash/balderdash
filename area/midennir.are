@@ -200,9 +200,9 @@ armor 0 AM
 7 10 690 90
 0 0
 A
-19 2
-A
 18 1
+A
+19 2
 Z Лин at Mon Jun 18 04:35:27 2012~
 E
 браслет~
@@ -1445,16 +1445,16 @@ S
 ~
 0 0 2
 E
+знак~
+Знак гласит: Лесник 
+~
+E
 автор табличка credits credit author~
 +-------------------------------------------------+ | This area
 originally written for Copper II DIKU | | by ? | | Modifications and
 alterations for MERCmud DIKU | | by VampLestat 1 JAN 93 | | Переведено и
 исправлено: Суре 22 FEB 2001 |
 +-------------------------------------------------+ 
-~
-E
-знак~
-Знак гласит: Лесник 
 ~
 D0
 Ты можешь обойти трактир с севера. 

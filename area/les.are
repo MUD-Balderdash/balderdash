@@ -128,8 +128,8 @@ AHMV ABCDEFGHIJKZ medium unknown
 P disease 33
 P charm 100
 P summon 100
-M GRALL 12004 100~
 M DELAY 12005 100~
+M GRALL 12004 100~
 Z Кей at Tue May 10 20:05:11 2005~
 #12022
 маленький дракончик~
@@ -175,9 +175,9 @@ P mental 100
 P disease 100
 P charm 100
 P summon 100
-M GRALL 12001 100~
-M KILL 12002 100~
 M DEATH 12003 100~
+M KILL 12002 100~
+M GRALL 12001 100~
 Z Мизерай at Mon Jan 30 23:54:17 2012~
 #12026
 морской дракон~
@@ -227,9 +227,9 @@ sword 6 8 'frbite' BD
 35 80 70 100
 0 0
 A
-19 4
-A
 2 1
+A
+19 4
 Z Нимм at Sun Feb 22 06:55:25 2015~
 #12002
 капкан на медведя~

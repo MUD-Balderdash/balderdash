@@ -30,8 +30,8 @@ P charm 100
 P magic 100
 P summon 100
 P weapon 100
-M RANDOM 10300 5~
 M BRIBE 6856 100~
+M RANDOM 10300 5~
 Z Кей at Fri Dec  6 00:34:16 2013~
 * Cloned from 3012.~
 #10301
@@ -869,9 +869,9 @@ AHMV ABCDEFGHIJKZ medium unknown
 P negative 70
 P holy -50
 P summon 100
-M SPEECH 10343 Готово~
-M SPEECH 10343 готово~
 M GRALL 10342 100~
+M SPEECH 10343 готово~
+M SPEECH 10343 Готово~
 Z Сатария at Fri Nov  9 16:33:30 2012~
 * Cloned from 43100.~
 #10343
@@ -1406,9 +1406,9 @@ jewelry AS AC
 1 10 500 100
 0 0
 A
-19 2
-A
 17 -2
+A
+19 2
 Z Сатария at Wed Nov  7 19:14:18 2012~
 * Cloned from 104~
 E
@@ -1431,9 +1431,9 @@ jewelry 0 AB
 1 10 600 100
 0 0
 A
-17 -2
-A
 19 1
+A
+17 -2
 Z Сатария at Wed Nov  7 19:16:47 2012~
 #10321
 некрупный изумруд~
@@ -1456,9 +1456,9 @@ light AG A
 0 10 50 100
 0 0
 A
-18 1
-A
 19 1
+A
+18 1
 Z Сатария at Thu Nov  8 12:38:14 2012~
 * Cloned from 3031~
 O WEAR 10322 100~
@@ -1472,9 +1472,9 @@ container Y AK
 0 10 200 90
 0 0
 A
-17 -5
-A
 1 1
+A
+17 -5
 Z Сатария at Fri Nov  9 11:01:34 2012~
 * Cloned from 3032~
 E
@@ -1679,9 +1679,9 @@ exotic 4 6 'shbite' G
 15 60 500 100
 0 0
 A
-18 1
-A
 2 1
+A
+18 1
 Z Сатария at Fri Nov  9 13:40:15 2012~
 * Cloned from 7200~
 #10337

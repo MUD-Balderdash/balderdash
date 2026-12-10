@@ -26,9 +26,9 @@ AHMV ABCDEFGHIJKZ tiny unknown
 P mental 100
 P disease 33
 P light -50
-M BRIBE 8009 1000~
-M EXIT 8008 1~
 M GREET 8002 100~
+M EXIT 8008 1~
+M BRIBE 8009 1000~
 Z Минкс at Sat Jun  2 19:30:44 2012~
 #8001
 группа пьяных орков~
@@ -101,8 +101,8 @@ ABQVa DFHJZ -30 0 0
 AHMV ABCDEFGHIJKZ tiny unknown
 P disease 33
 P light -50
-M GREET 8001 100~
 M BRIBE 6856 1000~
+M GREET 8001 100~
 Z Кей at Sun Jun 26 08:13:49 2011~
 #8005
 старый кузнец~
@@ -187,10 +187,10 @@ P charm 100
 P magic 33
 P summon 100
 M KILL 8004 1000~
-M DEATH 8005 70~
-M DEATH 8006 30~
-M DEATH 8006 50~
 M DEATH 8005 50~
+M DEATH 8006 50~
+M DEATH 8006 30~
+M DEATH 8005 70~
 M KILL 8004 1000~
 Z Шакс at Sat Sep 11 18:41:30 2010~
 #8009
@@ -776,9 +776,9 @@ armor T AD
 20 400 1000 100
 0 0
 A
-13 30
-A
 1 1
+A
+13 30
 #8001
 статуя сарумана~
 Статуя {/Сарумана~
@@ -807,9 +807,9 @@ sword 4 7 'drain' CD
 20 300 2400 100
 0 A
 A
-19 1
-A
 18 1
+A
+19 1
 Z Нимм at Wed Feb 18 17:35:42 2015~
 #8004
 шашка~
@@ -821,9 +821,9 @@ sword 6 6 'chop' 0
 42 120 1500 100
 0 0
 A
-18 3
-A
 19 3
+A
+18 3
 Z Шаград at Thu Sep 15 11:24:10 2005~
 #8005
 круглый щит~
@@ -1076,9 +1076,9 @@ sword 3 3 'cleave' 0
 10 20 1000 100
 0 0
 A
-19 1
-A
 18 1
+A
+19 1
 Z Кей at Sat Sep  4 18:39:30 2004~
 #8029
 кривой нож~
@@ -1187,9 +1187,9 @@ armor 0 AD
 10 10 1000 100
 0 0
 A
-19 1
-A
 18 1
+A
+19 1
 #8038
 стальные наручи~
 стальные наручи~
@@ -1229,9 +1229,9 @@ armor 0 AM
 3 30 2500 100
 0 0
 A
-13 5
-A
 19 2
+A
+13 5
 Z Лин at Mon Jun 18 04:21:31 2012~
 #8042
 камень с дыркой~

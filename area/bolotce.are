@@ -92,13 +92,13 @@ P mental 25
 P charm 50
 P sound -60
 P iron -33
-M GRALL 13002 100~
-M SPEECH 13004 ^Да$~
-M SPEECH 13004 ^да$~
-M SPEECH 13003 ^нет$~
-M SPEECH 13003 ^Нет$~
-M SPEECH 13018 ^зубы$~
 M SPEECH 13018 ^Зубы$~
+M SPEECH 13018 ^зубы$~
+M SPEECH 13003 ^Нет$~
+M SPEECH 13003 ^нет$~
+M SPEECH 13004 ^да$~
+M SPEECH 13004 ^Да$~
+M GRALL 13002 100~
 Z Билдер at Wed Jul  4 01:56:09 2018~
 #13004
 князь некрад~
@@ -170,8 +170,8 @@ P charm 100
 P magic 100
 P summon 100
 P weapon 100
-M SPEECH 13037 сон~
 M SPEECH 13038 я готов~
+M SPEECH 13037 сон~
 A inside city field forest hills mountain swim noswim air desert ~
 Z Кей at Sat Sep 25 23:53:29 2004~
 #13007
@@ -458,17 +458,17 @@ CEFHIK stand stand male 12
 0 0 small unknown
 P charm 100
 P magic 100
-M GIVE 13040 13004~
-M GIVE 13039 13059~
-M FIGHT 13009 100~
-M GIVE 13027 13045~
-M GIVE 13023 13027~
-M GIVE 13012 13012~
-M SPEECH 13011 занят~
-M KILL 13009 100~
-M SPEECH 13008 нет~
-M SPEECH 13007 да~
 M GRALL 13006 100~
+M SPEECH 13007 да~
+M SPEECH 13008 нет~
+M KILL 13009 100~
+M SPEECH 13011 занят~
+M GIVE 13012 13012~
+M GIVE 13023 13027~
+M GIVE 13027 13045~
+M FIGHT 13009 100~
+M GIVE 13039 13059~
+M GIVE 13040 13004~
 Z Кей at Sat Sep 25 23:58:42 2004~
 #13033
 комар~
@@ -535,10 +535,10 @@ P charm 100
 P sound -60
 P iron -33
 P magic 100
-M FIGHT 13024 100~
-M GIVE 13026 13019~
-M GIVE 13025 13033~
 M KILL 13024 100~
+M GIVE 13025 13033~
+M GIVE 13026 13019~
+M FIGHT 13024 100~
 A field forest hills mountain ~
 Z BaldEd~
 #13037
@@ -556,9 +556,9 @@ EFHJK stand stand male 500
 KL Z tiny unknown
 F for AHMV
 F par ABCDEFGHIJK
-M SPEECH 13029 Помоги, дух!~
-M GIVE 13028 13044~
 M SPEECH 13029 помоги, дух!~
+M GIVE 13028 13044~
+M SPEECH 13029 Помоги, дух!~
 Z Кей at Mon Oct  4 23:58:15 2004~
 #13038
 дух ночи~
@@ -576,8 +576,8 @@ EFHJK stand stand male 500
 KL Z tiny unknown
 F for AHMV
 F par ABCDEFGHIJK
-M GIVE 13042 13036~
 M SPEECH 13041 чем помочь?~
+M GIVE 13042 13036~
 Z Кей at Sun Sep 26 00:00:53 2004~
 #13039
 нимфа~
@@ -670,10 +670,10 @@ P mental 25
 P charm 50
 P sound -33
 P iron -10
-M SPEECH 13034 совесть~
-M SPEECH 13033 нет~
-M GRALL 13032 100~
 M SPEECH 13031 хочу~
+M GRALL 13032 100~
+M SPEECH 13033 нет~
+M SPEECH 13034 совесть~
 Z BaldEd~
 #13044
 кикимора~
@@ -708,8 +708,8 @@ CDEFHIJK stand (null) none 0
 0 0 tiny unknown
 P charm 100
 P magic 100
-M GIVE 13013 13068~
 M GRALL 13010 100~
+M GIVE 13013 13068~
 Z BaldEd~
 #13046
 лысый мудрец~
@@ -727,9 +727,9 @@ CDEFHIJK sit sit male 0
 0 0 medium unknown
 P charm 100
 P magic 100
-M SPEECH 13016 смерть~
-M SPEECH 13015 любовь~
 M SPEECH 13014 война~
+M SPEECH 13015 любовь~
+M SPEECH 13016 смерть~
 Z BaldEd~
 #13047
 лысый мудрец~
@@ -766,9 +766,9 @@ AHMV ABCDEFGHIJKZ medium unknown
 P mental 25
 P charm 50
 P iron -3
-M SPEECH 13003 нет~
-M GIVE 13005 13012~
 M GRALL 13019 100~
+M GIVE 13005 13012~
+M SPEECH 13003 нет~
 Z Кей at Sun Sep 26 00:03:15 2004~
 #13049
 лысый мудрец~
@@ -801,9 +801,9 @@ armor GSY AE
 22 10 30 100
 0 HIKLNO
 A
-12 20
-A
 3 1
+A
+12 20
 Z BaldEd~
 #13001
 зелье здоровья пузырек~
@@ -905,9 +905,9 @@ dagger 5 5 'sting' C
 14 10 1000 100
 0 BGN
 A
-19 1
-A
 18 3
+A
+19 1
 Z Кей at Sat Sep 25 23:41:37 2004~
 #13008
 обоюдоострый сабр~
@@ -929,9 +929,9 @@ sword 5 5 'slash' 0
 16 13 200 50
 0 0
 A
-19 3
-A
 4 -1
+A
+19 3
 Z BaldEd~
 #13010
 широкополая шляпа~
@@ -959,9 +959,9 @@ mace 4 8 'chomp' CJ
 16 10 20 75
 0 AFHILNOcd
 A
-12 15
-A
 19 3
+A
+12 15
 Z Билдер at Tue Jan  9 06:31:00 2018~
 #13012
 карась~
@@ -1039,9 +1039,9 @@ flail 4 6 'smash' B
 14 13 200 100
 0 0
 A
-13 -8
-A
 19 2
+A
+13 -8
 Z Кей at Sat Oct  2 18:54:11 2004~
 #13017
 кожаный тотем~
@@ -1097,9 +1097,9 @@ armor BGIY AE
 8 10 800 100
 0 0
 A
-17 -8
-A
 1 1
+A
+17 -8
 Z BaldEd~
 #13021
 массивный топор~
@@ -1140,8 +1140,8 @@ map 0 AO
 10 10 100 100
 0 0
 Z BaldEd~
-O SPEECH 13004 Энош~
 O RANDOM 13003 100~
+O SPEECH 13004 Энош~
 #13024
 крепкий доспех броня~
 Крепкий доспех~
@@ -1289,9 +1289,9 @@ gem BI AO
 10 10 2000 100
 0 0
 A
-4 1
-A
 3 1
+A
+4 1
 Z BaldEd~
 #13035
 черный сундук~
@@ -1365,9 +1365,9 @@ treasure AGY AB
 15 25 1200 100
 0 B
 A
-18 2
-A
 19 2
+A
+18 2
 Z BaldEd~
 #13040
 чешуйчатый шлем~
@@ -1379,9 +1379,9 @@ armor G AE
 12 10 123 100
 0 0
 A
-13 10
-A
 1 1
+A
+13 10
 Z Кей at Tue Oct  5 17:30:51 2004~
 #13041
 рапира дворянина~
@@ -1393,9 +1393,9 @@ sword 4 5 'pierce' D
 25 50 1300 100
 0 0
 A
-19 1
-A
 18 2
+A
+19 1
 Z BaldEd~
 #13042
 окровавленный жертвенник~
@@ -1501,14 +1501,14 @@ armor GY AE
 5 5 5 5 0
 16 11 2800 100
 0 0
-F
-R 0 -15 AC
 A
-17 -8
+18 4
 A
 19 1
 A
-18 4
+17 -8
+F
+R 0 -15 AC
 Z BaldEd~
 #13051
 серебряный обруч~
@@ -1636,9 +1636,9 @@ container GSY AK
 22 12 0 100
 0 0
 A
-13 20
-A
 17 -20
+A
+13 20
 Z Билдер at Tue Jan  9 06:36:36 2018~
 #13059
 апельсин~
@@ -1763,14 +1763,14 @@ armor ABGY AJ
 24 24 24 24 0
 24 230 1200 100
 0 A
-F
-A 0 0 f
-F
-A 0 0 L
-A
-17 -24
 A
 3 2
+A
+17 -24
+F
+A 0 0 L
+F
+A 0 0 f
 Z Билдер at Tue Jan  9 06:27:48 2018~
 #13070
 световая сфера~
@@ -2948,13 +2948,13 @@ D3
 дверь~
 0 0 13031
 Z BaldEd~
-R RANDOM 13017 40~
-R RANDOM 13021 35~
-R RANDOM 13019 23~
-R RANDOM 13020 25~
-R RANDOM 13022 70~
-R RANDOM 13018 45~
 R RANDOM 13007 45~
+R RANDOM 13018 45~
+R RANDOM 13022 70~
+R RANDOM 13020 25~
+R RANDOM 13019 23~
+R RANDOM 13021 35~
+R RANDOM 13017 40~
 S
 #13059
 Заболоченный лес~
@@ -4962,8 +4962,8 @@ D3
 дверь~
 0 0 13087
 Z Билдер at Tue Jan  9 06:58:34 2018~
-R ACT 13000 закрывает~
 R ACT 13001 открывает~
+R ACT 13000 закрывает~
 S
 #13157
 На холме~
@@ -4977,8 +4977,8 @@ D0
 дверь~
 3 0 13156
 Z Кей at Sat Sep 25 23:38:48 2004~
-R ACT 13000 закрывает ~
 R ACT 13001 открывает ~
+R ACT 13000 закрывает ~
 S
 #0
 
