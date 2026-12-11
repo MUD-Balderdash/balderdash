@@ -14,8 +14,11 @@
 #include "sha256.h"
 
 
-#define TG_SERVER_DOMAIN "balderdash.su"
+#define TG_SERVER_DOMAIN "127.0.0.1"
 #define TG_PORT "8080"
+
+const char* tg_server_domain = NULL;
+const char* tg_port = NULL;
 
 typedef enum {
     TG_IDLE,
@@ -75,6 +78,9 @@ void boot_telegram() {
 		return;
     }
 
+    tg_server_domain = getenv("CHAT_HOST") ? getenv("CHAT_HOST") : TG_SERVER_DOMAIN;
+    tg_port = getenv("CHAT_PORT") ? getenv("CHAT_PORT") : TG_PORT;
+
 
     char buf[MAX_INPUT_LENGTH];
 
@@ -133,8 +139,8 @@ void tg_connect() {
     hints.ai_family = AF_INET;       // Ищем IPv4 адрес (или AF_UNSPEC для IPv4/IPv6)
     hints.ai_socktype = SOCK_STREAM; // Нам нужен TCP
 
-	printf("Попытка резолвинга домменого имени: %s\n", TG_SERVER_DOMAIN);
-    int dns_res = getaddrinfo(TG_SERVER_DOMAIN, TG_PORT, &hints, &res_dns);
+	printf("Попытка резолвинга домменого имени: %s\n", tg_server_domain);
+    int dns_res = getaddrinfo(tg_server_domain, tg_port, &hints, &res_dns);
     if (dns_res != 0) {
         fprintf(stderr, "Ошибка DNS-резолва: %s\n", gai_strerror(dns_res));
         return;
@@ -380,7 +386,7 @@ void tg_draw_qr(CHAR_DATA *ch, const char *hash_hex) {
         for (x = 0; x < qr->width; x++) { 
             // Младший бит (0x01) отвечает за цвет пикселя: 1 — черный, 0 — белый 
             if (qr->data[y * qr->width + x] & 1) { 
-                ptr += sprintf(ptr, "\033[7m  \033[27m"); // Черный пиксель (два блока для квадратных пропорций) 
+                ptr += sprintf(ptr, "\033[30;47m..\033[0m"); // Черный пиксель (два блока для квадратных пропорций) 
             } else { 
                 ptr += sprintf(ptr, "  "); // Белый пиксель (два пробела) 
             } 
@@ -447,7 +453,7 @@ void do_telegram(CHAR_DATA *ch, char *argument)
 	// Сделаем временный буфер для подсчета хэша
 	char hash_src[256];
 	int src_len = sprintf(hash_src, "%d%d%s", ch->id, t, ch->name);
-	printf("Си собирает хэш от строки: '%s' | Длина: %d\n", hash_src, src_len);
+	//printf("HASH: '%s' | Длина: %d\n", hash_src, src_len);
 
 	unsigned char hash[32];
 	calc_sha256_pure(hash_src, hash); // Считаем чистые 32 байта хэша
@@ -547,7 +553,7 @@ void tg_send_data(const char *data, int total_to_send) {
         total_sent += bytes_sent;
     }
 
-    printf("Все данные (%zu байт) успешно отправлены!\n", total_sent);
+    printf("Data (%zu b) successful sent!\n", total_sent);
 }
 
 
@@ -661,10 +667,10 @@ int connect_chat() {
     }
 
     serv_addr.sin_family = AF_INET;
-    serv_addr.sin_port = htons(TG_PORT);
+    serv_addr.sin_port = htons(atoi(tg_port));
 
     // 2. Преобразование IP-адреса из текста в бинарный формат
-    if (inet_pton(AF_INET, TG_SERVER_DOMAIN, &serv_addr.sin_addr) <= 0) {
+    if (inet_pton(AF_INET, tg_server_domain, &serv_addr.sin_addr) <= 0) {
         printf("\n Неверный адрес или адрес не поддерживается \n");
         return -1;
     }
