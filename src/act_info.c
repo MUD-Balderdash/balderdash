@@ -2211,17 +2211,15 @@ void do_look(CHAR_DATA *ch, char *argument)
 	sprintf(buf, "{C         %s{x", ch->in_room->name);
 	send_to_char(buf, ch);
 	
-	if ((!IS_IMMORTAL(ch) && IS_SET(ch->act, PLR_DISPLAY_ROOM_VNUMS)))
+	if (IS_SET(ch->act, PLR_DISPLAY_ROOM_VNUMS))
 	{
-		sprintf(buf, " {r[{RRoom %d{r]", ch->in_room->vnum);
+	    sprintf(buf, " {r[{RRoom %d{r]", ch->in_room->vnum);
 	    send_to_char(buf, ch);
-		}
+	}
 
 	if ((IS_IMMORTAL(ch) && (IS_NPC(ch) || IS_SET(ch->act, PLR_HOLYLIGHT)))
 	    || IS_BUILDER(ch, ch->in_room->area))
 	{
-	    sprintf(buf, " {r[{RRoom %d{r]", ch->in_room->vnum);
-	    send_to_char(buf, ch);
 	    if (IS_SET(ch->in_room->room_flags, ROOM_SAFE))
 		send_to_char(" {g[{GSafe Room{g]{x", ch);
 	}

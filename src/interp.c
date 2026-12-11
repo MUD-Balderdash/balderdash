@@ -254,8 +254,8 @@ const	struct	cmd_type	cmd_table	[] =
     { "боги",		do_wizlist,	POS_DEAD,        0,  LOG_NORMAL, 0 },
     { "покаяться",	do_repent,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
     { "опрос",		do_votes,	POS_DEAD,	 0,  LOG_NORMAL, 1 },  
-	{ "мапер",		do_roomvnums,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
-	{ "maper",		do_roomvnums,	POS_DEAD,	 0,  LOG_NORMAL, 1 },
+	{ "комвнумы",		do_roomvnums,	POS_DEAD,	 L8,  LOG_NORMAL, 1 },
+	{ "roomvnums",		do_roomvnums,	POS_DEAD,	 L8,  LOG_NORMAL, 1 },
 
     /*
      * Configuration commands.
