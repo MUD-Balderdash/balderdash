@@ -716,6 +716,7 @@ int main(int argc, char *argv[])
     control = init_socket(cfg.port);
 
     boot_db();
+	boot_telegram();
 
     {
 	int i;
@@ -1044,6 +1045,11 @@ void game_loop_unix(SOCKET control)
 	 * Autonomous game motion.
 	 */
 	update_handler();
+
+	/*
+	 * TG connection loop
+     */
+	tg_handle();
 
 	/*
 	 * Output.

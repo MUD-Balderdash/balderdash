@@ -2272,6 +2272,7 @@ extern bool too_many_victims;
 #define COMM_NOQUOTE    (I)
 #define COMM_SHOUTSOFF    (J)
 #define COMM_NOOOC    (K)
+#define COMM_NOASTRAL (S)
 
 /* display flags */
 #define COMM_COMPACT    (L)
@@ -3919,6 +3920,9 @@ QUERY_DATA 	*add_query         		args((char *name));
 QUERY_DATA 	*get_query        		args((int num));
 bool 		check_query_obj			args((QUERY_DATA *query, OBJ_INDEX_DATA *obj));
 bool 		check_query_mob			args((QUERY_DATA *query, MOB_INDEX_DATA *mob));
+
+/* telegram.c */
+void boot_telegram(void);
 
 /* db.c */
 void reset_area(AREA_DATA * pArea); /* OLC */
