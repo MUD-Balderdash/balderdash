@@ -8429,7 +8429,6 @@ void nanny(DESCRIPTOR_DATA *d, char *argument)
 	    SET_BIT(ch->act, PLR_AUTOMONEY);
 	    SET_BIT(ch->comm, COMM_HELPER);
 	    SET_BIT(ch->act, PLR_AUTOATTACK);
-		SET_BIT(ch->act, PLR_DISPLAY_ROOM_VNUMS);
 
 	    ch->pcdata->genip = str_dup(d->ip);
 	}
