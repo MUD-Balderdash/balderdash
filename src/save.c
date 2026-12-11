@@ -39,7 +39,8 @@
 #include <dirent.h>
 
 
-
+//static char const rcsid[] =
+    //"$Id: save.c,v 1.59.2.64 2009/06/29 18:47:21 mud Exp $";
 
 
 extern  int     _filbuf         args((FILE *));
@@ -74,7 +75,8 @@ double get_explore_percent(CHAR_DATA *ch);
  * Would be cool to save NPC's too for quest purposes,
  *   some of the infrastructure is provided.
  */
-void save_char_obj(CHAR_DATA *ch, bool inval){
+void save_char_obj(CHAR_DATA *ch, bool inval)
+{
     char strsave[MAX_INPUT_LENGTH];
     FILE *fp;
     bool status;
@@ -97,73 +99,80 @@ void save_char_obj(CHAR_DATA *ch, bool inval){
 	    VALIDATE(ch);
     }
 
-    if (!IS_VALID(ch)){
-		bugf("Save_char_obj: Trying to save an invalidated character.");
-		return;
+    if (!IS_VALID(ch))
+    {
+	bugf("Save_char_obj: Trying to save an invalidated character.");
+	return;
     }
 
     if (ch->desc != NULL && ch->desc->original != NULL)
 	ch = ch->desc->original;
 
     /* create god log */
-    if (IS_IMMORTAL(ch) || ch->level >= LEVEL_IMMORTAL){
+    if (IS_IMMORTAL(ch) || ch->level >= LEVEL_IMMORTAL)
+    {
+	sprintf(strsave, "%s%s",GOD_DIR, capitalize(ch->name));
+	if ((fp = file_open(strsave,"w")) == NULL)
+	{
+	    bugf("Save_char_obj: file_open(\"%s\")", strsave);
+	    _perror(strsave);
+	}
+	else
+	    fprintf(fp,"Lev %2d Trust %2d  %s%s\n", ch->level, get_trust(ch), ch->name, ch->pcdata->title);
 
-		sprintf(strsave, "%s%s",GOD_DIR, capitalize(ch->name));
-		if ((fp = file_open(strsave,"w")) == NULL){
-			bugf("Save_char_obj: file_open(\"%s\")", strsave);
-			_perror(strsave);
-		} else{
-			fprintf(fp,"Lev %2d Trust %2d  %s%s\n", ch->level, get_trust(ch), ch->name, ch->pcdata->title);
-
-		}
-
-		file_close(fp);
+	file_close(fp);
     }
 
-
     sprintf(strsave, "%s%s", PLAYER_DIR, capitalize(ch->name));
+    if ((fp = file_open(TEMP_FILE, "w")) == NULL)
+    {
+	bugf("Save_char_obj: file_open(\"%s\")", TEMP_FILE);
+	_perror(strsave);
+    }
+    else
+    {
+	bool confirm = FALSE;
 
-/*    sprintf(strsave, "%s%s/%s", PLAYER_DIR, ch->pcdata->email, capitalize(ch->name));*/
+	if (IS_SET(ch->act, PLR_CONFIRM_DELETE))
+	{
+	    REMOVE_BIT(ch->act, PLR_CONFIRM_DELETE);
+	    confirm = TRUE;
+	}
 
-    if ((fp = file_open(TEMP_FILE, "w")) == NULL){
-		bugf("Save_char_obj: file_open(\"%s\")", TEMP_FILE);
-		_perror(strsave);
-    } else {
-		bool confirm = FALSE;
+	fwrite_char(ch, fp);
 
-		if (IS_SET(ch->act, PLR_CONFIRM_DELETE)){
-			REMOVE_BIT(ch->act, PLR_CONFIRM_DELETE);
-			confirm = TRUE;
-		}
+	if (confirm)
+	    SET_BIT(ch->act, PLR_CONFIRM_DELETE);
 
-		// Сохоаним параметры чара
-		fwrite_char(ch, fp);
+//	sobj_out  = 0;
+	if (ch->carrying != NULL)
+	    fwrite_obj(ch, ch->carrying, fp, 0);
+//	ch->pcdata->obj_count_out = sobj_out;
 
-		if (confirm) SET_BIT(ch->act, PLR_CONFIRM_DELETE);
+	/* save the pets */
+	if (ch->pet != NULL && ch->pet->in_room == ch->in_room)
+	{
+	    fprintf(fp, "#PET\n");
+	    fwrite_pet(ch->pet,fp);
+	}
 
-	//	sobj_out  = 0;
-		if (ch->carrying != NULL)
-			fwrite_obj(ch, ch->carrying, fp, 0);
-	//	ch->pcdata->obj_count_out = sobj_out;
+	/* Сохранять только тех лошадей, которых в мире более 1-го экземпляра */
+	if (ch->mount
+	    && ch->mount->in_room == ch->in_room
+	    && ch->mount->pIndexData
+	    && ch->mount->pIndexData->count > 1)
+	{
+	    fprintf(fp, "#MOUNT\n");
+	    fwrite_pet(ch->mount, fp);
+	}
 
-		/* save the pets */
-		if (ch->pet != NULL && ch->pet->in_room == ch->in_room){
-			fprintf(fp, "#PET\n");
-			fwrite_pet(ch->pet,fp);
-		}
-
-		/* Сохранять только тех лошадей, которых в мире более 1-го экземпляра */
-		if (ch->mount && ch->mount->in_room == ch->in_room && ch->mount->pIndexData && ch->mount->pIndexData->count > 1){
-			fprintf(fp, "#MOUNT\n");
-			fwrite_pet(ch->mount, fp);
-		}
-
-		fprintf(fp, "#END\n");
+	fprintf(fp, "#END\n");
     }
     file_close(fp);
     rename(TEMP_FILE,strsave);
 
-    if (inval){
+    if (inval)
+    {
         if (status) VALIDATE(ch);
         else INVALIDATE(ch);
     }
@@ -174,12 +183,13 @@ void save_char_obj(CHAR_DATA *ch, bool inval){
 
 
 /*
- * #Сохранение чара в файл #save #char_save
+ * Write the char.
  */
-void fwrite_char(CHAR_DATA *ch, FILE *fp){
+void fwrite_char(CHAR_DATA *ch, FILE *fp)
+{
     AFFECT_DATA *paf;
     int sn, gn, pos;
-    char buf[MSL];
+	char buf[MSL];
     NAME_LIST *ip;
 
 
@@ -192,20 +202,11 @@ void fwrite_char(CHAR_DATA *ch, FILE *fp){
 	fprintf(fp, "Platinum %d\n", ch->pcdata->platinum);
 	fprintf(fp, "Bronze %d\n", ch->pcdata->bronze);
     fprintf(fp, "LogO %ld\n", (long)current_time);
-    fprintf(fp, "Vers %d\n", 7);
-
-    if (ch->desc != NULL) {
-        fprintf(fp, "Host %s~\n", ch->desc->ip);
-        fprintf(fp, "IP   %s~\n", ch->desc->ip);
-    } else if (ch->pcdata != NULL) {
-        fprintf(fp, "Host %s~\n", ch->pcdata->lasthost);
-        fprintf(fp, "IP   %s~\n", ch->pcdata->lastip);
-    } else {
-        fprintf(fp, "Host %s~\n", "10.10.10.10");
-        fprintf(fp, "IP   %s~\n", "10.10.10.10");
-    }
-
-
+    fprintf(fp, "Vers %d\n", 6);
+    fprintf(fp, "Host %s~\n", ch->desc != NULL
+	    ? dns_gethostname((char *)ch->desc->Host)
+	    : ch->pcdata->lastip);
+    fprintf(fp, "IP   %s~\n", ch->pcdata->lastip);
     if (ch->short_descr[0] != '\0')
 	fprintf(fp, "ShD  %s~\n", ch->short_descr);
     if (ch->long_descr[0] != '\0')
@@ -213,8 +214,8 @@ void fwrite_char(CHAR_DATA *ch, FILE *fp){
     if (ch->description[0] != '\0')
 	fprintf(fp, "Desc %s~\n", ch->description);
     if (ch->prompt != NULL
-	|| !str_cmp(ch->prompt,"<%hhp %mm %vmv> ")
-	|| !str_cmp(ch->prompt,"{c<%hhp %mm %vmv>{x "))
+	|| !str_cmp(ch->prompt,"{WЗона: {Y%z {WХП: {R%h {WМАНА: {C%m {WШАГИ: %v {WВРЕМЯ: {M%t {WНАТУРА: %a%bУРА: %a%b ")
+	|| !str_cmp(ch->prompt,"{WЗона: {Y%z {WХП: {R%h {WМАНА: {C%m {WШАГИ: %v {WВРЕМЯ: {M%t {WНАТУРА: %a%b{x "))
     {
 	fprintf(fp, "Prom %s~\n", ch->prompt);
     }
@@ -235,7 +236,7 @@ void fwrite_char(CHAR_DATA *ch, FILE *fp){
 
 //    fprintf(fp, "ObjCountOut  %d\n", ch->pcdata->obj_count_out);
 
-    fprintf(fp, "Cla  %d\n", ch->classid);
+    fprintf(fp, "Cla  %d\n", ch->class);
     fprintf(fp, "Levl %d\n", ch->level);
     fprintf(fp, "MLvl %d\n", ch->pcdata->max_level);
     fprintf(fp, "Count  %d\n", ch->pcdata->count_entries_errors);
@@ -286,9 +287,9 @@ void fwrite_char(CHAR_DATA *ch, FILE *fp){
     if (ch->pcdata->questobj != 0)
 	fprintf(fp, "QuestObj   %d\n", ch->pcdata->questobj);
 
-    if (ch->pcdata->quest_type != 0)
-	fprintf(fp, "QuestType   %d\n", ch->pcdata->quest_type);
-    
+    if (ch->pcdata->quest_type != 0)	{
+		fprintf(fp, "QuestType   %d\n", ch->pcdata->quest_type);
+    }
 	if (ch->pcdata->temp_RIP != 0)
 	fprintf(fp, "TempRIP   %d\n", ch->pcdata->temp_RIP);
 
@@ -394,177 +395,183 @@ void fwrite_char(CHAR_DATA *ch, FILE *fp){
 	     ch->mod_stat[STAT_DEX],
 	     ch->mod_stat[STAT_CON]);
 
-    if (IS_NPC(ch)){
-	    fprintf(fp, "Vnum %d\n",	ch->pIndexData->vnum	);
-    } else {
-        fprintf(fp, "Pass %s~\n",	ch->pcdata->pwd		);
-        if (ch->pcdata->bamfin[0] != '\0')
-            fprintf(fp, "Bin  %s~\n",	ch->pcdata->bamfin);
-        if (ch->pcdata->bamfout[0] != '\0')
-            fprintf(fp, "Bout %s~\n",	ch->pcdata->bamfout);
-        fprintf(fp, "Titl %s~\n",	ch->pcdata->title	);
-        fprintf(fp, "Bounty %d\n",	ch->pcdata->bounty );
-        fprintf(fp, "Pnts %d\n",   	ch->pcdata->points     );
-        fprintf(fp, "TSex %d\n",	ch->pcdata->true_sex	);
-        fprintf(fp, "LLev %d\n",	ch->pcdata->last_level	);
-        fprintf(fp, "Home %d\n",	ch->pcdata->vnum_house	);
-        fprintf(fp, "HMVP %d %d %d\n", ch->pcdata->perm_hit,
-            ch->pcdata->perm_mana,
-            ch->pcdata->perm_move);
+    if (IS_NPC(ch))
+    {
+	fprintf(fp, "Vnum %d\n",	ch->pIndexData->vnum	);
+    }
+    else
+    {
+	fprintf(fp, "Pass %s~\n",	ch->pcdata->pwd		);
+	if (ch->pcdata->bamfin[0] != '\0')
+	    fprintf(fp, "Bin  %s~\n",	ch->pcdata->bamfin);
+	if (ch->pcdata->bamfout[0] != '\0')
+	    fprintf(fp, "Bout %s~\n",	ch->pcdata->bamfout);
+	fprintf(fp, "Titl %s~\n",	ch->pcdata->title	);
+	fprintf(fp, "Bounty %d\n",	ch->pcdata->bounty );
+	fprintf(fp, "Pnts %d\n",   	ch->pcdata->points     );
+	fprintf(fp, "TSex %d\n",	ch->pcdata->true_sex	);
+	fprintf(fp, "LLev %d\n",	ch->pcdata->last_level	);
+	fprintf(fp, "Home %d\n",	ch->pcdata->vnum_house	);
+	fprintf(fp, "HMVP %d %d %d\n", ch->pcdata->perm_hit,
+		ch->pcdata->perm_mana,
+		ch->pcdata->perm_move);
 
-        fprintf(fp, "TrainHM %d %d\n", ch->pcdata->train_hit, ch->pcdata->train_mana);
+	fprintf(fp, "TrainHM %d %d\n", ch->pcdata->train_hit, ch->pcdata->train_mana);
 
-        fprintf(fp, "Cnd  %d %d %d %d\n",
-            ch->pcdata->condition[0],
-            ch->pcdata->condition[1],
-            ch->pcdata->condition[2],
-            ch->pcdata->condition[3]);
+	fprintf(fp, "Conditions  %d %d %d %d %d %d %d %d\n",
+		ch->pcdata->condition[0],
+		ch->pcdata->condition[1],
+		ch->pcdata->condition[2],
+		ch->pcdata->condition[3],
+		ch->pcdata->condition[4],
+		ch->pcdata->condition[5],
+		ch->pcdata->condition[6],
+		ch->pcdata->condition[7]);
 
-        /*
-         * Write Colour Config Information.
-         */
-    #if 1
-        fprintf(fp, "Coloura     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
-            ch->pcdata->text[2],
-            ch->pcdata->text[0],
-            ch->pcdata->text[1],
-            ch->pcdata->auction[2],
-            ch->pcdata->auction[0],
-            ch->pcdata->auction[1],
-            ch->pcdata->gossip[2],
-            ch->pcdata->gossip[0],
-            ch->pcdata->gossip[1],
-            ch->pcdata->music[2],
-            ch->pcdata->music[0],
-            ch->pcdata->music[1],
-            ch->pcdata->question[2],
-            ch->pcdata->question[0],
-            ch->pcdata->question[1]);
-        fprintf(fp, "Colourb     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
-            ch->pcdata->answer[2],
-            ch->pcdata->answer[0],
-            ch->pcdata->answer[1],
-            ch->pcdata->quote[2],
-            ch->pcdata->quote[0],
-            ch->pcdata->quote[1],
-            ch->pcdata->quote_text[2],
-            ch->pcdata->quote_text[0],
-            ch->pcdata->quote_text[1],
-            ch->pcdata->immtalk_text[2],
-            ch->pcdata->immtalk_text[0],
-            ch->pcdata->immtalk_text[1],
-            ch->pcdata->immtalk_type[2],
-            ch->pcdata->immtalk_type[0],
-            ch->pcdata->immtalk_type[1]);
-        fprintf(fp, "Colourc     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
-            ch->pcdata->info[2],
-            ch->pcdata->info[0],
-            ch->pcdata->info[1],
-            ch->pcdata->tell[2],
-            ch->pcdata->tell[0],
-            ch->pcdata->tell[1],
-            ch->pcdata->reply[2],
-            ch->pcdata->reply[0],
-            ch->pcdata->reply[1],
-            ch->pcdata->gtell_text[2],
-            ch->pcdata->gtell_text[0],
-            ch->pcdata->gtell_text[1],
-            ch->pcdata->gtell_type[2],
-            ch->pcdata->gtell_type[0],
-            ch->pcdata->gtell_type[1]);
-        fprintf(fp, "Colourd     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
-            ch->pcdata->room_title[2],
-            ch->pcdata->room_title[0],
-            ch->pcdata->room_title[1],
-            ch->pcdata->room_text[2],
-            ch->pcdata->room_text[0],
-            ch->pcdata->room_text[1],
-            ch->pcdata->room_exits[2],
-            ch->pcdata->room_exits[0],
-            ch->pcdata->room_exits[1],
-            ch->pcdata->room_things[2],
-            ch->pcdata->room_things[0],
-            ch->pcdata->room_things[1],
-            ch->pcdata->prompt[2],
-            ch->pcdata->prompt[0],
-            ch->pcdata->prompt[1]);
-        fprintf(fp, "Coloure     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
-            ch->pcdata->fight_death[2],
-            ch->pcdata->fight_death[0],
-            ch->pcdata->fight_death[1],
-            ch->pcdata->fight_yhit[2],
-            ch->pcdata->fight_yhit[0],
-            ch->pcdata->fight_yhit[1],
-            ch->pcdata->fight_ohit[2],
-            ch->pcdata->fight_ohit[0],
-            ch->pcdata->fight_ohit[1],
-            ch->pcdata->fight_thit[2],
-            ch->pcdata->fight_thit[0],
-            ch->pcdata->fight_thit[1],
-            ch->pcdata->fight_skill[2],
-            ch->pcdata->fight_skill[0],
-            ch->pcdata->fight_skill[1]);
-        fprintf(fp, "Colourf     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
-            ch->pcdata->wiznet[2],
-            ch->pcdata->wiznet[0],
-            ch->pcdata->wiznet[1],
-            ch->pcdata->say[2],
-            ch->pcdata->say[0],
-            ch->pcdata->say[1],
-            ch->pcdata->say_text[2],
-            ch->pcdata->say_text[0],
-            ch->pcdata->say_text[1],
-            ch->pcdata->tell_text[2],
-            ch->pcdata->tell_text[0],
-            ch->pcdata->tell_text[1],
-            ch->pcdata->reply_text[2],
-            ch->pcdata->reply_text[0],
-            ch->pcdata->reply_text[1]);
-        fprintf(fp, "Colourg     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
-            ch->pcdata->auction_text[2],
-            ch->pcdata->auction_text[0],
-            ch->pcdata->auction_text[1],
-            ch->pcdata->gossip_text[2],
-            ch->pcdata->gossip_text[0],
-            ch->pcdata->gossip_text[1],
-            ch->pcdata->music_text[2],
-            ch->pcdata->music_text[0],
-            ch->pcdata->music_text[1],
-            ch->pcdata->question_text[2],
-            ch->pcdata->question_text[0],
-            ch->pcdata->question_text[1],
-            ch->pcdata->answer_text[2],
-            ch->pcdata->answer_text[0],
-            ch->pcdata->answer_text[1]);
-    #endif
+	/*
+	 * Write Colour Config Information.
+	 */
+#if 1
+	fprintf(fp, "Coloura     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
+		ch->pcdata->text[2],
+		ch->pcdata->text[0],
+		ch->pcdata->text[1],
+		ch->pcdata->auction[2],
+		ch->pcdata->auction[0],
+		ch->pcdata->auction[1],
+		ch->pcdata->gossip[2],
+		ch->pcdata->gossip[0],
+		ch->pcdata->gossip[1],
+		ch->pcdata->music[2],
+		ch->pcdata->music[0],
+		ch->pcdata->music[1],
+		ch->pcdata->question[2],
+		ch->pcdata->question[0],
+		ch->pcdata->question[1]);
+	fprintf(fp, "Colourb     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
+		ch->pcdata->answer[2],
+		ch->pcdata->answer[0],
+		ch->pcdata->answer[1],
+		ch->pcdata->quote[2],
+		ch->pcdata->quote[0],
+		ch->pcdata->quote[1],
+		ch->pcdata->quote_text[2],
+		ch->pcdata->quote_text[0],
+		ch->pcdata->quote_text[1],
+		ch->pcdata->immtalk_text[2],
+		ch->pcdata->immtalk_text[0],
+		ch->pcdata->immtalk_text[1],
+		ch->pcdata->immtalk_type[2],
+		ch->pcdata->immtalk_type[0],
+		ch->pcdata->immtalk_type[1]);
+	fprintf(fp, "Colourc     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
+		ch->pcdata->info[2],
+		ch->pcdata->info[0],
+		ch->pcdata->info[1],
+		ch->pcdata->tell[2],
+		ch->pcdata->tell[0],
+		ch->pcdata->tell[1],
+		ch->pcdata->reply[2],
+		ch->pcdata->reply[0],
+		ch->pcdata->reply[1],
+		ch->pcdata->gtell_text[2],
+		ch->pcdata->gtell_text[0],
+		ch->pcdata->gtell_text[1],
+		ch->pcdata->gtell_type[2],
+		ch->pcdata->gtell_type[0],
+		ch->pcdata->gtell_type[1]);
+	fprintf(fp, "Colourd     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
+		ch->pcdata->room_title[2],
+		ch->pcdata->room_title[0],
+		ch->pcdata->room_title[1],
+		ch->pcdata->room_text[2],
+		ch->pcdata->room_text[0],
+		ch->pcdata->room_text[1],
+		ch->pcdata->room_exits[2],
+		ch->pcdata->room_exits[0],
+		ch->pcdata->room_exits[1],
+		ch->pcdata->room_things[2],
+		ch->pcdata->room_things[0],
+		ch->pcdata->room_things[1],
+		ch->pcdata->prompt[2],
+		ch->pcdata->prompt[0],
+		ch->pcdata->prompt[1]);
+	fprintf(fp, "Coloure     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
+		ch->pcdata->fight_death[2],
+		ch->pcdata->fight_death[0],
+		ch->pcdata->fight_death[1],
+		ch->pcdata->fight_yhit[2],
+		ch->pcdata->fight_yhit[0],
+		ch->pcdata->fight_yhit[1],
+		ch->pcdata->fight_ohit[2],
+		ch->pcdata->fight_ohit[0],
+		ch->pcdata->fight_ohit[1],
+		ch->pcdata->fight_thit[2],
+		ch->pcdata->fight_thit[0],
+		ch->pcdata->fight_thit[1],
+		ch->pcdata->fight_skill[2],
+		ch->pcdata->fight_skill[0],
+		ch->pcdata->fight_skill[1]);
+	fprintf(fp, "Colourf     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
+		ch->pcdata->wiznet[2],
+		ch->pcdata->wiznet[0],
+		ch->pcdata->wiznet[1],
+		ch->pcdata->say[2],
+		ch->pcdata->say[0],
+		ch->pcdata->say[1],
+		ch->pcdata->say_text[2],
+		ch->pcdata->say_text[0],
+		ch->pcdata->say_text[1],
+		ch->pcdata->tell_text[2],
+		ch->pcdata->tell_text[0],
+		ch->pcdata->tell_text[1],
+		ch->pcdata->reply_text[2],
+		ch->pcdata->reply_text[0],
+		ch->pcdata->reply_text[1]);
+	fprintf(fp, "Colourg     %d%d%d %d%d%d %d%d%d %d%d%d %d%d%d\n",
+		ch->pcdata->auction_text[2],
+		ch->pcdata->auction_text[0],
+		ch->pcdata->auction_text[1],
+		ch->pcdata->gossip_text[2],
+		ch->pcdata->gossip_text[0],
+		ch->pcdata->gossip_text[1],
+		ch->pcdata->music_text[2],
+		ch->pcdata->music_text[0],
+		ch->pcdata->music_text[1],
+		ch->pcdata->question_text[2],
+		ch->pcdata->question_text[0],
+		ch->pcdata->question_text[1],
+		ch->pcdata->answer_text[2],
+		ch->pcdata->answer_text[0],
+		ch->pcdata->answer_text[1]);
+#endif
 
-        /* write alias */
-        for (pos = 0; pos < MAX_ALIAS; pos++)
-        {
-            if (ch->pcdata->alias[pos] == NULL
-            ||  ch->pcdata->alias_sub[pos] == NULL)
-            break;
+	/* write alias */
+	for (pos = 0; pos < MAX_ALIAS; pos++)
+	{
+	    if (ch->pcdata->alias[pos] == NULL
+		||  ch->pcdata->alias_sub[pos] == NULL)
+		break;
 
-            fprintf(fp,"Alias %s %s~\n",ch->pcdata->alias[pos],
-                ch->pcdata->alias_sub[pos]);
-        }
+	    fprintf(fp,"Alias %s %s~\n",ch->pcdata->alias[pos],
+		    ch->pcdata->alias_sub[pos]);
+	}
 
-        for (sn = 0; sn < max_skills; sn++)
-            if (!IS_NULLSTR(skill_table[sn].name) && ch->pcdata->learned[sn] != 0)
-            fprintf(fp, "Sk %d %d '%s'\n", ch->pcdata->learned[sn], ch->pcdata->over_skill[sn], skill_table[sn].name);
+	for (sn = 0; sn < max_skills; sn++)
+	    if (!IS_NULLSTR(skill_table[sn].name) && ch->pcdata->learned[sn] != 0)
+		fprintf(fp, "Sk %d %d '%s'\n", ch->pcdata->learned[sn], ch->pcdata->over_skill[sn], skill_table[sn].name);
 
-        for (gn = 0; gn < max_groups; gn++)
-            if (!IS_NULLSTR(group_table[gn].name) && ch->pcdata->group_known[gn])
-            fprintf(fp, "Gr '%s'\n",group_table[gn].name);
+	for (gn = 0; gn < max_groups; gn++)
+	    if (!IS_NULLSTR(group_table[gn].name) && ch->pcdata->group_known[gn])
+		fprintf(fp, "Gr '%s'\n",group_table[gn].name);
     }
 
+    for (paf = ch->affected; paf != NULL; paf = paf->next)
+    {
+	if (paf->type < 1 || paf->type>= max_skills)
+	    continue;
 
-    /* ЗАПИСЫВАЕМ ЭФФЕКТЫ ЧАРА */
-    for (paf = ch->affected; paf != NULL; paf = paf->next){
-	    if (paf->type < 1 || paf->type>= max_skills) continue;
-
-        /* Affc 'camouflage'  0  51  48   0   0 0 1*/
-	    fprintf(fp, "Affc '%s' %3d %3d %3d %3d %3d %lu %ld\n",
+	fprintf(fp, "Affc '%s' %3d %3d %3d %3d %3d %lu %ld\n",
 		skill_table[paf->type].name,
 		paf->where,
 		paf->level,
@@ -573,61 +580,62 @@ void fwrite_char(CHAR_DATA *ch, FILE *fp){
 		paf->location,
 		paf->bitvector,
 		paf->caster_id
-	    );
+	       );
     }
-
-    
 	
-    for (pos = 0; pos < 5; pos++){
-	    smash_tilde(ch->pcdata->cases[pos]);
-	    fprintf(fp, "Case%d %s~\n", pos + 1, ch->pcdata->cases[pos]);
+    for (pos = 0; pos < 5; pos++)
+    {
+	smash_tilde(ch->pcdata->cases[pos]);
+	fprintf(fp, "Case%d %s~\n", pos + 1, ch->pcdata->cases[pos]);
     }
 
     fprintf(fp, "Bank %ld\n", ch->pcdata->bank);
 
     buf[0] = '\0';
 
-    for (pos = 0; pos < MAX_FILTERS; pos++) {
-        if (ch->pcdata->filter[pos].ch) {
-            strcat(buf, ch->pcdata->filter[pos].ch);
-            strcat(buf, " ");
-        }
-    }
+    for (pos = 0; pos < MAX_FILTERS; pos++)
+	if (ch->pcdata->filter[pos].ch)
+	{
+	    strcat(buf, ch->pcdata->filter[pos].ch);
+	    strcat(buf, " ");
+	}
 
     if (buf[0] != '\0')
 	fprintf(fp, "Filter %s~\n", buf);
 
-    if (ch->pcdata->ips){
-        buf[0] = '\0';
+    if (ch->pcdata->ips)
+    {
+	buf[0] = '\0';
 
-        for(ip = ch->pcdata->ips; ip; ip = ip->next)
-        {
-            strcat(buf, " ");
-            strcat(buf, ip->name);
-        }
+	for(ip = ch->pcdata->ips; ip; ip = ip->next)
+	{
+	    strcat(buf, " ");
+	    strcat(buf, ip->name);
+	}
 
-        fprintf(fp, "AllowedIP%s~\n", buf);
+	fprintf(fp, "AllowedIP%s~\n", buf);
     }
 
-    if (ch->pcdata->visited_size > 0){
-        uLong comprLen;
-        Bytef *compr;
-        int i;
+    if (ch->pcdata->visited_size > 0)
+    {
+	uLong comprLen;
+	Bytef *compr;
+	int i;
 
-        comprLen = compressBound(ch->pcdata->visited_size);
-        compr = calloc(comprLen, 1);
+	comprLen = compressBound(ch->pcdata->visited_size);
+	compr = calloc(comprLen, 1);
 
-        compress(compr, &comprLen, ch->pcdata->visited, ch->pcdata->visited_size);
+	compress(compr, &comprLen, ch->pcdata->visited, ch->pcdata->visited_size); 
 
-        fprintf(fp, "VizitP %d\n", (int) (100 * get_explore_percent(ch)));
-        fprintf(fp, "Vizited %ld ", comprLen);
+	fprintf(fp, "VizitP %d\n", (int) (100 * get_explore_percent(ch)));
+	fprintf(fp, "Vizited %ld ", comprLen);
 
-        for (i = 0; i < comprLen; i++)
-            fputc(compr[i], fp);
+	for (i = 0; i < comprLen; i++)
+	    fputc(compr[i], fp); 
 
-        fprintf(fp, "\n");
+	fprintf(fp, "\n");
 
-        free(compr);
+	free(compr);
     }
 
     if (ch->notepad[0] != '\0')
@@ -722,20 +730,23 @@ void fwrite_obj(CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest)
      * Slick recursion to write lists backwards,
      *   so loading them will load in forwards order.
      */
-    if (obj->next_content != NULL){
-        if (obj->item_type == ITEM_CHEST && obj->in_room != NULL){
-        // Необходимо для того, чтобы в файл не сохранялись объекты
-        // с других сундуков. Т.е. первый элемент файла - объект сундук (iNest = 0)
-        // У остальных объектов iNest > 0 увеличивается.
-        } else {
-            fwrite_obj(ch, obj->next_content, fp, iNest);
-        }
+    if (obj->next_content != NULL)
+    {
+    	if (obj->item_type == ITEM_CHEST && obj->in_room != NULL)
+	{
+		// Необходимо для того, чтобы в файл не сохранялись объекты 
+		// с других сундуков. Т.е. первый элемент файла - объект сундук (iNest = 0)
+		// У остальных объектов iNest > 0 увеличивается.
+	}
+	else
+	    fwrite_obj(ch, obj->next_content, fp, iNest);
     }
 
     /*
      * Castrate storage characters.
      */
-    if ((ch && ch->level < obj->level - 2 && obj->item_type != ITEM_CONTAINER)	||   obj->item_type == ITEM_KEY)
+    if ((ch && ch->level < obj->level - 2 && obj->item_type != ITEM_CONTAINER)
+	||   obj->item_type == ITEM_KEY)
 	return;
 
 
@@ -767,17 +778,20 @@ void fwrite_obj(CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest)
 	fprintf(fp, "Person %s~\n",	obj->person		    );
 
 
-    if (obj->extra_flags != obj->pIndexData->extra_flags){
-        bool auct = FALSE;
+    if (obj->extra_flags != obj->pIndexData->extra_flags)
+    {
+	bool auct = FALSE;
 
-        if (IS_SET(obj->extra_flags, ITEM_AUCTION)){
-            auct = TRUE;
-            REMOVE_BIT(obj->extra_flags, ITEM_AUCTION);
-        }
+	if (IS_SET(obj->extra_flags, ITEM_AUCTION))
+	{
+	    auct = TRUE;
+	    REMOVE_BIT(obj->extra_flags, ITEM_AUCTION);
+	}
 
-        fprintf(fp, "ExtF %lu\n",	obj->extra_flags);
+	fprintf(fp, "ExtF %lu\n",	obj->extra_flags	    );
 
-        if (auct) SET_BIT(obj->extra_flags, ITEM_AUCTION);
+	if (auct)
+	    SET_BIT(obj->extra_flags, ITEM_AUCTION);
     }
 
     if (obj->wear_flags != obj->pIndexData->wear_flags)
@@ -844,8 +858,6 @@ void fwrite_obj(CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest)
 	break;
     }
 
-    /* [10847] Оберег при вставленном артефакте криво записываются эффекты */
-
     for (paf = obj->affected; paf != NULL; paf = paf->next)
     {
 	if (paf->type < 0 || paf->type >= max_skills)
@@ -883,7 +895,8 @@ void fwrite_obj(CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest)
 /*
  * Load a char and inventory into a new ch structure.
  */
-bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool beac, bool equip){
+bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool beac, bool equip)
+{
     char strsave[MAX_INPUT_LENGTH];
     char buf[100];
     CHAR_DATA *ch;
@@ -909,7 +922,7 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool beac, bool equip){
     ch->pcdata->genip			= str_dup("неизвестен");
 
     free_string(ch->prompt);
-    ch->prompt 				= str_dup("<%hhp %mm %vmv> ");
+    ch->prompt 				= str_dup("{WЗона: {Y%z {WХП: {R%h {WМАНА: {C%m {WШАГИ: %v {WВРЕМЯ: {M%t {WНАТУРА: %a%b ");
     ch->pcdata->pwd			= str_dup("");
     ch->pcdata->bamfin			= str_dup("");
     ch->pcdata->bamfout			= str_dup("");
@@ -919,17 +932,19 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool beac, bool equip){
 
     ch->pcdata->bounty			= 0;
     for (stat =0; stat < MAX_STATS; stat++)
-    ch->perm_stat[stat]		= 13;
+	ch->perm_stat[stat]		= 13;
     ch->pcdata->condition[COND_THIRST]	= 48;
     ch->pcdata->condition[COND_FULL]	= 48;
     ch->pcdata->condition[COND_HUNGER]	= 48;
+    ch->pcdata->condition[COND_DRUNK]	= 0;
+    ch->pcdata->condition[COND_INSANITY]	= 0;
 
     ch->pcdata->kills_mob	= 0;
     ch->pcdata->kills_pc	= 0;
     ch->pcdata->deaths_mob	= 0;
     ch->pcdata->deaths_pc	= 0;
     ch->pcdata->flees		= 0;
-	ch->pcdata->successed	= 1;
+	ch->pcdata->successed	= 0;
 
     ch->pcdata->quest_curr  	= 0;
     ch->pcdata->quest_type  	= 0;
@@ -939,12 +954,14 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool beac, bool equip){
     ch->pcdata->questgiver 	= NULL;
     ch->pcdata->questmob 	= 0;
     ch->pcdata->questobj 	= 0;
+    ch->pcdata->questwhere[0] 	= 0;
+    ch->pcdata->questdiff	= 0;
 
     ch->style			= 0;
     ch->pcdata->avg_dam		= 0;
     ch->pcdata->dam_tick	= 0;
-    ch->pcdata->platinum	= 0;
-    ch->pcdata->bronze		= 0;
+	ch->pcdata->platinum	= 0;
+	ch->pcdata->bronze		= 0;
 
     ch->pcdata->freeze		= 0;
     ch->pcdata->freeze_who	= str_dup("");
@@ -1085,67 +1102,56 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool beac, bool equip){
     sprintf(strsave, "%s%s%s", PLAYER_DIR, capitalize(name),".gz");
     if ((fp = file_open(strsave, "r")) != NULL)
     {
-	sprintf(buf,"gzip -dfq %s",strsave);
+	snprintf(buf, 100, "gzip -dfq %s",strsave);
 	system(buf);
     }
     file_close(fp);
 
     sprintf(strsave, "%s%s", PLAYER_DIR, capitalize(name));
-    if ((fp = file_open(strsave, "r")) != NULL){
-		int iNest;
+    if ((fp = file_open(strsave, "r")) != NULL)
+    {
+	int iNest;
 
-		for (iNest = 0; iNest < MAX_NEST; iNest++)
-			rgObjNest[iNest] = NULL;
+	for (iNest = 0; iNest < MAX_NEST; iNest++)
+	    rgObjNest[iNest] = NULL;
 
-	//	sobj_in  = 0;
-		found = TRUE;
-		for (; ;){
-			char letter;
-			char *word;
+//	sobj_in  = 0;
+	found = TRUE;
+	for (; ;)
+	{
+	    char letter;
+	    char *word;
 
-			letter = fread_letter(fp);
-			if (letter == '*'){
-				fread_to_eol(fp);
-				continue;
-			}
+	    letter = fread_letter(fp);
+	    if (letter == '*')
+	    {
+		fread_to_eol(fp);
+		continue;
+	    }
 
-			if (letter != '#'){
-				bugf("Load_char_obj: # not found.");
-				break;
-			}
+	    if (letter != '#')
+	    {
+		bugf("Load_char_obj: # not found.");
+		break;
+	    }
 
-			word = fread_word(fp);
-			if      (!str_cmp(word, "PLAYER")) fread_char (ch, fp);
-			else if (!str_cmp(word, "OBJECT")) fread_obj  (ch, fp, equip);
-			else if (!str_cmp(word, "O"     )) fread_obj  (ch, fp, equip);
-			else if (!str_cmp(word, "PET"   )) fread_pet  (ch, fp, TRUE);
-			else if (!str_cmp(word, "MOUNT" )) fread_pet  (ch, fp, FALSE);
-			else if (!str_cmp(word, "END"   )) break;
-			else
-			{
-			bugf("Load_char_obj: bad section.");
-			break;
-			}
-		}
-		set_lycanthrope(ch);
+	    word = fread_word(fp);
+	    if      (!str_cmp(word, "PLAYER")) fread_char (ch, fp);
+	    else if (!str_cmp(word, "OBJECT")) fread_obj  (ch, fp, equip);
+	    else if (!str_cmp(word, "O"     )) fread_obj  (ch, fp, equip);
+	    else if (!str_cmp(word, "PET"   )) fread_pet  (ch, fp, TRUE);
+	    else if (!str_cmp(word, "MOUNT" )) fread_pet  (ch, fp, FALSE);
+	    else if (!str_cmp(word, "END"   )) break;
+	    else
+	    {
+		bugf("Load_char_obj: bad section.");
+		break;
+	    }	    
+	}
+	set_lycanthrope(ch);
     }
     file_close(fp);
 //    ch->pcdata->obj_count_in = sobj_in;
-
-/* ЗАПИШЕМ В ЛОГ IP вошедшего чара, его ник, его почту, время и дату*/
-    if (equip) {
-		sprintf(strsave, "%sip.log", LOG_DIR, capitalize(name));
-		if ((fp = file_open(strsave, "a")) != NULL){
-			char this_date[20], this_time[10];
-			strftime(this_date, 20, "%Y.%m.%d", localtime(&current_time));
-			strftime(this_time, 10, "%T", localtime(&current_time));
-
-				fprintf(fp, "%s %s %s %s %s\n", d->ip,  ch->name, ch->pcdata->email, this_date, this_time);
-			file_close(fp);
-		}
-    }
-
-/* ################################## */
 
     /* initialize race */
     if (found)
@@ -1177,8 +1183,8 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool beac, bool equip){
     if (found && ch->version < 2)  /* need to add the new skills */
     {
 	group_add(ch,"rom basics",FALSE);
-	group_add(ch,class_table[ch->classid].base_group,FALSE);
-	group_add(ch,class_table[ch->classid].default_group,TRUE);
+	group_add(ch,class_table[ch->class].base_group,FALSE);
+	group_add(ch,class_table[ch->class].default_group,TRUE);
 	ch->pcdata->learned[gsn_recall] = 50;
     }
 
@@ -1265,8 +1271,8 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool beac, bool equip){
     break;				\
 }
 
-/* ЗАГРУЖАЕМ ПАРАМЕТРЫ ЧАРА ИЗ ФАЙЛА */
-void fread_char(CHAR_DATA *ch, FILE *fp){
+void fread_char(CHAR_DATA *ch, FILE *fp)
+{
     char buf[MAX_STRING_LENGTH];
     char *word;
     bool fMatch;
@@ -1275,665 +1281,688 @@ void fread_char(CHAR_DATA *ch, FILE *fp){
     int percent;
     int beac_room = -1, beac_time = -1;
 
-    for (; ;){
-		word   = feof(fp) ? "End" : fread_word(fp);
-		fMatch = FALSE;
+    for (; ;)
+    {
+	word   = feof(fp) ? "End" : fread_word(fp);
+	fMatch = FALSE;
 
-		if (strcmp(word, "End") && feof(fp)){
-			bugf("Fread_char: not corrected player file.");
-			break;
+	if (strcmp(word, "End") && feof(fp))
+	{
+	    bugf("Fread_char: not corrected player file.");		
+		break;
+	}
+
+	switch (UPPER(word[0]))
+	{
+	case '*':
+	    fMatch = TRUE;
+	    fread_to_eol(fp);
+	    break;
+
+	case 'A':
+	    KEY("Act",		ch->act,		fread_flag(fp));
+	    /*	    KEY("AffectedBy",	ch->affected_by,	fread_flag(fp));
+	     KEY("AfBy",	ch->affected_by,	fread_flag(fp)); */
+	    KEY("Alignment",	ch->alignment,		fread_number(fp));
+	    KEY("Alig",	ch->alignment,		fread_number(fp));
+	    KEY("ADam",	ch->pcdata->avg_dam,		fread_number(fp));
+	    KEY("Atheist",	ch->pcdata->atheist,		fread_number(fp));
+
+	    if (!str_cmp(word, "Alia"))
+	    {
+		if (count >= MAX_ALIAS)
+		{
+		    fread_to_eol(fp);
+		    fMatch = TRUE;
+		    break;
 		}
 
-		switch (UPPER(word[0])){
-		case '*':
-			fMatch = TRUE;
-			fread_to_eol(fp);
-			break;
-
-		case 'A':
-			KEY("Act",  		ch->act,		fread_flag(fp));
-		/*  KEY("AffectedBy",	ch->affected_by,	fread_flag(fp)); 	*/
-		/*  KEY("AfBy",	ch->affected_by,	fread_flag(fp)); 		*/
-			KEY("Alignment",	ch->alignment,		fread_number(fp));
-			KEY("Alig",		ch->alignment,		fread_number(fp));
-			KEY("ADam",		ch->pcdata->avg_dam,		fread_number(fp));
-			KEY("Atheist",	ch->pcdata->atheist,		fread_number(fp));
-
-			if (!str_cmp(word, "Alia")){
-				if (count >= MAX_ALIAS){
-					fread_to_eol(fp);
-					fMatch = TRUE;
-					break;
-				}
-
-				ch->pcdata->alias[count] 	= str_dup(fread_word(fp));
-				ch->pcdata->alias_sub[count]	= str_dup(fread_word(fp));
-				count++;
-				fMatch = TRUE;
-				break;
-			}
-
-			if (!str_cmp(word, "Alias")){
-				if (count >= MAX_ALIAS){
-					fread_to_eol(fp);
-					fMatch = TRUE;
-					break;
-				}
-
-				ch->pcdata->alias[count]        = str_dup(fread_word(fp));
-				ch->pcdata->alias_sub[count]    = fread_string(fp);
-				count++;
-				fMatch = TRUE;
-				break;
-			}
-
-			if (!str_cmp(word, "AC") || !str_cmp(word,"Armor")){
-				fread_to_eol(fp);
-				fMatch = TRUE;
-				break;
-			}
-
-			if (!str_cmp(word,"ACs")){
-				int i;
-
-				for (i = 0; i < 4; i++)
-					ch->armor[i] = fread_number(fp);
-				fMatch = TRUE;
-				break;
-			}
-
-			if (!str_cmp(word, "Affc")){
-				AFFECT_DATA af;
-				int sn;
-				sprintf(buf, "%s", fread_word(fp));
-		/*		sn = skill_lookup(fread_word(fp));*/
-				sn = skill_lookup(buf);
-			//	bugf("SKILL %s (%d)", buf, sn);
-
-				if (sn < 0)
-					bugf("Fread_char: unknown skill.");
-				else
-					af.type = sn;
-
-				af.where        = fread_number(fp);
-				af.level	= fread_number(fp);
-				af.duration	= fread_number(fp);
-				af.modifier	= fread_number(fp);
-				af.location	= fread_number(fp);
-				af.bitvector	= fread_number(fp);
-			//	bugf("BITVECTOR %d", af.bitvector);
-
-				af.caster_id	= fread_number(fp);
-			//	bugf("CASTER %d", af.caster_id);
-
-				affect_to_char(ch, &af);
-
-				fMatch = TRUE;
-				break;
-			}
-
-			if (!str_cmp(word, "AttrMod" ) || !str_cmp(word,"AMod")){
-				int stat;
-				for (stat = 0; stat < MAX_STATS; stat ++)
-					ch->mod_stat[stat] = fread_number(fp);
-				fMatch = TRUE;
-				break;
-			}
-
-			if (!str_cmp(word, "AttrPerm") || !str_cmp(word,"Attr")){
-				int stat;
-
-				for (stat = 0; stat < MAX_STATS; stat++)
-					ch->perm_stat[stat] = fread_number(fp);
-				fMatch = TRUE;
-				break;
-			}
-
-			if (!str_cmp(word, "AllowedIP")){
-				char *tmp, fl[MAX_INPUT_LENGTH], *str = fread_string(fp);
-				NAME_LIST *ip;
-
-				for (tmp = one_argument(str, fl); fl[0] != '\0'; tmp = one_argument(tmp, fl)){
-					ip = new_name_list();
-					ip->name = str_dup(fl);
-
-					ip->next = ch->pcdata->ips;
-					ch->pcdata->ips = ip;
-				}
-
-				free_string(str);
-				fMatch = TRUE;
-			}
-
-			break;
-
-
-		case 'B':
-			KEYS("Bamfin",  	ch->pcdata->bamfin,	    fread_string(fp));
-			KEYS("Bamfout",	    ch->pcdata->bamfout,	fread_string(fp));
-			KEYS("Bin",	    	ch->pcdata->bamfin,	    fread_string(fp));
-			KEYS("Bout",    	ch->pcdata->bamfout,	fread_string(fp));
-			KEY("Bank",		    ch->pcdata->bank,	    fread_number(fp));
-			KEY("Bounty",   	ch->pcdata->bounty,	    fread_number(fp));
-			KEY("BeacRoom", 	beac_room,	  	        fread_number(fp));
-			KEY("BeacTime", 	beac_time,		        fread_number(fp));
-			KEY("Bronze", 	    ch->pcdata->bronze,		fread_number(fp));
-			break;
-
-		case 'C':
-			KEY("Class", ch->classid, fread_number(fp));
-			KEY("Count", ch->pcdata->count_entries_errors, fread_number(fp));
-			KEY("Cla", ch->classid, fread_number(fp));
-			KEY("Comm",	ch->comm, fread_flag(fp));
-
-			KEYS("Case1", ch->pcdata->cases[0], fread_string(fp));
-			KEYS("Case2", ch->pcdata->cases[1], fread_string(fp));
-			KEYS("Case3", ch->pcdata->cases[2], fread_string(fp));
-			KEYS("Case4", ch->pcdata->cases[3], fread_string(fp));
-			KEYS("Case5", ch->pcdata->cases[4], fread_string(fp));
-
-			if (!str_cmp(word, "Clan")){
-				char *tmp = fread_string(fp);
-				ch->clan = clan_lookup(tmp);
-				free_string(tmp);
-				fMatch = TRUE;
-				break;
-			}
-
-			if (!str_cmp(word, "Condition") || !str_cmp(word,"Cond")){
-				ch->pcdata->condition[0] = fread_number(fp);
-				ch->pcdata->condition[1] = fread_number(fp);
-				ch->pcdata->condition[2] = fread_number(fp);
-				fMatch = TRUE;
-				break;
-			}
-
-			if (!str_cmp(word,"Cnd")){
-				ch->pcdata->condition[0] = fread_number(fp);
-				ch->pcdata->condition[1] = fread_number(fp);
-				ch->pcdata->condition[2] = fread_number(fp);
-				ch->pcdata->condition[3] = fread_number(fp);
-				fMatch = TRUE;
-				break;
-			}
-
-	#if 1
-			if(!str_cmp(word, "Coloura"))
-			{
-			LOAD_COLOUR(text)
-				LOAD_COLOUR(auction)
-				LOAD_COLOUR(gossip)
-				LOAD_COLOUR(music)
-				LOAD_COLOUR(question)
-				fMatch = TRUE;
-			break;
-			}
-			if(!str_cmp(word, "Colourb"))
-			{
-			LOAD_COLOUR(answer)
-				LOAD_COLOUR(quote)
-				LOAD_COLOUR(quote_text)
-				LOAD_COLOUR(immtalk_text)
-				LOAD_COLOUR(immtalk_type)
-				fMatch = TRUE;
-			break;
-			}
-			if(!str_cmp(word, "Colourc"))
-			{
-			LOAD_COLOUR(info)
-				LOAD_COLOUR(tell)
-				LOAD_COLOUR(reply)
-				LOAD_COLOUR(gtell_text)
-				LOAD_COLOUR(gtell_type)
-				fMatch = TRUE;
-			break;
-			}
-			if(!str_cmp(word, "Colourd"))
-			{
-			LOAD_COLOUR(room_title)
-				LOAD_COLOUR(room_text)
-				LOAD_COLOUR(room_exits)
-				LOAD_COLOUR(room_things)
-				LOAD_COLOUR(prompt)
-				fMatch = TRUE;
-			break;
-			}
-			if(!str_cmp(word, "Coloure"))
-			{
-			LOAD_COLOUR(fight_death)
-				LOAD_COLOUR(fight_yhit)
-				LOAD_COLOUR(fight_ohit)
-				LOAD_COLOUR(fight_thit)
-				LOAD_COLOUR(fight_skill)
-				fMatch = TRUE;
-			break;
-			}
-			if(!str_cmp(word, "Colourf"))
-			{
-			LOAD_COLOUR(wiznet)
-				LOAD_COLOUR(say)
-				LOAD_COLOUR(say_text)
-				LOAD_COLOUR(tell_text)
-				LOAD_COLOUR(reply_text)
-				fMatch = TRUE;
-			break;
-			}
-			if(!str_cmp(word, "Colourg"))
-			{
-			LOAD_COLOUR(auction_text)
-				LOAD_COLOUR(gossip_text)
-				LOAD_COLOUR(music_text)
-				LOAD_COLOUR(question_text)
-				LOAD_COLOUR(answer_text)
-				fMatch = TRUE;
-			break;
-			}
-	#endif
-
-			break;
-		case 'D':
-			KEY("Damroll",	ch->damroll,		fread_number(fp));
-			KEY("Dam",		ch->damroll,		fread_number(fp));
-			KEYS("Description",	ch->description,	fread_string(fp));
-			KEYS("Desc",	ch->description,	fread_string(fp));
-			if (!str_cmp(word, "Deat"))
-			{
-			ch->pcdata->deaths_mob = fread_number(fp);
-			ch->pcdata->deaths_pc = fread_number(fp);
-			fMatch = TRUE;
-			break;
-			}
-			break;
-
-
-		case 'E':
-
-			KEYS("Email",	ch->pcdata->email,		fread_string(fp));
-
-			if (!str_cmp(word, "EmailKey"))
-			{
-			char *tmp = fread_string(fp);
-
-			strlcpy(ch->pcdata->email_key, tmp, sizeof(ch->pcdata->email_key));
-			free_string(tmp);
-			fMatch = TRUE;
-			break;
-			}
-
-			if (!str_cmp(word, "End")){
-				/* adjust hp mana move up  -- here for speed's sake */
-				percent = (current_time - lastlogoff) * 25 / (2 * 60 * 60);
-				ch->pcdata->lastlogof=(time_t) lastlogoff;
-				percent = UMIN(percent,100);
-
-				if (percent > 0 && !IS_AFFECTED(ch,AFF_POISON)
-					&&  !IS_AFFECTED(ch,AFF_PLAGUE))
-				{
-					ch->hit	+= (ch->max_hit - ch->hit) * percent / 100;
-					ch->mana    += (ch->max_mana - ch->mana) * percent / 100;
-					ch->move    += (ch->max_move - ch->move)* percent / 100;
-				}
-
-				if (beac_time != -1 && beac_room != -1)
-				{
-					ROOM_INDEX_DATA *room;
-
-					if ((room = get_room_index(beac_room)) != NULL)
-					{
-					ch->pcdata->beacon = create_object(get_obj_index(OBJ_VNUM_BEACON),0);
-					ch->pcdata->beacon->timer = beac_time;
-					obj_to_room(ch->pcdata->beacon, room);
-					}
-				}
-
-				if (ch->version < 7) {
-				    /* All chars are approved by default */
-				    ch->pcdata->successed = 1;
-				}
-				return;
-			}
-			KEY("Exp",		ch->exp,		fread_number(fp));
-			break;
-
-		case 'F':
-			KEY("Freeze",	ch->pcdata->freeze,	fread_number(fp));
-			KEY("Flee",		ch->pcdata->flees,	fread_number(fp));
-			KEYS("FWho",	ch->pcdata->freeze_who,	fread_string(fp));
-
-			if (!str_cmp( word, "Filter"))
-			{
-			int i;
-			char *tmp, fl[MAX_INPUT_LENGTH], *str = fread_string(fp);
-
-			for (tmp = one_argument(str, fl), i = 0;
-				 fl[0] != '\0';
-				 tmp = one_argument(tmp, fl), i++)
-			{
-				ch->pcdata->filter[i].ch = str_dup(fl);
-			}
-
-			free_string(str);
-			fMatch = TRUE;
-			}
-			break;
-
-		case 'G':
-			KEY("Gold",		ch->gold,		fread_number(fp));
-			KEY("GuildC",	ch->count_guild_attacks,fread_number(fp));
-			KEYS("Grants",	ch->pcdata->grants,	fread_string(fp));
-			KEYS("GenIP",	ch->pcdata->genip,	fread_string(fp));
-			if (!str_cmp(word, "Group")  || !str_cmp(word,"Gr"))
-			{
-			int gn;
-			char *temp;
-
-			temp = fread_word(fp) ;
-			gn = group_lookup(temp);
-			/* gn    = group_lookup(fread_word(fp)); */
-			if (gn < 0)
-			{
-				bugf("Fread_char: unknown group. ");
-			}
-			else
-				gn_add(ch,gn);
-			fMatch = TRUE;
-			}
-			break;
-
-		case 'H':
-			KEY("Hitroll",	ch->hitroll,		fread_number(fp));
-			KEY("HolyC",	ch->count_holy_attacks,	fread_number(fp));
-			KEY("Hit",		ch->hitroll,		fread_number(fp));
-			KEY("Home",		ch->pcdata->vnum_house,	fread_number(fp));
-			KEYS("Host",	ch->pcdata->lasthost,	fread_string(fp));
-
-			if (!str_cmp(word, "HpManaMove") || !str_cmp(word,"HMV"))
-			{
-			ch->hit		= fread_number(fp);
-			ch->max_hit	= fread_number(fp);
-			ch->mana	= fread_number(fp);
-			ch->max_mana	= fread_number(fp);
-			ch->move	= fread_number(fp);
-			ch->max_move	= fread_number(fp);
-			fMatch = TRUE;
-			break;
-			}
-
-			if (!str_cmp(word, "HpManaMovePerm") || !str_cmp(word,"HMVP"))
-			{
-			ch->pcdata->perm_hit	= fread_number(fp);
-			ch->pcdata->perm_mana   = fread_number(fp);
-			ch->pcdata->perm_move   = fread_number(fp);
-			fMatch = TRUE;
-			break;
-			}
-
-			break;
-
-		case 'I':
-			KEY("Id",		ch->id,			fread_number(fp));
-			KEY("InvisLevel",	ch->invis_level,	fread_number(fp));
-			KEY("Inco",		ch->incog_level,	fread_number(fp));
-			KEY("Invi",		ch->invis_level,	fread_number(fp));
-			KEYS("IP",		ch->pcdata->lastip,	fread_string(fp));
-			break;
-
-		case 'K':
-			if (!str_cmp(word, "Kill"))
-			{
-			ch->pcdata->kills_mob = fread_number(fp);
-			ch->pcdata->kills_pc = fread_number(fp);
-			fMatch = TRUE;
-			break;
-			}
-			break;
-
-		case 'L':
-			KEY("LastLevel",	ch->pcdata->last_level, fread_number(fp));
-			KEY("LLev",		ch->pcdata->last_level, fread_number(fp));
-			KEY("Level",	ch->level,		fread_number(fp));
-			KEY("Lev",		ch->level,		fread_number(fp));
-			KEY("Levl",		ch->level,		fread_number(fp));
-			KEY("LogO",		lastlogoff,		fread_number(fp));
-			KEYS("LongDescr",	ch->long_descr,		fread_string(fp));
-			KEYS("LostC",	ch->lost_command,	fread_string(fp));
-			KEYS("LnD",		ch->long_descr,		fread_string(fp));
-			break;
-
-		case 'M':
-			KEY("MLvl",	ch->pcdata->max_level,	fread_number(fp));
-
-		case 'N':
-			KEYS("Name",	ch->name,		fread_string(fp));
-			KEY("Note",		ch->pcdata->last_note,	fread_number(fp));
-			KEY("NoChan",	ch->pcdata->nochan,	fread_number(fp));
-			KEY("NoNote",	ch->pcdata->nonotes,	fread_number(fp));
-			KEY("NoTitl",	ch->pcdata->notitle,	fread_number(fp));
-			KEYS("NPad",	ch->notepad,		fread_string(fp));
-
-			if (!str_cmp(word,"Not"))
-			{
-			char c;
-
-			ch->pcdata->last_note			= fread_number(fp);
-			ch->pcdata->last_idea			= fread_number(fp);
-			ch->pcdata->last_penalty		= fread_number(fp);
-			ch->pcdata->last_news			= fread_number(fp);
-			ch->pcdata->last_changes		= fread_number(fp);
-			if ((c = getc(fp)) != '\n')
-			{
-				ungetc(c, fp);
-				ch->pcdata->last_votes		= fread_number(fp);
-			}
-			fMatch = TRUE;
-			break;
-			}
-			break;
-
-		case 'O':
-			KEY("OAlg",	ch->pcdata->orig_align,	fread_number(fp));
-			KEYS("ONames",     ch->pcdata->old_names,  fread_string(fp));
-	//	    KEY("ObjCountOut",	ch->pcdata->obj_count_out,	fread_number(fp));
-
-		case 'P':
-			KEYS("Password",	ch->pcdata->pwd,	fread_string(fp));
-			KEYS("Pass",	ch->pcdata->pwd,	fread_string(fp));
-			KEY("Played",	ch->played,		fread_number(fp));
-			KEY("Plyd",		ch->played,		fread_number(fp));
-			KEY("Points",	ch->pcdata->points,	fread_number(fp));
-			KEY("Pnts",		ch->pcdata->points,	fread_number(fp));
-			KEY("Position",	ch->position,		fread_number(fp));
-			KEY("Pos",		ch->position,		fread_number(fp));
-			KEY("Practice",	ch->practice,		fread_number(fp));
-			KEY("Prac",		ch->practice,		fread_number(fp));
-			KEYS("Prompt",	ch->prompt,		fread_string(fp));
-			KEYS("Prom",	ch->prompt,		fread_string(fp));
-			KEYS("PreTitle",	ch->pcdata->pretitle,	fread_string(fp));
-			KEY("Platinum", 	ch->pcdata->platinum,		fread_number(fp));
-			break;
-		case 'Q':
-			KEY("Quest_Curr",  ch->pcdata->quest_curr,  fread_number(fp));
-			KEY("Quest_Accum", ch->pcdata->quest_accum, fread_number(fp));
-			KEY("QuestNext",   ch->pcdata->nextquest,   fread_number(fp));
-			KEY("QCountDown",  ch->pcdata->countdown,   fread_number(fp));
-			KEY("QuestMob",    ch->pcdata->questmob,    fread_number(fp));
-			KEY("QuestObj",    ch->pcdata->questobj,    fread_number(fp));
-			KEY("QuestType",   ch->pcdata->quest_type,  fread_number(fp));
-
-			if (!str_cmp(word, "QuestGiver"))
-			{
-			CHAR_DATA *vch;
-			int vnum = fread_number(fp);
-
-			LIST_FOREACH(vch, &char_list, link)
-				if (IS_NPC(vch) && vch->pIndexData->vnum == vnum)
-				{
-				ch->pcdata->questgiver = vch;
-				break;
-				}
-			fMatch = TRUE;
-			}
-			break;
-
-		case 'R':
-			KEYS("RAnswer",   ch->pcdata->reg_answer,	fread_string(fp));
-
-			if (!str_cmp(word, "Race"))
-			{
-			char *tmp = fread_string(fp);
-			ch->race = race_lookup(tmp);
-			free_string(tmp);
-			fMatch = TRUE;
-			break;
-			}
-
-			if (!str_cmp(word, "Room"))
-			{
-			ch->in_room = get_room_index(fread_number(fp));
-			if (ch->in_room == NULL)
-				ch->in_room = get_room_index(ROOM_VNUM_LIMBO);
-			fMatch = TRUE;
-			break;
-			}
-
-			break;
-
-		case 'S':
-			KEY("SavingThrow",	ch->saving_throw,	fread_number(fp));
-			KEY("Save",	ch->saving_throw,	fread_number(fp));
-			KEY("Scro",	ch->lines,		fread_number(fp));
-			KEY("Sex",		ch->sex,		fread_number(fp));
-			KEY("Style",	ch->style,		fread_number(fp));
-			KEYS("ShortDescr",	ch->short_descr,	fread_string(fp));
-			KEYS("ShD",		ch->short_descr,	fread_string(fp));
-			KEY("Sec",         ch->pcdata->security,	fread_number(fp));	/* OLC */
-			KEY("Silv",        ch->silver,             fread_number(fp));
-			KEY("Successed",        ch->pcdata->successed,             fread_number(fp));
-			KEYS("Spou",        ch->pcdata->spouse,     fread_string(fp));
-
-			if (!str_cmp(word, "Skill") || !str_cmp(word,"Sk"))
-			{
-			int sn;
-			int16_t value;
-			int32_t over;
-			char *temp;
-
-			value = fread_number(fp);
-			if (ch->version < 6)
-				over = 0;
-			else
-				over = fread_number(fp);
-
-			temp = fread_word(fp) ;
-			sn = skill_lookup(temp);
-			/* sn    = skill_lookup(fread_word(fp)); */
-			if (sn < 0)
-			{
-				bugf("Fread_char: unknown skill [%s].", temp);
-			}
-			else
-			{
-				ch->pcdata->learned[sn] = value;
-				ch->pcdata->over_skill[sn] = over;
-			}
-			fMatch = TRUE;
-			}
-
-			break;
-
-		case 'T':
-			KEY("TrueSex",     ch->pcdata->true_sex,  	fread_number(fp));
-			KEY("TSex",	ch->pcdata->true_sex,   fread_number(fp));
-			KEY("Trai",	ch->train,		fread_number(fp));
-			KEY("Trust",	ch->trust,		fread_number(fp));
-			KEY("Tru",		ch->trust,		fread_number(fp));
-			KEY("TempRIP",	ch->pcdata->temp_RIP,		fread_number(fp));
-
-			if (!str_cmp(word, "Title")  || !str_cmp(word, "Titl"))
-			{
-			free_string(ch->pcdata->title);
-			ch->pcdata->title = fread_string(fp);
-			if (ch->pcdata->title[0] != '.' && ch->pcdata->title[0] != ','
-				&&  ch->pcdata->title[0] != '!' && ch->pcdata->title[0] != '?')
-			{
-				sprintf(buf, " %s", ch->pcdata->title);
-				free_string(ch->pcdata->title);
-				ch->pcdata->title = str_dup(buf);
-			}
-			fMatch = TRUE;
-			break;
-			}
-
-			if (!str_cmp(word, "TrainHM"))
-			{
-			ch->pcdata->train_hit	= fread_number(fp);
-			ch->pcdata->train_mana	= fread_number(fp);
-			fMatch = TRUE;
-			break;
-			}
-
-			break;
-
-		case 'V':
-			KEY("Version",     ch->version,		fread_number (fp));
-			KEY("Vers",	ch->version,		fread_number (fp));
-			if (!str_cmp(word, "Vnum"))
-			{
-			ch->pIndexData = get_mob_index(fread_number(fp));
-			fMatch = TRUE;
-			break;
-			}
-
-			if (!str_cmp(word, "Vizited")){
-				uLong comprLen = top_vnum;
-				Bytef *compr;
-				int i, size;
-				Bytef *tmp;
-
-				size = fread_number(fp);
-
-				tmp = malloc(size);
-
-				for (i = 0; i < size; i++)
-					tmp[i] = fgetc(fp);
-
-				compr = malloc(comprLen);
-
-				uncompress(compr, &comprLen, tmp, size);
-
-				ch->pcdata->visited_size = comprLen;
-				ch->pcdata->visited = alloc_mem(comprLen);
-				memcpy(ch->pcdata->visited, compr, comprLen);
-
-				free(compr);
-				free(tmp);
-
-				fMatch = TRUE;
-				break;
-			}
-
-			if (!str_cmp(word, "VizitP")){
-				fread_number(fp);
-
-				fMatch = TRUE;
-				break;
-			}
-
-			break;
-
-		case 'W':
-			KEY("Wimpy",	ch->wimpy,		fread_number(fp));
-			KEY("Wimp",	ch->wimpy,		fread_number(fp));
-			KEY("Wizn",	ch->wiznet,		fread_flag(fp));
-			KEYS("WarC",	ch->war_command,	fread_string(fp));
-			KEY("WarOn",	ch->war_command_on,	fread_number(fp));
-			break;
+		ch->pcdata->alias[count] 	= str_dup(fread_word(fp));
+		ch->pcdata->alias_sub[count]	= str_dup(fread_word(fp));
+		count++;
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "Alias"))
+	    {
+		if (count >= MAX_ALIAS)
+		{
+		    fread_to_eol(fp);
+		    fMatch = TRUE;
+		    break;
 		}
 
-		if (!fMatch){
-			bugf("Fread_char: no match (%s).", word);
-			fread_to_eol(fp);
+		ch->pcdata->alias[count]        = str_dup(fread_word(fp));
+		ch->pcdata->alias_sub[count]    = fread_string(fp);
+		count++;
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "AC") || !str_cmp(word,"Armor"))
+	    {
+		fread_to_eol(fp);
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word,"ACs"))
+	    {
+		int i;
+
+		for (i = 0; i < 4; i++)
+		    ch->armor[i] = fread_number(fp);
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "Affc"))
+	    {
+		AFFECT_DATA af;
+		int sn;
+
+		sn = skill_lookup(fread_word(fp));
+		if (sn < 0)
+		    bugf("Fread_char: unknown skill.");
+		else
+		    af.type = sn;
+
+		af.where        = fread_number(fp);
+		af.level	= fread_number(fp);
+		af.duration	= fread_number(fp);
+		af.modifier	= fread_number(fp);
+		af.location	= fread_number(fp);
+		af.bitvector	= fread_number(fp);
+		af.caster_id	= fread_number(fp);
+		affect_to_char(ch, &af);
+		
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "AttrMod" ) || !str_cmp(word,"AMod"))
+	    {
+		int stat;
+		for (stat = 0; stat < MAX_STATS; stat ++)
+		    ch->mod_stat[stat] = fread_number(fp);
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "AttrPerm") || !str_cmp(word,"Attr"))
+	    {
+		int stat;
+
+		for (stat = 0; stat < MAX_STATS; stat++)
+		    ch->perm_stat[stat] = fread_number(fp);
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "AllowedIP"))
+	    {
+		char *tmp, fl[MAX_INPUT_LENGTH], *str = fread_string(fp);
+		NAME_LIST *ip;
+
+		for (tmp = one_argument(str, fl);
+		     fl[0] != '\0';
+		     tmp = one_argument(tmp, fl))
+		{
+		    ip = new_name_list();
+		    ip->name = str_dup(fl);
+
+		    ip->next = ch->pcdata->ips;
+		    ch->pcdata->ips = ip;
 		}
+
+		free_string(str);
+		fMatch = TRUE;
+	    }
+
+	    break;
+
+
+	case 'B':
+	    KEYS("Bamfin",	ch->pcdata->bamfin,	fread_string(fp));
+	    KEYS("Bamfout",	ch->pcdata->bamfout,	fread_string(fp));
+	    KEYS("Bin",		ch->pcdata->bamfin,	fread_string(fp));
+	    KEYS("Bout",	ch->pcdata->bamfout,	fread_string(fp));
+	    KEY("Bank",		ch->pcdata->bank,	fread_number(fp));
+	    KEY("Bounty", 	ch->pcdata->bounty,	fread_number(fp));
+	    KEY("BeacRoom", 	beac_room,		fread_number(fp));
+	    KEY("BeacTime", 	beac_time,		fread_number(fp));
+	    KEY("Bronze", 	ch->pcdata->bronze,		fread_number(fp));
+	    break;
+
+	case 'C':
+	    KEY("Class", ch->class, fread_number(fp));
+	    KEY("Count", ch->pcdata->count_entries_errors, fread_number(fp));
+	    KEY("Cla", ch->class, fread_number(fp));
+	    KEY("Comm",	ch->comm, fread_flag(fp));
+
+	    KEYS("Case1", ch->pcdata->cases[0], fread_string(fp));
+	    KEYS("Case2", ch->pcdata->cases[1], fread_string(fp));
+	    KEYS("Case3", ch->pcdata->cases[2], fread_string(fp));
+	    KEYS("Case4", ch->pcdata->cases[3], fread_string(fp));
+	    KEYS("Case5", ch->pcdata->cases[4], fread_string(fp));
+
+	    if (!str_cmp(word, "Clan"))
+	    {
+		char *tmp = fread_string(fp);
+		ch->clan = clan_lookup(tmp);
+		free_string(tmp);
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "Condition") || !str_cmp(word,"Cond"))
+	    {
+		ch->pcdata->condition[0] = fread_number(fp);
+		ch->pcdata->condition[1] = fread_number(fp);
+		ch->pcdata->condition[2] = fread_number(fp);
+		fMatch = TRUE;
+		break;
+	    }
+	    if (!str_cmp(word,"Cnd"))
+	    {
+		ch->pcdata->condition[0] = fread_number(fp);
+		ch->pcdata->condition[1] = fread_number(fp);
+		ch->pcdata->condition[2] = fread_number(fp);
+		ch->pcdata->condition[3] = fread_number(fp);
+		fMatch = TRUE;
+		break;
+	    }
+	    if (!str_cmp(word,"Conditions"))
+	    {
+		ch->pcdata->condition[0] = fread_number(fp);
+		ch->pcdata->condition[1] = fread_number(fp);
+		ch->pcdata->condition[2] = fread_number(fp);
+		ch->pcdata->condition[3] = fread_number(fp);
+		ch->pcdata->condition[4] = fread_number(fp);
+		ch->pcdata->condition[5] = fread_number(fp);
+		ch->pcdata->condition[6] = fread_number(fp);
+		ch->pcdata->condition[7] = fread_number(fp);
+		fMatch = TRUE;
+		break;
+	    }
+
+#if 1
+	    if(!str_cmp(word, "Coloura"))
+	    {
+		LOAD_COLOUR(text)
+		    LOAD_COLOUR(auction)
+		    LOAD_COLOUR(gossip)
+		    LOAD_COLOUR(music)
+		    LOAD_COLOUR(question)
+		    fMatch = TRUE;
+		break;
+	    }
+	    if(!str_cmp(word, "Colourb"))
+	    {
+		LOAD_COLOUR(answer)
+		    LOAD_COLOUR(quote)
+		    LOAD_COLOUR(quote_text)
+		    LOAD_COLOUR(immtalk_text)
+		    LOAD_COLOUR(immtalk_type)
+		    fMatch = TRUE;
+		break;
+	    }
+	    if(!str_cmp(word, "Colourc"))
+	    {
+		LOAD_COLOUR(info)
+		    LOAD_COLOUR(tell)
+		    LOAD_COLOUR(reply)
+		    LOAD_COLOUR(gtell_text)
+		    LOAD_COLOUR(gtell_type)
+		    fMatch = TRUE;
+		break;
+	    }
+	    if(!str_cmp(word, "Colourd"))
+	    {
+		LOAD_COLOUR(room_title)
+		    LOAD_COLOUR(room_text)
+		    LOAD_COLOUR(room_exits)
+		    LOAD_COLOUR(room_things)
+		    LOAD_COLOUR(prompt)
+		    fMatch = TRUE;
+		break;
+	    }
+	    if(!str_cmp(word, "Coloure"))
+	    {
+		LOAD_COLOUR(fight_death)
+		    LOAD_COLOUR(fight_yhit)
+		    LOAD_COLOUR(fight_ohit)
+		    LOAD_COLOUR(fight_thit)
+		    LOAD_COLOUR(fight_skill)
+		    fMatch = TRUE;
+		break;
+	    }
+	    if(!str_cmp(word, "Colourf"))
+	    {
+		LOAD_COLOUR(wiznet)
+		    LOAD_COLOUR(say)
+		    LOAD_COLOUR(say_text)
+		    LOAD_COLOUR(tell_text)
+		    LOAD_COLOUR(reply_text)
+		    fMatch = TRUE;
+		break;
+	    }
+	    if(!str_cmp(word, "Colourg"))
+	    {
+		LOAD_COLOUR(auction_text)
+		    LOAD_COLOUR(gossip_text)
+		    LOAD_COLOUR(music_text)
+		    LOAD_COLOUR(question_text)
+		    LOAD_COLOUR(answer_text)
+		    fMatch = TRUE;
+		break;
+	    }
+#endif
+
+	    break;
+	case 'D':
+	    KEY("Damroll",	ch->damroll,		fread_number(fp));
+	    KEY("Dam",		ch->damroll,		fread_number(fp));
+	    KEYS("Description",	ch->description,	fread_string(fp));
+	    KEYS("Desc",	ch->description,	fread_string(fp));
+	    if (!str_cmp(word, "Deat"))
+	    {
+		ch->pcdata->deaths_mob = fread_number(fp);
+		ch->pcdata->deaths_pc = fread_number(fp);
+		fMatch = TRUE;
+		break;
+	    }
+	    break;
+
+
+	case 'E':
+
+	    KEYS("Email",	ch->pcdata->email,		fread_string(fp));
+
+	    if (!str_cmp(word, "EmailKey"))
+	    {
+		char *tmp = fread_string(fp);
+
+		strlcpy(ch->pcdata->email_key, tmp, sizeof(ch->pcdata->email_key));
+		free_string(tmp);
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "End"))
+	    {
+		/* adjust hp mana move up  -- here for speed's sake */
+		percent = (current_time - lastlogoff) * 25 / (2 * 60 * 60);
+		ch->pcdata->lastlogof=(time_t) lastlogoff;
+		percent = UMIN(percent,100);
+
+		if (percent > 0 && !IS_AFFECTED(ch,AFF_POISON)
+		    &&  !IS_AFFECTED(ch,AFF_PLAGUE))
+		{
+		    ch->hit	+= (ch->max_hit - ch->hit) * percent / 100;
+		    ch->mana    += (ch->max_mana - ch->mana) * percent / 100;
+		    ch->move    += (ch->max_move - ch->move)* percent / 100;
+		}
+
+		if (beac_time != -1 && beac_room != -1)
+		{
+		    ROOM_INDEX_DATA *room;
+
+		    if ((room = get_room_index(beac_room)) != NULL)
+		    {
+			ch->pcdata->beacon = create_object(get_obj_index(OBJ_VNUM_BEACON),0);
+			ch->pcdata->beacon->timer = beac_time;
+			obj_to_room(ch->pcdata->beacon, room);
+		    }
+		}
+
+		return;
+	    }
+	    KEY("Exp",		ch->exp,		fread_number(fp));
+	    break;
+
+	case 'F':
+	    KEY("Freeze",	ch->pcdata->freeze,	fread_number(fp));
+	    KEY("Flee",		ch->pcdata->flees,	fread_number(fp));
+	    KEYS("FWho",	ch->pcdata->freeze_who,	fread_string(fp));
+
+	    if (!str_cmp( word, "Filter"))
+	    {
+		int i;
+		char *tmp, fl[MAX_INPUT_LENGTH], *str = fread_string(fp);
+
+		for (tmp = one_argument(str, fl), i = 0;
+		     fl[0] != '\0';
+		     tmp = one_argument(tmp, fl), i++)
+		{
+		    ch->pcdata->filter[i].ch = str_dup(fl);
+		}
+
+		free_string(str);
+		fMatch = TRUE;
+	    }
+	    break;
+
+	case 'G':
+	    KEY("Gold",		ch->gold,		fread_number(fp));
+	    KEY("GuildC",	ch->count_guild_attacks,fread_number(fp));
+	    KEYS("Grants",	ch->pcdata->grants,	fread_string(fp));
+	    KEYS("GenIP",	ch->pcdata->genip,	fread_string(fp));
+	    if (!str_cmp(word, "Group")  || !str_cmp(word,"Gr"))
+	    {
+		int gn;
+		char *temp;
+
+		temp = fread_word(fp) ;
+		gn = group_lookup(temp);
+		/* gn    = group_lookup(fread_word(fp)); */
+		if (gn < 0)
+		{
+		    bugf("Fread_char: unknown group. ");
+		}
+		else
+		    gn_add(ch,gn);
+		fMatch = TRUE;
+	    }
+	    break;
+
+	case 'H':
+	    KEY("Hitroll",	ch->hitroll,		fread_number(fp));
+	    KEY("HolyC",	ch->count_holy_attacks,	fread_number(fp));
+	    KEY("Hit",		ch->hitroll,		fread_number(fp));
+	    KEY("Home",		ch->pcdata->vnum_house,	fread_number(fp));
+	    KEYS("Host",	ch->pcdata->lasthost,	fread_string(fp));
+
+	    if (!str_cmp(word, "HpManaMove") || !str_cmp(word,"HMV"))
+	    {
+		ch->hit		= fread_number(fp);
+		ch->max_hit	= fread_number(fp);
+		ch->mana	= fread_number(fp);
+		ch->max_mana	= fread_number(fp);
+		ch->move	= fread_number(fp);
+		ch->max_move	= fread_number(fp);
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "HpManaMovePerm") || !str_cmp(word,"HMVP"))
+	    {
+		ch->pcdata->perm_hit	= fread_number(fp);
+		ch->pcdata->perm_mana   = fread_number(fp);
+		ch->pcdata->perm_move   = fread_number(fp);
+		fMatch = TRUE;
+		break;
+	    }
+
+	    break;
+
+	case 'I':
+	    KEY("Id",		ch->id,			fread_number(fp));
+	    KEY("InvisLevel",	ch->invis_level,	fread_number(fp));
+	    KEY("Inco",		ch->incog_level,	fread_number(fp));
+	    KEY("Invi",		ch->invis_level,	fread_number(fp));
+	    KEYS("IP",		ch->pcdata->lastip,	fread_string(fp));
+	    break;
+
+	case 'K':
+	    if (!str_cmp(word, "Kill"))
+	    {
+		ch->pcdata->kills_mob = fread_number(fp);
+		ch->pcdata->kills_pc = fread_number(fp);
+		fMatch = TRUE;
+		break;
+	    }
+	    break;
+
+	case 'L':
+	    KEY("LastLevel",	ch->pcdata->last_level, fread_number(fp));
+	    KEY("LLev",		ch->pcdata->last_level, fread_number(fp));
+	    KEY("Level",	ch->level,		fread_number(fp));
+	    KEY("Lev",		ch->level,		fread_number(fp));
+	    KEY("Levl",		ch->level,		fread_number(fp));
+	    KEY("LogO",		lastlogoff,		fread_number(fp));
+	    KEYS("LongDescr",	ch->long_descr,		fread_string(fp));
+	    KEYS("LostC",	ch->lost_command,	fread_string(fp));
+	    KEYS("LnD",		ch->long_descr,		fread_string(fp));
+	    break;
+
+	case 'M':
+	    KEY("MLvl",	ch->pcdata->max_level,	fread_number(fp));
+
+	case 'N':
+	    KEYS("Name",	ch->name,		fread_string(fp));
+	    KEY("Note",		ch->pcdata->last_note,	fread_number(fp));
+	    KEY("NoChan",	ch->pcdata->nochan,	fread_number(fp));
+	    KEY("NoNote",	ch->pcdata->nonotes,	fread_number(fp));
+	    KEY("NoTitl",	ch->pcdata->notitle,	fread_number(fp));
+	    KEYS("NPad",	ch->notepad,		fread_string(fp));
+
+	    if (!str_cmp(word,"Not"))
+	    {
+		char c;
+
+		ch->pcdata->last_note			= fread_number(fp);
+		ch->pcdata->last_idea			= fread_number(fp);
+		ch->pcdata->last_penalty		= fread_number(fp);
+		ch->pcdata->last_news			= fread_number(fp);
+		ch->pcdata->last_changes		= fread_number(fp);
+		if ((c = getc(fp)) != '\n')
+		{
+		    ungetc(c, fp);
+		    ch->pcdata->last_votes		= fread_number(fp);
+		}
+		fMatch = TRUE;
+		break;
+	    }
+	    break;
+
+	case 'O':
+	    KEY("OAlg",	ch->pcdata->orig_align,	fread_number(fp));
+	    KEYS("ONames",     ch->pcdata->old_names,  fread_string(fp));
+//	    KEY("ObjCountOut",	ch->pcdata->obj_count_out,	fread_number(fp));
+
+	case 'P':
+	    KEYS("Password",	ch->pcdata->pwd,	fread_string(fp));
+	    KEYS("Pass",	ch->pcdata->pwd,	fread_string(fp));
+	    KEY("Played",	ch->played,		fread_number(fp));
+	    KEY("Plyd",		ch->played,		fread_number(fp));
+	    KEY("Points",	ch->pcdata->points,	fread_number(fp));
+	    KEY("Pnts",		ch->pcdata->points,	fread_number(fp));
+	    KEY("Position",	ch->position,		fread_number(fp));
+	    KEY("Pos",		ch->position,		fread_number(fp));
+	    KEY("Practice",	ch->practice,		fread_number(fp));
+	    KEY("Prac",		ch->practice,		fread_number(fp));
+	    KEYS("Prompt",	ch->prompt,		fread_string(fp));
+	    KEYS("Prom",	ch->prompt,		fread_string(fp));
+	    KEYS("PreTitle",	ch->pcdata->pretitle,	fread_string(fp));
+	    KEY("Platinum", 	ch->pcdata->platinum,		fread_number(fp));
+	    break;
+	case 'Q':
+	    KEY("Quest_Curr",  ch->pcdata->quest_curr,  fread_number(fp));
+	    KEY("Quest_Accum", ch->pcdata->quest_accum, fread_number(fp));
+	    KEY("QuestNext",   ch->pcdata->nextquest,   fread_number(fp));
+	    KEY("QCountDown",  ch->pcdata->countdown,   fread_number(fp));
+	    KEY("QuestMob",    ch->pcdata->questmob,    fread_number(fp));
+	    KEY("QuestObj",    ch->pcdata->questobj,    fread_number(fp));
+	    KEY("QuestType",   ch->pcdata->quest_type,  fread_number(fp));
+
+	    if (!str_cmp(word, "QuestGiver"))
+	    {
+		CHAR_DATA *vch;
+		int vnum = fread_number(fp);
+
+		LIST_FOREACH(vch, &char_list, link)
+		    if (IS_NPC(vch) && vch->pIndexData->vnum == vnum)
+		    {
+			ch->pcdata->questgiver = vch;
+			break;
+		    }
+		fMatch = TRUE;
+	    }
+	    break;
+
+	case 'R':
+	    KEYS("RAnswer",   ch->pcdata->reg_answer,	fread_string(fp));
+
+	    if (!str_cmp(word, "Race"))
+	    {
+		char *tmp = fread_string(fp);
+		ch->race = race_lookup(tmp);
+		free_string(tmp);
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "Room"))
+	    {
+		ch->in_room = get_room_index(fread_number(fp));
+		if (ch->in_room == NULL)
+		    ch->in_room = get_room_index(ROOM_VNUM_LIMBO);
+		fMatch = TRUE;
+		break;
+	    }
+
+	    break;
+
+	case 'S':
+	    KEY("SavingThrow",	ch->saving_throw,	fread_number(fp));
+	    KEY("Save",	ch->saving_throw,	fread_number(fp));
+	    KEY("Scro",	ch->lines,		fread_number(fp));
+	    KEY("Sex",		ch->sex,		fread_number(fp));
+	    KEY("Style",	ch->style,		fread_number(fp));
+	    KEYS("ShortDescr",	ch->short_descr,	fread_string(fp));
+	    KEYS("ShD",		ch->short_descr,	fread_string(fp));
+	    KEY("Sec",         ch->pcdata->security,	fread_number(fp));	/* OLC */
+	    KEY("Silv",        ch->silver,             fread_number(fp));
+	    KEY("Successed",        ch->pcdata->successed,             fread_number(fp));
+	    KEYS("Spou",        ch->pcdata->spouse,     fread_string(fp));
+
+	    if (!str_cmp(word, "Skill") || !str_cmp(word,"Sk"))
+	    {
+		int sn;
+		int16_t value;
+		int32_t over;
+		char *temp;
+
+		value = fread_number(fp);
+		if (ch->version < 6)
+		    over = 0;
+		else
+		    over = fread_number(fp);
+
+		temp = fread_word(fp) ;
+		sn = skill_lookup(temp);
+		/* sn    = skill_lookup(fread_word(fp)); */
+		if (sn < 0)
+		{
+		    bugf("Fread_char: unknown skill [%s].", temp);
+		}
+		else
+		{
+		    ch->pcdata->learned[sn] = value;
+		    ch->pcdata->over_skill[sn] = over;
+		}
+		fMatch = TRUE;
+	    }
+
+	    break;
+
+	case 'T':
+	    KEY("TrueSex",     ch->pcdata->true_sex,  	fread_number(fp));
+	    KEY("TSex",	ch->pcdata->true_sex,   fread_number(fp));
+	    KEY("Trai",	ch->train,		fread_number(fp));
+	    KEY("Trust",	ch->trust,		fread_number(fp));
+	    KEY("Tru",		ch->trust,		fread_number(fp));
+	    KEY("TempRIP",	ch->pcdata->temp_RIP,		fread_number(fp));
+
+	    if (!str_cmp(word, "Title")  || !str_cmp(word, "Titl"))
+	    {
+		free_string(ch->pcdata->title);
+		ch->pcdata->title = fread_string(fp);
+		if (ch->pcdata->title[0] != '.' && ch->pcdata->title[0] != ','
+		    &&  ch->pcdata->title[0] != '!' && ch->pcdata->title[0] != '?')
+		{
+		    sprintf(buf, " %s", ch->pcdata->title);
+		    free_string(ch->pcdata->title);
+		    ch->pcdata->title = str_dup(buf);
+		}
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "TrainHM"))
+	    {
+		ch->pcdata->train_hit	= fread_number(fp);
+		ch->pcdata->train_mana	= fread_number(fp);
+		fMatch = TRUE;
+		break;
+	    }
+
+	    break;
+
+	case 'V':
+	    KEY("Version",     ch->version,		fread_number (fp));
+	    KEY("Vers",	ch->version,		fread_number (fp));
+	    if (!str_cmp(word, "Vnum"))
+	    {
+		ch->pIndexData = get_mob_index(fread_number(fp));
+		fMatch = TRUE;
+		break;
+	    }
+
+	    if (!str_cmp(word, "Vizited"))
+	    {
+		uLong comprLen = top_vnum;
+		Bytef *compr;
+		int i, size;
+		Bytef *tmp;
+
+		size = fread_number(fp);
+
+		tmp = malloc(size);
+
+		for (i = 0; i < size; i++)
+		    tmp[i] = fgetc(fp);
+
+		compr = malloc(comprLen);
+
+		uncompress(compr, &comprLen, tmp, size); 
+
+		ch->pcdata->visited_size = comprLen;
+		ch->pcdata->visited = alloc_mem(comprLen);
+		memcpy(ch->pcdata->visited, compr, comprLen);
+
+		free(compr);
+		free(tmp);
+
+		fMatch = TRUE;
+		break;
+	    }
+	    if (!str_cmp(word, "VizitP"))
+	    {
+		fread_number(fp);
+
+		fMatch = TRUE;
+		break;
+	    }
+
+	    break;
+
+	case 'W':
+	    KEY("Wimpy",	ch->wimpy,		fread_number(fp));
+	    KEY("Wimp",	ch->wimpy,		fread_number(fp));
+	    KEY("Wizn",	ch->wiznet,		fread_flag(fp));
+	    KEYS("WarC",	ch->war_command,	fread_string(fp));
+	    KEY("WarOn",	ch->war_command_on,	fread_number(fp));
+	    break;
+	}
+
+	if (!fMatch)
+	{
+	    bugf("Fread_char: no match (%s).", word);
+	    fread_to_eol(fp);
+	}
     }
 }
 
@@ -2783,7 +2812,5 @@ void delete_chest(long id)
 
     return;
 }
-
-
 
 /* charset=cp1251 */

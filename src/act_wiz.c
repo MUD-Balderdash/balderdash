@@ -26,10 +26,10 @@
 
 #include <sys/types.h>
 #include <sys/time.h>
-
+#ifndef WIN32
 #include <netinet/in.h>
 #include <arpa/inet.h>
-
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -38,7 +38,9 @@
 #include <limits.h>
 #include <unistd.h>
 
-
+#ifdef WIN32
+#include <windows.h>
+#endif
 
 #include "merc.h"
 #include "interp.h"
@@ -47,6 +49,8 @@
 #include "olc.h"
 #include "config.h"
 
+//static char const rcsid[] =
+//    "$Id: act_wiz.c,v 1.159.2.108 2014/02/02 20:44:22 mud Exp $";
 
 #define MAX_DESCRIPTORS 256
 
@@ -66,8 +70,7 @@ struct quest_type immquest =
     1,
     1,
     1,
-	NULL
-
+    NULL
 };
 
 int reboot_time = 0;
@@ -773,40 +776,47 @@ void do_nopk(CHAR_DATA *ch, char *argument)
     return;
 }
 
-void do_success(CHAR_DATA *ch, char *argument) {
+void do_success(CHAR_DATA *ch, char *argument)
+{
     char arg[MAX_INPUT_LENGTH], buf[MAX_STRING_LENGTH];
     CHAR_DATA *victim;
 
     one_argument(argument, arg);
-    if (arg[0] == '\0') {
-		send_to_char("Одобрить кого?\n\r", ch);
-		return;
+    if (arg[0] == '\0')
+    {
+	send_to_char("Одобрить кого?\n\r", ch);
+	return;
     }
 
-    if ((victim = get_char_world(ch, arg)) == NULL){
-		send_to_char("Таких здесь нет.\n\r", ch);
-		return;
+    if ((victim = get_char_world(ch, arg)) == NULL)
+    {
+	send_to_char("Таких здесь нет.\n\r", ch);
+	return;
     }
 
-    if (IS_NPC(victim)){
-		send_to_char("Только не моба.\n\r", ch);
-		return;
+    if (IS_NPC(victim))
+    {
+	send_to_char("Только не моба.\n\r", ch);
+	return;
     }
 
-    if (get_trust(victim) > get_trust(ch)){
-		send_to_char("Не получилось.\n\r", ch);
-		return;
+    if (get_trust(victim) > get_trust(ch))
+    {
+	send_to_char("Не получилось.\n\r", ch);
+	return;
     }
 
-
-    if (victim->pcdata->successed == 0){
+    if (victim->pcdata->successed == 0)
+    {
 		victim->pcdata->successed = 1;
 		send_to_char("{RБоги одобрили твое пребывание в этом мире.{x\n\r", victim);
 		sprintf(buf, "$N одобрил %s", cases(victim->name, 1));
 		wiznet(buf, ch, NULL, WIZ_PENALTIES, WIZ_SECURE, 0);
 		send_to_char("Одобрение прошло успешно.\n\r", ch);
 		save_char_obj(victim, FALSE);
-    } else {
+    }
+    else
+    {
 		victim->pcdata->successed = 0;
 		send_to_char("{RБоги перестали одобрять твое пребывание в этом мире.{x\n\r", victim);
 		sprintf(buf, "$N снял одобрение %s", cases(victim->name, 1));
@@ -1014,7 +1024,6 @@ void do_echo(CHAR_DATA *ch, char *argument)
 	{
 	    if (get_trust(d->character) >= get_trust(ch))
 		send_to_char("{WGlobal>{x ", d->character);
-	    
 	    send_to_char(argument, d->character);
 	    send_to_char("{x\n\r",   d->character);
 	}
@@ -1104,6 +1113,31 @@ void do_pecho(CHAR_DATA *ch, char *argument)
     send_to_char("{x\n\r", ch);
 }
 
+/* Аналог get_obj_world() специально для wiz commands.
+ * С оригинальным get_obj_world() невозможно манипулировать объектом,
+ * находящимся где-то в мире, имеющим порядковый номер 1 в "гдеобъект",
+ * и если ты имеешь предмет с таким же именем (все функции обращаются
+ * к объекту в твоем инвентаре, а не искомому).
+ */
+
+OBJ_DATA *get_obj_world2(CHAR_DATA *ch, char *argument)
+{
+    char arg[MAX_INPUT_LENGTH];
+    OBJ_DATA *obj;
+    int number;
+    int count = 0;
+
+    number = number_argument(argument, arg);
+
+    for (obj = object_list; obj != NULL; obj = obj->next)
+    {
+	if (!is_name(arg, obj->name))
+	    continue;
+	if (++count == number)
+	    return obj;
+    }
+    return NULL;
+}
 
 ROOM_INDEX_DATA *find_location(CHAR_DATA *ch, char *arg)
 {
@@ -1116,7 +1150,7 @@ ROOM_INDEX_DATA *find_location(CHAR_DATA *ch, char *arg)
     if ((victim = get_char_world(ch, arg)) != NULL)
 	return victim->in_room;
 
-    if ((obj = get_obj_world(ch, arg)) != NULL)
+    if ((obj = get_obj_world2(ch, arg)) != NULL)
 	return obj->in_room;
 
     return NULL;
@@ -1190,7 +1224,7 @@ void do_transfer(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	if (room_is_private(location, MOUNTED(victim))&&  get_trust(ch) < MAX_LEVEL)
+	if (room_is_private(location, MOUNTED(victim)) && get_trust(ch) < LEVEL_IMMORTAL)
 	{
 	    send_to_char("Это место сейчас занято.\n\r", ch);
 	    return;
@@ -1271,7 +1305,7 @@ void do_at(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (room_is_private(location, NULL) &&  get_trust(ch) < MAX_LEVEL)
+    if (room_is_private(location, NULL) && get_trust(ch) < LEVEL_IMMORTAL)
     {
 	send_to_char("Эта комната сейчас занята.\n\r", ch);
 	return;
@@ -1337,7 +1371,7 @@ void do_goto(CHAR_DATA *ch, char *argument)
 	count++;
 
     if (room_is_private(location, MOUNTED(ch))
-	&& (count > 1 || get_trust(ch) < MAX_LEVEL))
+	&& count > 1 && get_trust(ch) < LEVEL_IMMORTAL)
     {
 	send_to_char("Эта комната сейчас занята.\n\r", ch);
 	return;
@@ -1353,23 +1387,8 @@ void do_goto(CHAR_DATA *ch, char *argument)
 	    if (ch->pcdata != NULL && ch->pcdata->bamfout[0] != '\0')
 		act("$t", ch, ch->pcdata->bamfout, rch, TO_VICT);
 	    else
-		act("$n исчезает в клубах дыма.", ch, NULL, rch, TO_VICT);
+		act("$n исчезает в легкой дымке.", ch, NULL, rch, TO_VICT);
 	}
-    }
-
-    char_from_room(ch);
-
-    if (ch->pet != NULL)
-    {
-	char_from_room (ch->pet);
-	char_to_room (ch->pet, location, TRUE);
-    }
-
-    if (MOUNTED(ch))
-    {
-	char_from_room(MOUNTED(ch));
-	char_to_room(MOUNTED(ch), location, TRUE);
-	send_to_char("Твой всадник - бессмертный, и прыгнул куда-то, поэтому ты следуешь за ним.\n\r", MOUNTED(ch));
     }
 
     LIST_FOREACH_SAFE(rch, &location->people, room_link, safe_rch)
@@ -1377,10 +1396,30 @@ void do_goto(CHAR_DATA *ch, char *argument)
 	if (get_trust(rch) >= ch->invis_level)
 	{
 	    if (ch->pcdata != NULL && ch->pcdata->bamfin[0] != '\0')
-		act("$t", rch, ch->pcdata->bamfin, ch, TO_CHAR);
+	    {
+		act("$t", ch, ch->pcdata->bamfin, rch, TO_VICT);
+	    }
 	    else
 		act("$n появляется в клубах дыма.", ch, NULL, rch, TO_VICT);
 	}
+    }
+
+// char_from_room(ch) было до LIST_FOREACH_SAFE, в результате этот цикл не работал.
+// Перемещено после цикла, как это сделано в do_transfer(). 20211101
+
+    char_from_room(ch);
+
+    if (ch->pet != NULL)
+    {
+	char_from_room(ch->pet);
+	char_to_room(ch->pet, location, TRUE);
+    }
+
+    if (MOUNTED(ch))
+    {
+	char_from_room(MOUNTED(ch));
+	char_to_room(MOUNTED(ch), location, TRUE);
+	send_to_char("Твой всадник - бессмертный, и прыгнул куда-то, поэтому ты следуешь за ним.\n\r", MOUNTED(ch));
     }
 
     char_to_room(ch, location, TRUE);
@@ -1444,6 +1483,9 @@ void do_violate(CHAR_DATA *ch, char *argument)
 }
 
 /* RT to replace the 3 stat commands */
+/* Добавлена подкоманда ohere/оздесь (то же что и obj/объект,
+но ищется не во всем мире, а только у вызывающего команду) */
+
 void do_stat(CHAR_DATA *ch, char *argument)
 {
     char arg[MAX_INPUT_LENGTH], arg_all[MIL];
@@ -1458,10 +1500,12 @@ void do_stat(CHAR_DATA *ch, char *argument)
 	send_to_char("Syntax:\n\r", ch);
 	send_to_char("  stat <name>\n\r", ch);
 	send_to_char("  stat obj <name>\n\r", ch);
+	send_to_char("  stat ohere <name>\n\r", ch);
 	send_to_char("  stat mob <name>\n\r", ch);
 	send_to_char("  stat room <number>\n\r", ch);
 	send_to_char("  статистика <name>\n\r", ch);
 	send_to_char("  статистика объект <name>\n\r", ch);
+	send_to_char("  статистика оздесь <name>\n\r", ch);
 	send_to_char("  статистика моб <name>\n\r", ch);
 	send_to_char("  статистика комната <number>\n\r", ch);
 	return;
@@ -1476,10 +1520,19 @@ void do_stat(CHAR_DATA *ch, char *argument)
 
     if (!str_cmp(arg, "obj") || !str_prefix(arg, "объект"))
     {
-	if ((obj = get_obj_world(ch, argument)) != NULL)
+	if ((obj = get_obj_world2(ch, argument)) != NULL)
 	    do_ostat(ch, obj);
 	else
 	    printf_to_char("Объект не найден.\n\r", ch);
+	return;
+    }
+
+    if (!str_cmp(arg, "ohere") || !str_prefix(arg, "оздесь"))
+    {
+	if ((obj = get_obj_here(ch, NULL, argument)) != NULL)
+	    do_ostat(ch, obj);
+	else
+	    printf_to_char("Объект не найден ни у тебя ни в этой комнате.\n\r", ch);
 	return;
     }
 
@@ -1588,7 +1641,7 @@ void do_rstat(CHAR_DATA *ch, ROOM_INDEX_DATA *location)
 	if (can_see(ch, rch))
 	{
 	    one_argument(rch->name, buf);
-	    sprintf(buf2, " %s[%d] ", buf, IS_NPC(rch) ? rch->pIndexData->vnum : 0);
+	    snprintf(buf2, MAX_STRING_LENGTH, " %s[%d] ", buf, IS_NPC(rch) ? rch->pIndexData->vnum : 0);
 	    send_to_char(buf2, ch);
 	}
     }
@@ -1597,7 +1650,7 @@ void do_rstat(CHAR_DATA *ch, ROOM_INDEX_DATA *location)
     for (obj = location->contents; obj; obj = obj->next_content)
     {
 	one_argument(obj->name, buf);
-	sprintf(buf2, " %s[%d]", buf, obj->pIndexData->vnum);
+	snprintf(buf2, MAX_STRING_LENGTH, " %s[%d]", buf, obj->pIndexData->vnum);
 	send_to_char(buf2, ch);
     }
     send_to_char(".\n\r", ch);
@@ -1645,8 +1698,8 @@ void do_ostat(CHAR_DATA *ch, OBJ_DATA *obj)
     AFFECT_DATA *paf;
     int i;
 
-    printf_to_char("Name(s): %s Count: {c%d{x\n\r",
-		   ch, obj->name, obj->pIndexData->count);
+    printf_to_char("Name(s): %s ID: %ld Count: {c%d{x\n\r",
+		   ch, obj->name, obj->id, obj->pIndexData->count);
 
     printf_to_char("Vnum: {y%d{x  Format: %s  Type: %s  Resets: %d\n\r",
 		   ch, obj->pIndexData->vnum, obj->pIndexData->new_format ? "new" : "old",
@@ -1688,7 +1741,7 @@ void do_ostat(CHAR_DATA *ch, OBJ_DATA *obj)
 
     printf_to_char("In room: {y%d{x  In object: {g%s{x  "
 		   "Wear_loc: {y%d{x\n\rCarried by: {c%s{x  Owner: {c%s{x Person: {c%s{x\n\r",
-		   ch, obj->in_room == NULL ? 0 : obj->in_room->vnum,
+		   ch, obj->in_room == NULL ? obj->in_obj == NULL ? 0 : obj->in_obj->in_room == NULL ? (obj->in_obj->in_obj == NULL ? 0 : obj->in_obj->in_obj->in_room == NULL ? 0 : obj->in_obj->in_obj->in_room->vnum) : obj->in_obj->in_room->vnum : obj->in_room->vnum,
 		   obj->in_obj == NULL ? "(none)" : obj->in_obj->short_descr,
 		   obj->wear_loc,
 		   obj->carried_by == NULL ? "(none)" :
@@ -1912,6 +1965,9 @@ void do_ostat(CHAR_DATA *ch, OBJ_DATA *obj)
 		break;
 	    }
 	}
+	    else if (paf->location == APPLY_SKILL && paf->where == TO_OBJECT)
+		    printf_to_char("{yModified skill %s.{x\n",
+				   ch, get_skill_name(ch, paf->type, TRUE));
     }
 
     if (!obj->enchanted && !obj->pIndexData->edited)
@@ -1943,6 +1999,9 @@ void do_ostat(CHAR_DATA *ch, OBJ_DATA *obj)
 		    break;
 		}
 	    }
+	    else if (paf->location == APPLY_SKILL && paf->where == TO_OBJECT)
+		    printf_to_char("{yModified skill %s.{x\n",
+				   ch, get_skill_name(ch, paf->type, TRUE));
 	}
 
     if (is_limit(obj) != -1)
@@ -2041,15 +2100,16 @@ void do_mstat(CHAR_DATA *ch, CHAR_DATA *victim)
     }
 
     sprintf(buf,
-	    "Lv: {y%d(%d){x  Class: {y%s{x  Align: {y%d  {wOriginal_Align: {y%d  {wGold: {Y%ld  {wSilver: {W%ld\n\r{wExp: {Y%d  {wPerLevel: {y%d Platinum: {Y%d{x Bronze: {r%d{x\n\r",
+	    "Lv: {y%d(%d){x  Class: {y%s{x  Align: {y%d  {wOriginal_Align: {y%d  {wGold: {Y%ld  {wSilver: {W%ld\n\r{wExp: {Y%d  {wPerLevel: {y%d Platinum: {Y%d{x Bronze: {r%d{x Bank: {W%ld{x\n\r",
 	    victim->level, IS_NPC(victim) ? victim->level : victim->pcdata->max_level,
-	    IS_NPC(victim) ? "mobile" : class_table[victim->classid].name,
+	    IS_NPC(victim) ? "mobile" : class_table[victim->class].name,
 	    victim->alignment,
 	    !IS_NPC(victim) ? victim->pcdata->orig_align : 0,
 	    victim->gold, victim->silver, victim->exp,
 	    (!IS_NPC(victim) && !IS_IMMORTAL(victim)) ? exp_per_level(victim, victim->pcdata->points) : 0,
 	    !IS_NPC(victim) ? victim->pcdata->platinum : 0,		
-	    !IS_NPC(victim) ? victim->pcdata->bronze : 0)	;
+	    !IS_NPC(victim) ? victim->pcdata->bronze : 0,
+	    !IS_NPC(victim) ? victim->pcdata->bank : 0)	;
     send_to_char(buf, ch);
 
     sprintf(buf, "Armor: pierce: %d  bash: %d  slash: %d  other: %d\n\r",
@@ -2059,7 +2119,10 @@ void do_mstat(CHAR_DATA *ch, CHAR_DATA *victim)
 
     sprintf(buf,
 	    "Hit: {y%d  {wDam: {y%d  {wSaves: {g%d  {wSize: %s  Position: {y%s  {wWimpy: {r%d{w\n\r",
+/* отображаем реальные савесы. 20211121
 	    (int) GET_HITROLL(victim), (int) GET_DAMROLL(victim), (int) (IS_NPC(victim) ? victim->saving_throw : ((1.15+((victim->saving_throw/2)*0.005))*victim->saving_throw)),
+*/
+	    (int) GET_HITROLL(victim), (int) GET_DAMROLL(victim), (int) victim->saving_throw,
 	    size_table[victim->size].name, position_table[victim->position].name,
 	    victim->wimpy);
     send_to_char(buf, ch);
@@ -2082,11 +2145,12 @@ void do_mstat(CHAR_DATA *ch, CHAR_DATA *victim)
     if (!IS_NPC(victim))
     {
 	sprintf(buf,
-		"Thirst: %d  Hunger: %d  Full: %d  Drunk: %d\n\r",
+		"Thirst: %d  Hunger: %d  Full: %d  Drunk: %d  Insanity: %d\n\r",
 		victim->pcdata->condition[COND_THIRST],
 		victim->pcdata->condition[COND_HUNGER],
 		victim->pcdata->condition[COND_FULL],
-		victim->pcdata->condition[COND_DRUNK]);
+		victim->pcdata->condition[COND_DRUNK],
+		victim->pcdata->condition[COND_INSANITY]);
 	send_to_char(buf, ch);
     }
 
@@ -2258,10 +2322,11 @@ void do_mstat(CHAR_DATA *ch, CHAR_DATA *victim)
 
 	for (mem = victim->memory; mem; mem = mem->next)
 	{
-	    sprintf(buf, "Memory: {r%s{x\n\r",
-		    (gch = pc_id_lookup(mem->id))
-		    ? gch->name : "{R(жертвы нет в Мире)");
-	    send_to_char(buf, ch);
+		if ((gch = pc_id_lookup(mem->id)))
+			sprintf(buf, "Memory: {r%s{x\n\r", gch->name);
+		else
+			sprintf(buf, "Memory: {rID%d{x\n\r", mem->id);
+		send_to_char(buf, ch);
 	}
     }
 
@@ -2273,7 +2338,7 @@ void do_mstat(CHAR_DATA *ch, CHAR_DATA *victim)
 	if (paf->where != TO_RESIST)
 	{
 	    strlcpy(buf2, flag_string(affect_flags, paf->bitvector, TRUE), sizeof(buf2));
-	    sprintf(buf, "Spell: '%s' modifies %s by %d for %d hours with "
+	    snprintf(buf, MAX_STRING_LENGTH, "Spell: '%s' modifies %s by %d for %d hours with "
 		    "bits %s, level %d, caster %s.\n\r",
 		    paf->type > 0 ? skill_table[(int) paf->type].name : "",
 		    flag_string(apply_flags, paf->location, TRUE),
@@ -2466,7 +2531,7 @@ void do_owhere(CHAR_DATA *ch, char *argument)
 
     if (argument[0] == '\0')
     {
-	send_to_char("Найти что?\n\r", ch);
+	send_to_char("Синтаксис: гдеобъект <название>\n\r           гдеобъект <внум>\n\r", ch);
 	free_buf(buffer);
 	return;
     }
@@ -2502,18 +2567,18 @@ void do_owhere(CHAR_DATA *ch, char *argument)
 	if (in_obj->carried_by != NULL && can_see(ch, in_obj->carried_by)
 	    && in_obj->carried_by->in_room != NULL)
 	{
-	    sprintf(buf, "%3d) %s%s is carried by %s [Room %d]\n\r",
-		    number, obj->short_descr, buf1, PERS(in_obj->carried_by, ch, 0),
+	    sprintf(buf, "%3d) %s%s [%d] is carried by %s [Room %d]\n\r",
+		    number, obj->short_descr, buf1, obj->pIndexData->vnum, PERS(in_obj->carried_by, ch, 0),
 		    in_obj->carried_by->in_room->vnum);
 	}
 	else if (in_obj->in_room != NULL && can_see_room(ch, in_obj->in_room))
 	{
-	    sprintf(buf, "%3d) %s%s is in %s [Room %d]\n\r",
-		    number, obj->short_descr, buf1, in_obj->in_room->name,
+	    sprintf(buf, "%3d) %s%s [%d] is in %s [Room %d]\n\r",
+		    number, obj->short_descr, buf1, obj->pIndexData->vnum, in_obj->in_room->name,
 		    in_obj->in_room->vnum);
 	}
 	else
-	    sprintf(buf, "%3d) %s%s is somewhere\n\r", number, obj->short_descr, buf1);
+	    sprintf(buf, "%3d) %s%s [%d] is somewhere\n\r", number, obj->short_descr, buf1, obj->pIndexData->vnum);
 
 	buf[0] = UPPER(buf[0]);
 	add_buf(buffer, buf);
@@ -2918,7 +2983,7 @@ void do_switch(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    sprintf(buf, "$N переключается в %s", cases(victim->short_descr, 1));
+    sprintf(buf, "$N переключается в %s", cases(victim->short_descr, 3));
     wiznet(buf, ch, NULL, WIZ_SWITCHES, WIZ_SECURE, get_trust(ch));
 
     ch->desc->character = victim;
@@ -3202,6 +3267,9 @@ void do_mload(CHAR_DATA *ch, char *argument)
 	return;
     }
 
+    if (!num)
+	return;
+
     for (i = 0; i < num; i++)
     {
 	victim = create_mobile(pMobIndex);
@@ -3210,7 +3278,8 @@ void do_mload(CHAR_DATA *ch, char *argument)
     act("$n создает $N3!", ch, NULL, victim, TO_ROOM);
     sprintf(buf, "$N загружает %d %s.", num, cases(victim->short_descr, 3));
     wiznet(buf, ch, NULL, WIZ_LOAD, WIZ_SECURE, get_trust(ch));
-    send_to_char("Ok.\n\r", ch);
+    sprintf(buf, "Ты загружаешь %d %s.\n\r", num, cases(victim->short_descr, 3));
+    send_to_char(buf, ch);
     return;
 }
 
@@ -3260,6 +3329,9 @@ void do_oload(CHAR_DATA *ch, char *argument)
     if (is_number(arg2))
 	num = atoi(arg2);
 
+    if (!num)
+	return;
+
     for (i = 0; i < num ; i++)
     {
 	obj = create_object(pObjIndex, level);
@@ -3277,9 +3349,10 @@ void do_oload(CHAR_DATA *ch, char *argument)
     }
 
     act("$n создает $p6!", ch, obj, NULL, TO_ROOM);
-    sprintf(buf, "$N загружает %d %s.", num, cases(obj->short_descr, 3));
+    sprintf(buf, "$N загружает %d %s.", num, cases(obj->short_descr, 6));
     wiznet(buf, ch, NULL, WIZ_LOAD, WIZ_SECURE, get_trust(ch));
-    send_to_char("Ok.\n\r", ch);
+    sprintf(buf, "Ты загружаешь %d %s.\n\r", num, cases(obj->short_descr, 6));
+    send_to_char(buf, ch);
     return;
 }
 
@@ -3863,9 +3936,10 @@ void do_peace(CHAR_DATA *ch, char *argument)
 	    stop_fighting(rch, TRUE);
 	if (IS_NPC(rch) && IS_SET(rch->act, ACT_AGGRESSIVE))
 	    REMOVE_BIT(rch->act, ACT_AGGRESSIVE);
+	mob_forget(rch, ch, MEM_ANY);
     }
 
-    send_to_char("Ok.\n\r", ch);
+    send_to_char("Да будет мир.\n\r", ch);
     return;
 }
 
@@ -3948,8 +4022,8 @@ void do_slookup(CHAR_DATA *ch, char *argument)
     return;
 }
 
+bool is_set_local_obj; //dirty hack to provide choosing between searching objects by get_obj_world() and by get_obj_here(); 20210726
 /* RT set replaces sset, mset, oset, and rset */
-
 void do_set(CHAR_DATA *ch, char *argument)
 {
     char arg[MAX_INPUT_LENGTH];
@@ -3959,10 +4033,13 @@ void do_set(CHAR_DATA *ch, char *argument)
     if (arg[0] == '\0')
     {
 	send_to_char("Syntax:\n\r", ch);
-	send_to_char("  set mob   <name> <field> <value>\n\r", ch);
-	send_to_char("  set obj   <name> <field> <value>\n\r", ch);
-	send_to_char("  set room  <room> <field> <value>\n\r", ch);
-	send_to_char("  set skill <name> <spell or skill> <value>\n\r", ch);
+	send_to_char("  set mob <name> <field> <value>\n\r", ch);
+	send_to_char("  set char <name> <field> <value>\n\r", ch);
+	send_to_char("  set object <name> <field> <value>\n\r", ch);
+	send_to_char("  set ohere <name> <field> <value>\n\r", ch);
+	send_to_char("  set room <room> <field> <value>\n\r", ch);
+	send_to_char("  set skill <name> <skill> <value>\n\r", ch);
+	send_to_char("  set spell <name> <spell> <value>\n\r", ch);
 	return;
     }
 
@@ -3980,6 +4057,14 @@ void do_set(CHAR_DATA *ch, char *argument)
 
     if (!str_prefix(arg, "object"))
     {
+	is_set_local_obj = FALSE;
+	do_function(ch, &do_oset, argument);
+	return;
+    }
+
+    if (!str_prefix(arg, "ohere"))
+    {
+	is_set_local_obj = TRUE;
 	do_function(ch, &do_oset, argument);
 	return;
     }
@@ -4058,7 +4143,10 @@ void do_sset(CHAR_DATA *ch, char *argument)
 	for (sn = 0; sn < max_skills; sn++)
 	{
 	    if (skill_table[sn].name != NULL)
-		victim->pcdata->learned[sn]	= value;
+// set skill all устанавливает теперь только уже доступные чару умения 20220210
+// Недоступные (недокупленные) можно установить индивидуально (set skill <skill>)
+		if (victim->pcdata->learned[sn] > 0)
+		    victim->pcdata->learned[sn] = value;
 	}
     }
     else
@@ -4087,12 +4175,13 @@ void do_mset(CHAR_DATA *ch, char *argument)
     if (arg1[0] == '\0' || arg2[0] == '\0' || arg3[0] == '\0')
     {
 	send_to_char("Syntax:\n\r", ch);
+	send_to_char("  set mob <name> <field> <value>\n\r", ch);
 	send_to_char("  set char <name> <field> <value>\n\r", ch);
-	send_to_char("  Field being one of:\n\r",			ch);
-	send_to_char("    str int wis dex con sex class level\n\r",	ch);
+	send_to_char("  Field being one of:\n\r", ch);
+	send_to_char("    str int wis dex con sex class level\n\r", ch);
 	send_to_char("    race group gold silver hp mana move prac\n\r", ch);
-	send_to_char("    align train thirst hunger drunk full security\n\r", ch);
-	send_to_char("    pwd platinum bronze bank\n\r", ch);
+	send_to_char("    align train thirst hunger drunk full insanity security\n\r", ch);
+	send_to_char("    pwd platinum bronze bank timer\n\r", ch);
 	return;
     }
 
@@ -4128,11 +4217,16 @@ void do_mset(CHAR_DATA *ch, char *argument)
 	else
     if (!str_cmp(arg2, "platinum"))
     {
-		if (value < 0 || value > 1000)
+		if (value < 0 || value > 1000000)
 		{
-	    	sprintf(buf, "platinum range is 0 to 1000.\n\r");
-	    	send_to_char(buf, ch);
-	    	return;
+			sprintf(buf, "platinum range is 0 to 1 000 000.\n\r");
+			send_to_char(buf, ch);
+			return;
+		}
+		if (IS_NPC(victim))
+		{
+			send_to_char("Мобам платина не положена.\n\r", ch);
+			return;
 		}
 		victim->pcdata->platinum = value;
     }
@@ -4141,20 +4235,30 @@ void do_mset(CHAR_DATA *ch, char *argument)
     {
 		if (value < 0 || value > 1000000)
 		{
-	    	sprintf(buf, "bank range is 0 to 1 000 000.\n\r");
-	    	send_to_char(buf, ch);
-	    	return;
+			sprintf(buf, "bank range is 0 to 1 000 000.\n\r");
+			send_to_char(buf, ch);
+			return;
+		}
+		if (IS_NPC(victim))
+		{
+			send_to_char("Мобы не умеют пользоваться банком.\n\r", ch);
+			return;
 		}
 		victim->pcdata->bank = value;
     }
 	else
     if (!str_cmp(arg2, "bronze"))
     {
-		if (value < 0 || value > 1000)
+		if (value < 0 || value > 1000000)
 		{
-	    	sprintf(buf, "bronze range is 0 to 1000.\n\r");
-	    	send_to_char(buf, ch);
-	    	return;
+			sprintf(buf, "bronze range is 0 to 1 000 000.\n\r");
+			send_to_char(buf, ch);
+			return;
+		}
+		if (IS_NPC(victim))
+		{
+			send_to_char("Мобам бронза не положена.\n\r", ch);
+			return;
 		}
 		victim->pcdata->bronze = value;
     }
@@ -4166,13 +4270,28 @@ void do_mset(CHAR_DATA *ch, char *argument)
 			send_to_char("Только не имморталу.\n\r", ch);
 			return;
 		}
+		if (IS_NPC(victim))
+		{
+			send_to_char("Только не мобу.\n\r", ch);
+			return;
+		}
 
-	    free_string(victim->pcdata->pwd);
-    	victim->pcdata->pwd = str_dup(arg3);
-    	save_char_obj(victim, FALSE);
+		free_string(victim->pcdata->pwd);
+		victim->pcdata->pwd = str_dup(arg3);
+		save_char_obj(victim, FALSE);
 		send_to_char("Ok.\n\r", ch);
 		return;
+    }
+    else if (!str_cmp(arg2, "timer"))
+    {
+	if (IS_NPC(victim))
+	{
+	    send_to_char("Не мобу же?\n\r", ch);
+	    return;
 	}
+
+	victim->timer = value;
+    }
     else if (!str_cmp(arg2, "security"))	/* OLC */
     {
 	if (IS_NPC(ch))
@@ -4268,7 +4387,7 @@ void do_mset(CHAR_DATA *ch, char *argument)
     }
     else if (!str_prefix(arg2, "class"))
     {
-	int classid;
+	int class;
 
 	if (IS_NPC(victim))
 	{
@@ -4276,17 +4395,17 @@ void do_mset(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	classid = class_lookup(arg3);
-	if (classid == -1)
+	class = class_lookup(arg3);
+	if (class == -1)
 	{
 	    char buf[MAX_STRING_LENGTH];
 
 	    strcpy(buf, "Possible classes are: ");
-	    for (classid = 0; classid < MAX_CLASS; classid++)
+	    for (class = 0; class < MAX_CLASS; class++)
 	    {
-		if (classid > 0)
+		if (class > 0)
 		    strcat(buf, " ");
-		strcat(buf, class_table[classid].name);
+		strcat(buf, class_table[class].name);
 	    }
 	    strcat(buf, ".\n\r");
 
@@ -4294,7 +4413,7 @@ void do_mset(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	victim->classid = classid;
+	victim->class = class;
     }
     else if (!str_prefix(arg2, "level"))
     {
@@ -4318,9 +4437,9 @@ void do_mset(CHAR_DATA *ch, char *argument)
 	victim->silver = value;
     else if (!str_prefix(arg2, "hp"))
     {
-	if (value < -10 || value > 30000)
+	if (value < -10 || value > 32766)
 	{
-	    send_to_char("Hp range is -10 to 30, 000 hit points.\n\r", ch);
+	    send_to_char("Hp range is -10 to 32766 hit points.\n\r", ch);
 	    return;
 	}
 	victim->max_hit = value;
@@ -4329,9 +4448,9 @@ void do_mset(CHAR_DATA *ch, char *argument)
     }
     else if (!str_prefix(arg2, "mana"))
     {
-	if (value < 0 || value > 30000)
+	if (value < 0 || value > 32766)
 	{
-	    send_to_char("Mana range is 0 to 30, 000 mana points.\n\r", ch);
+	    send_to_char("Mana range is 0 to 32766 mana points.\n\r", ch);
 	    return;
 	}
 	victim->max_mana = value;
@@ -4340,9 +4459,9 @@ void do_mset(CHAR_DATA *ch, char *argument)
     }
     else if (!str_prefix(arg2, "move"))
     {
-	if (value < 0 || value > 30000)
+	if (value < 0 || value > 32766)
 	{
-	    send_to_char("Move range is 0 to 30, 000 move points.\n\r", ch);
+	    send_to_char("Move range is 0 to 32766 move points.\n\r", ch);
 	    return;
 	}
 	victim->max_move = value;
@@ -4384,9 +4503,9 @@ void do_mset(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	if (value < -1 || value > 100)
+	if (value < -1 || value > 1000)
 	{
-	    send_to_char("Thirst range is -1 to 100.\n\r", ch);
+	    send_to_char("Thirst range is -1 to 1000.\n\r", ch);
 	    return;
 	}
 
@@ -4400,9 +4519,9 @@ void do_mset(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	if (value < -1 || value > 100)
+	if (value < -1 || value > 1000)
 	{
-	    send_to_char("Drunk range is -1 to 100.\n\r", ch);
+	    send_to_char("Drunk range is -1 to 1000.\n\r", ch);
 	    return;
 	}
 
@@ -4416,9 +4535,9 @@ void do_mset(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	if (value < -1 || value > 100)
+	if (value < -1 || value > 1000)
 	{
-	    send_to_char("Full range is -1 to 100.\n\r", ch);
+	    send_to_char("Full range is -1 to 1000.\n\r", ch);
 	    return;
 	}
 
@@ -4432,13 +4551,29 @@ void do_mset(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	if (value < -1 || value > 100)
+	if (value < -1 || value > 1000)
 	{
-	    send_to_char("Full range is -1 to 100.\n\r", ch);
+	    send_to_char("Hunger range is -1 to 1000.\n\r", ch);
 	    return;
 	}
 
 	victim->pcdata->condition[COND_HUNGER] = value;
+    }
+    else if (!str_prefix(arg2, "insanity"))
+    {
+	if (IS_NPC(victim))
+	{
+	    send_to_char("Not on NPC's.\n\r", ch);
+	    return;
+	}
+
+	if (value < 0 )
+	{
+	    send_to_char("Это как?\n\r", ch);
+	    return;
+	}
+
+	victim->pcdata->condition[COND_INSANITY] = value;
     }
     else if (!str_prefix(arg2, "race"))
     {
@@ -4499,9 +4634,9 @@ void do_string(CHAR_DATA *ch, char *argument)
     if (type[0] == '\0' || arg1[0] == '\0' || arg2[0] == '\0' || arg3[0] == '\0')
     {
 	send_to_char("Syntax:\n\r", ch);
-	send_to_char("  string char <name> <field> <string>\n\r", ch);
+	send_to_char("  string char/mob <name> <field> <string>\n\r", ch);
 	send_to_char("    fields: name short long desc title spec\n\r", ch);
-	send_to_char("  string obj  <name> <field> <string>\n\r", ch);
+	send_to_char("  string obj <name> <field> <string>\n\r", ch);
 	send_to_char("    fields: name short long extended\n\r", ch);
 	return;
     }
@@ -4587,7 +4722,7 @@ void do_string(CHAR_DATA *ch, char *argument)
     {
 	/* string an obj */
 
-	if ((obj = get_obj_world(ch, arg1)) == NULL)
+	if ((obj = get_obj_world2(ch, arg1)) == NULL)
 	{
 	    send_to_char("Nothing like that in heaven or earth.\n\r", ch);
 	    return;
@@ -4621,7 +4756,7 @@ void do_string(CHAR_DATA *ch, char *argument)
 	    argument = one_argument(argument, arg3);
 	    if (argument == NULL)
 	    {
-		send_to_char("Syntax: oset <object> ed <keyword> <string>\n\r",
+		send_to_char("Syntax: string obj <object> ed <keyword> <string>\n\r",
 			     ch);
 		return;
 	    }
@@ -4663,14 +4798,19 @@ void do_oset(CHAR_DATA *ch, char *argument)
 	send_to_char("Syntax:\n\r", ch);
 	send_to_char("  set obj <object> <field> <value>\n\r", ch);
 	send_to_char("  Field being one of:\n\r",				ch);
-	send_to_char("    value0 value1 value2 value3 value4 (v1-v4)\n\r",	ch);
-	send_to_char("    extra wear level weight cost timer\n\r",		ch);
+	send_to_char("    value0 value1 value2 value3 value4 (v0-v4)\n\r",	ch);
+	send_to_char("    extra wear type level weight cost timer condition\n\r",	ch);
 	return;
     }
 
-    if ((obj = get_obj_world(ch, arg1)) == NULL)
+    if (is_set_local_obj && (obj = get_obj_here(ch, NULL, arg1)) == NULL)
     {
-	send_to_char("Nothing like that in heaven or earth.\n\r", ch);
+	send_to_char("Такого объекта нет ни у тебя, ни в этой комнате.\n\r", ch);
+	return;
+    }
+    if (!is_set_local_obj && (obj = get_obj_world2(ch, arg1)) == NULL)
+    {
+	send_to_char("Такого объекта нет во всем мире.\n\r", ch);
 	return;
     }
 
@@ -4683,7 +4823,7 @@ void do_oset(CHAR_DATA *ch, char *argument)
      * Set something.
      */
     if (!str_cmp(arg2, "value0") || !str_cmp(arg2, "v0"))
-	obj->value[0] = UMIN(50, value);
+	obj->value[0] = UMIN(60, value);
     else if (!str_cmp(arg2, "value1") || !str_cmp(arg2, "v1"))
 	obj->value[1] = value;
     else if (!str_cmp(arg2, "value2") || !str_cmp(arg2, "v2"))
@@ -4692,13 +4832,21 @@ void do_oset(CHAR_DATA *ch, char *argument)
 	obj->value[3] = value;
     else if (!str_cmp(arg2, "value4") || !str_cmp(arg2, "v4"))
 	obj->value[4] = value;
-    if (!str_prefix(arg2, "extra"))
+    else if (!str_prefix(arg2, "extra"))
     {
 	if ((value = flag_value(extra_flags, arg3)) != NO_FLAG)
 	    TOGGLE_BIT(obj->extra_flags, value);
     }
     else if (!str_prefix(arg2, "wear"))
-	obj->wear_flags = value;
+    {
+	if ((value = flag_value(wear_flags, arg3)) != NO_FLAG)
+	    TOGGLE_BIT(obj->wear_flags, value);
+    }
+    else if (!str_prefix(arg2, "type"))
+    {
+	if ((value = flag_value(type_flags, arg3)) != NO_FLAG)
+	    obj->item_type = value;
+    }
     else if (!str_prefix(arg2, "level"))
 	obj->level = value;
     else if (!str_prefix(arg2, "weight"))
@@ -4707,6 +4855,8 @@ void do_oset(CHAR_DATA *ch, char *argument)
 	obj->cost = value;
     else if (!str_prefix(arg2, "timer"))
 	obj->timer = value;
+    else if (!str_prefix(arg2, "condition"))
+	obj->condition = value;
     else
     {
 	/*
@@ -4829,99 +4979,81 @@ void do_sockets(CHAR_DATA *ch, char *argument)
     count       = 0;
 
     output = new_buf();
-	add_buf(output, "\n\r[#       Connection State  Login  Idle] Player Name   Level  IP ({rnewbies{x)    Host\n\r");
-	//add_buf(output, "\n\r[#       Connection State  Login  Idle] Player Name   Level  IP ({rnewbies{x)    Host\n\r");
-
+    add_buf(output, "\n\r[#       Connection State  Login  Idle] Player Name   Level  IP ({rnewbies{x)    Host\n\r");
     add_buf(output, "-----------------------------------------------------------------------------------------------------------------\n\r");
 
-    for (j = 0; j < i; j++){
-	    d = descr[j];
+    for (j = 0; j < i; j++)
+    {
+	d = descr[j];
 
-        if (d->character && can_see(ch, d->character) && (IS_NULLSTR(argument) || !str_prefix(argument, d->character->name))){
-            /* NB: You may need to edit the CON_ values */
-            switch(d->connected){
-                case CON_PLAYING:               st = "PLAYING";    	    break;
-                case CON_GET_NAME:              st = "Get Name";    	break;
-                case CON_GET_OLD_PASSWORD:      st = "Get Old Passwd";  break;
-                case CON_CONFIRM_NEW_NAME:      st = "Confirm Name";    break;
-                case CON_GET_NEW_PASSWORD:      st = "Get New Passwd";  break;
-                case CON_CONFIRM_NEW_PASSWORD:  st = "Confirm Passwd";  break;
-                case CON_GET_NEW_RACE:          st = "Get New Race";    break;
-                case CON_GET_NEW_SEX:           st = "Get New Sex";    	break;
-                case CON_GET_NEW_CLASS:         st = "Get New Class";   break;
-                case CON_GET_ALIGNMENT:         st = "Get New Align";	break;
-                case CON_DEFAULT_CHOICE:	    st = "Choosing Cust";	break;
-                case CON_GEN_GROUPS:	        st = "Customization";	break;
-                case CON_PICK_WEAPON:	        st = "Picking Weapon";	break;
-                case CON_READ_IMOTD:	        st = "Reading IMOTD"; 	break;
-                case CON_BREAK_CONNECT:  	    st = "LINKDEAD";		break;
-                case CON_READ_MOTD:             st = "Reading MOTD";    break;
-                case CON_GET_CASES_1:
-                case CON_GET_CASES_2:
-                case CON_GET_CASES_3:
-                case CON_GET_CASES_4:
-                case CON_GET_CASES_5:	        st = "Choosing cases"; 	break;
-                case CON_GET_COLOR:	            st = "Choosing color";	break;
-                case CON_GET_CODEPAGE:	        st = "Get Codepage";    break;
-                case CON_GET_EMAIL:	            st = "Get Email";    	break;
-                default:                        st = "!UNKNOWN!";    	break;
-            }
+	if (d->character && can_see(ch, d->character)
+	    && (IS_NULLSTR(argument) || !str_prefix(argument, d->character->name)))
+	{
+	    /* NB: You may need to edit the CON_ values */
+	    switch(d->connected)
+	    {
+	    case CON_PLAYING:              st = "PLAYING";    	break;
+	    case CON_GET_NAME:             st = "Get Name";    	break;
+	    case CON_GET_OLD_PASSWORD:     st = "Get Old Passwd";    	break;
+	    case CON_CONFIRM_NEW_NAME:     st = "Confirm Name";    	break;
+	    case CON_GET_NEW_PASSWORD:     st = "Get New Passwd";    	break;
+	    case CON_CONFIRM_NEW_PASSWORD: st = "Confirm Passwd";    	break;
+	    case CON_GET_NEW_RACE:         st = "Get New Race";    	break;
+	    case CON_GET_NEW_SEX:          st = "Get New Sex";    	break;
+	    case CON_GET_NEW_CLASS:        st = "Get New Class";    	break;
+	    case CON_GET_ALIGNMENT:        st = "Get New Align";	break;
+	    case CON_DEFAULT_CHOICE:	     st = "Choosing Cust";	break;
+	    case CON_GEN_GROUPS:	     st = "Customization";	break;
+	    case CON_PICK_WEAPON:	     st = "Picking Weapon";	break;
+	    case CON_READ_IMOTD:	     st = "Reading IMOTD"; 	break;
+	    case CON_BREAK_CONNECT:  	     st = "LINKDEAD";		break;
+	    case CON_READ_MOTD:            st = "Reading MOTD";    	break;
+	    case CON_GET_CASES_1:
+	    case CON_GET_CASES_2:
+	    case CON_GET_CASES_3:
+	    case CON_GET_CASES_4:
+	    case CON_GET_CASES_5:	     st = "Choosing cases"; 	break;
+	    case CON_GET_COLOR:	     st = "Choosing color";	break;
+	    case CON_GET_CODEPAGE:	     st = "Get Codepage";    	break;
+	    case CON_GET_EMAIL:	     st = "Get Email";    	break;
+	    default:                       st = "!UNKNOWN!";    	break;
+	    }
 
-            count++;
+	    count++;
 
-            /* Format "login" value... */
-            vch = CH(d);
-            strftime(s, 100, "%H:%M", localtime(&vch->logon));
+	    /* Format "login" value... */
+	    vch = CH(d);
+	    strftime(s, 100, "%H:%M", localtime(&vch->logon));
 
-            if (vch->timer > 0)
-            sprintf(idle, "%-2d", vch->timer);
-            else
-            sprintf(idle, "  ");
+	    if (vch->timer > 0)
+		sprintf(idle, "%-2d", vch->timer);
+	    else
+		sprintf(idle, "  ");
 
-            if (d->out_compress && d->mccp_version > 0)
-            sprintf(compr, "v%d", d->mccp_version);
-            else
-            strcpy(compr, "  ");
+	    if (d->out_compress && d->mccp_version > 0)
+		sprintf(compr, "v%d", d->mccp_version);
+	    else
+		strcpy(compr, "  ");
 
-            sprintf(compr, "%s%s", compr, d->mxp ? "M" : " ");
+	    strcat(compr, d->mxp ? "M" : " ");
 
+	    sprintf(buf, "[%-3d %s %-16s  %5s   %-2s ] %-12s  [%s%2d{x]   %s%-15s{x %-32.32s %s\n\r",
+		    d->descriptor,
+		    compr,
+		    st,
+		    s,
+		    idle,
+		    (d->original) ? d->original->name
+		    : (d->character)  ? d->character->name
+		    : "(None!)",
+		    check_ban(d->ip, BAN_NEWBIES) && vch->level < 5 ? "{r" : "",
+		    vch->level,
+		    check_ban(d->ip, BAN_NEWBIES) ? "{r" : "",
+		    d->ip, dns_gethostname((char *)d->Host), cp_get_country(inet_addr(d->ip)));
 
+	    add_buf(output, buf);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-            sprintf(buf, "[%-3d %s %-16s  %5s   %-2s ] %-12s  [%s%2d{x]   %s%-15s{x %-32.32s %s\n\r",
-                d->descriptor,
-                compr,
-                st,
-                s,
-                idle,
-                (d->original) ? d->original->name
-                : (d->character)  ? d->character->name
-                : "(None!)",
-                check_ban(d->ip, BAN_NEWBIES) && vch->level < 5 ? "{r" : "",
-                vch->level,
-                check_ban(d->ip, BAN_NEWBIES) ? "{r" : "",
-               // d->ip,
-               // d->Host, cp_get_country(inet_addr(d->ip)));
-                d->ip);
-
-            add_buf(output, buf);
-
-        }
+	}
     }
 
     sprintf(buf, "\n\r%d user%s\n\r", count, count == 1 ? "" : "s");
@@ -5337,7 +5469,7 @@ void do_rename(CHAR_DATA* ch, char* argument)
 		 victim->pcdata->cases[4] = str_dup(arg1);
 		 break;
 	}
-	sprintf(arg, "Игрок %s - Падеж %d установлен в %s.\n\r", victim->name, numb, arg1);
+	snprintf(arg, MAX_INPUT_LENGTH, "Игрок %s - Падеж %d установлен в %s.\n\r", victim->name, numb, arg1);
 	send_to_char(arg, ch);
 	VALIDATE(victim);
 	save_char_obj(victim, FALSE);
@@ -5429,9 +5561,8 @@ void do_rename(CHAR_DATA* ch, char* argument)
 
 bool can_create_socket(OBJ_DATA *obj);
 
-
-// #Добавить
-void do_addapply(CHAR_DATA *ch, char *argument){
+void do_addapply(CHAR_DATA *ch, char *argument)
+{
     OBJ_DATA *obj;
     CHAR_DATA *victim;
     AFFECT_DATA paf;
@@ -5439,7 +5570,6 @@ void do_addapply(CHAR_DATA *ch, char *argument){
     char arg2[MAX_INPUT_LENGTH];
     char arg3[MAX_INPUT_LENGTH];
     char argtemp[MAX_INPUT_LENGTH];
-    char buf[MIL];
 
     int affect_modify = 1, enchant_type;
 
@@ -5451,85 +5581,37 @@ void do_addapply(CHAR_DATA *ch, char *argument){
     strcpy(argtemp, argument);
     argument = one_argument(argument, arg3);
 
-    if (arg1[0] == '\0' || arg2[0] == '\0' || arg3[0] == '\0'){
-        send_to_char("Синтаксис: добавить <объект> <параметр> <значение>\n\r"
-                     "или      : добавить <чар> qp/bronze <значение>\n\r\n\r", ch);
+    if (arg1[0] == '\0' || arg2[0] == '\0' || arg3[0] == '\0')
+    {
+	send_to_char("Syntax: addapply <object> <apply> <value>\n\r"
+		     "or    : addapply <char> qp/bronze <value>\n\r\n\r", ch);
 
-        if (IS_NPC(ch) || get_trust(ch) > MAX_LEVEL - 5)
-            send_to_char("Параметр: hp str dex int wis "
-                 "con mana move ac hitroll damroll saves name short "
-                 "desc level timer cond owner socket\n\r", ch);
-        else
-            send_to_char("Apply can have following values: name short desc "
-                 "timer owner\n\r", ch);
-        return;
+	if (IS_NPC(ch) || get_trust(ch) > MAX_LEVEL - 5)
+	    send_to_char("Apply can have following values: hp str dex int wis "
+			 "con mana move ac hitroll damroll saves name short "
+			 "desc level timer cond owner socket\n\r", ch);
+	else
+	    send_to_char("Apply can have following values: name short desc "
+			 "timer owner\n\r", ch);
+	return;
     }
 
-    if (!str_cmp(arg2, "qp")){
+    if (!str_cmp(arg2, "qp"))
+    {
 		int qp, tm_time = current_time;
 		DESCRIPTOR_DATA *d = NULL;
 		bool fFree = FALSE;
 
-		if (!is_number(arg3)){
+		if (!is_number(arg3))
+		{
 	    	send_to_char("Третий аргумент должен быть числовым!\n\r", ch);
 	    	return;
 		}
 
 		qp = atoi(arg3);
 
-		// Если чара нет в мире - загрузим его
-		if ((victim = get_char_world(NULL, arg1)) == NULL || IS_NPC(victim)){
-	    	d = new_descriptor();
-
-	    	if (!load_char_obj(d, arg1, FALSE, FALSE)){
-				send_to_char("Таких нет в этом мире.\n\r", ch);
-				free_descriptor(d);
-				return;
-	    	}
-
-	    	victim = d->character;
-	    	fFree = TRUE;				// флаг, что чара нужно будет выгрузить
-
-	    	check_light_status(victim);
-
-	    	if (victim->pcdata->lastlogof > 0) current_time = victim->pcdata->lastlogof;
-		}
-
-		victim->pcdata->quest_curr += qp;
-//		if (qp > 0)
-//	    	victim->pcdata->quest_accum += qp;
-
-		if (!fFree){
-	    	if (qp > 0)
-				sprintf(arg1, "{GБоги дают тебе за твои старания %d удачи.{x\n\r", qp);
-	    	else
-				sprintf(arg1, "{GБоги изымают у тебя %d удачи.{x\n\r", -qp);
-	    		send_to_char(arg1, victim);
-		} else {
-	    	save_char_obj(victim, FALSE);
-	    	extract_char_for_quit(victim, FALSE);
-	    	free_descriptor(d);
-	    	current_time = tm_time;
-		}
-
-		send_to_char("Ok.\n\r", ch);
-		return;
-    }
-
-
-    if (!str_cmp(arg2, "bronze")){
-		int bronze, tm_time = current_time;
-		DESCRIPTOR_DATA *d = NULL;
-		bool fFree = FALSE;
-
-		if (!is_number(arg3)){
-	    	send_to_char("Третий аргумент должен быть числовым!\n\r", ch);
-	    	return;
-		}
-
-		bronze = atoi(arg3);
-
-		if ((victim = get_char_world(NULL, arg1)) == NULL || IS_NPC(victim)){
+		if ((victim = get_char_world(NULL, arg1)) == NULL || IS_NPC(victim))
+		{
 	    	d = new_descriptor();
 
 	    	if (!load_char_obj(d, arg1, FALSE, FALSE))
@@ -5545,13 +5627,72 @@ void do_addapply(CHAR_DATA *ch, char *argument){
 	    	check_light_status(victim);
 
 	    	if (victim->pcdata->lastlogof > 0)
-	    		current_time = victim->pcdata->lastlogof;
+				current_time = victim->pcdata->lastlogof;
+		}
 
+		victim->pcdata->quest_curr += qp;
+//		if (qp > 0)
+//	    	victim->pcdata->quest_accum += qp;
+
+		if (!fFree)
+		{
+	    	if (qp > 0)
+				sprintf(arg1, "{GБоги дают тебе за твои старания %d удачи.{x\n\r", qp);
+	    	else
+				sprintf(arg1, "{GБоги изымают у тебя %d удачи.{x\n\r", -qp);
+	    	send_to_char(arg1, victim);
+		}
+		else
+		{
+	    	save_char_obj(victim, FALSE);
+	    	extract_char_for_quit(victim, FALSE);
+	    	free_descriptor(d);
+	    	current_time = tm_time;
+		}
+
+		send_to_char("Ok.\n\r", ch);
+		return;
+    }
+
+
+    if (!str_cmp(arg2, "bronze"))
+    {
+		int bronze, tm_time = current_time;
+		DESCRIPTOR_DATA *d = NULL;
+		bool fFree = FALSE;
+
+		if (!is_number(arg3))
+		{
+	    	send_to_char("Третий аргумент должен быть числовым!\n\r", ch);
+	    	return;
+		}
+
+		bronze = atoi(arg3);
+
+		if ((victim = get_char_world(NULL, arg1)) == NULL || IS_NPC(victim))
+		{
+	    	d = new_descriptor();
+
+	    	if (!load_char_obj(d, arg1, FALSE, FALSE))
+	    	{
+				send_to_char("Таких нет в этом мире.\n\r", ch);
+				free_descriptor(d);
+				return;
+	    	}
+
+	    	victim = d->character;
+	    	fFree = TRUE;
+
+	    	check_light_status(victim);
+
+	    	if (victim->pcdata->lastlogof > 0)
+				current_time = victim->pcdata->lastlogof;
 		}
 
     	victim->pcdata->bronze += bronze;
 
-		if (!fFree){
+		if (!fFree)
+		{
 	    	if (bronze > 0)
 				sprintf(arg1, "{GБоги дают тебе за твои старания %d бронзы.{x\n\r", bronze);
 	    	else
@@ -5570,14 +5711,16 @@ void do_addapply(CHAR_DATA *ch, char *argument){
 		return;
     }
 
-    if ((obj = get_obj_carry(ch, arg1, ch)) == NULL){
-		send_to_char("У тебя этого нет.\n\r", ch);
-		return;
+    if ((obj = get_obj_carry(ch, arg1, ch)) == NULL)
+    {
+	send_to_char("У тебя этого нет.\n\r", ch);
+	return;
     }
 
-    if (obj->pIndexData->edited){
-		send_to_char("Подожди, этот объект сейчас редактируется в OLC.\n\r", ch);
-		return;
+    if (obj->pIndexData->edited)
+    {
+	send_to_char("Подожди, этот объект сейчас редактируется в OLC.\n\r", ch);
+	return;
     }
 
     if (!str_cmp(arg2, "hp") && get_trust(ch) > MAX_LEVEL - 5)
@@ -5604,22 +5747,25 @@ void do_addapply(CHAR_DATA *ch, char *argument){
 	enchant_type = APPLY_DAMROLL;
     else if (!str_cmp(arg2, "saves") && (IS_NPC(ch) || get_trust(ch) > MAX_LEVEL - 5))
 	enchant_type = APPLY_SAVING_SPELL;
-    else if (!str_cmp(arg2, "level") && (IS_NPC(ch) || get_trust(ch) > MAX_LEVEL - 5)){
-		int lvl;
+    else if (!str_cmp(arg2, "level") && (IS_NPC(ch) || get_trust(ch) > MAX_LEVEL - 5))
+    {
+	int lvl;
 
-		if (is_number(arg3)){
-			lvl=atoi(arg3);
-			if (lvl >= 0 && lvl <= MAX_LEVEL){
-				obj->level = lvl;
-				send_to_char("Ok.\n\r", ch);
-			} else {
-				send_to_char("Уровень должен быть в разумных пределах.\n\r", ch);
-			}
-
-		}
-		else
-			send_to_char("Значение должно быть числовым.\n\r", ch);
-		return;
+	if (is_number(arg3))
+	{
+	    lvl=atoi(arg3);
+	    if (lvl >= 0 && lvl <= MAX_LEVEL)
+	    {
+		obj->level = lvl;
+		send_to_char("Ok.\n\r", ch);
+	    }
+	    else
+		send_to_char("Уровень должен быть в разумных пределах.\n\r",
+			     ch);
+	}
+	else
+	    send_to_char("Значение должно быть числовым.\n\r", ch);
+	return;
     }
     else if (!str_cmp(arg2, "desc"))
     {
@@ -5642,77 +5788,83 @@ void do_addapply(CHAR_DATA *ch, char *argument){
 	send_to_char("Ok.\n\r", ch);
 	return;
     }
-    else if (!str_cmp(arg2, "socket")){
-		if (!can_create_socket(obj)){
-			send_to_char("В этой вещи нельзя проделать гнездо.\n\r", ch);
-			return;
-		}
+    else if (!str_cmp(arg2, "socket"))
+    {
+	if (!can_create_socket(obj))
+	{
+	    send_to_char("В этой вещи нельзя проделать гнездо.\n\r", ch);
+	    return;
+	}
 
-		// Отладка, fprintf(fp, "ExtF %lu\n",	obj->extra_flags);
-		sprintf(buf, "ExtF %lu\n\r",	obj->extra_flags);
-		send_to_char(buf, ch);
-
-
-
-		SET_BIT(obj->extra_flags, ITEM_HAS_SOCKET);
-		send_to_char("Ok.\n\r", ch);
-
-		// Отладка
-		sprintf(buf, "ExtF %lu\n\r",	obj->extra_flags);
-		send_to_char(buf, ch);
-
-
-		return;
-    } else if (!str_cmp(arg2, "timer")){
-		int tmr;
-
-		if (is_number(arg3)){
-			tmr=atoi(arg3);
-			if (tmr >= 0){
-				obj->timer = tmr;
-				send_to_char("Ok.\n\r", ch);
-			} else {
-				send_to_char("Таймер должен быть больше либо равен нулю.\n\r", ch);
-			}
-		} else {
-			send_to_char("Значение должно быть числовым.\n\r", ch);
-		}
-
-		return;
-    } else if (!str_cmp(arg2, "cond")){
-		int c;
-
-		if (is_number(arg3)){
-			c = atoi(arg3);
-			if (c >= 0)
-			{
-			obj->condition = c;
-			send_to_char("Ok.\n\r", ch);
-			}
-			else
-			{
-			send_to_char("Состояние должно быть больше либо равно "
-					 "нулю.\n\r", ch);
-			}
-		} else {
-			send_to_char("Значение должно быть числовым.\n\r", ch);
-		}
-		return;
-    } else if (!str_cmp(arg2, "owner")){
-		free_string(obj->person);
-		obj->person = str_dup(ch->name);
-
-		free_string(obj->owner);
-		obj->owner = str_dup(arg3);
-
-		send_to_char("Ok.\n\r", ch);
-
-		return;
+	SET_BIT(obj->extra_flags, ITEM_HAS_SOCKET);
+	send_to_char("Ok.\n\r", ch);
+	return;
     }
-    else if (!str_cmp(arg2, "death")){
-		SET_BIT(obj->extra_flags, ITEM_ROT_DEATH);
+    else if (!str_cmp(arg2, "timer"))
+    {
+	int tmr;
+
+	if (is_number(arg3))
+	{
+	    tmr=atoi(arg3);
+	    if (tmr >= 0)
+	    {
+		obj->timer = tmr;
 		send_to_char("Ok.\n\r", ch);
-		return;
+	    }
+	    else
+	    {
+		send_to_char("Таймер должен быть больше либо равен нулю.\n\r",
+			     ch);
+	    }
+	}
+	else
+	{
+	    send_to_char("Значение должно быть числовым.\n\r", ch);
+	}
+	return;
+    }
+    else if (!str_cmp(arg2, "cond"))
+    {
+	int c;
+
+	if (is_number(arg3))
+	{
+	    c = atoi(arg3);
+	    if (c >= 0)
+	    {
+		obj->condition = c;
+		send_to_char("Ok.\n\r", ch);
+	    }
+	    else
+	    {
+		send_to_char("Состояние должно быть больше либо равно "
+			     "нулю.\n\r", ch);
+	    }
+	}
+	else
+	{
+	    send_to_char("Значение должно быть числовым.\n\r", ch);
+	}
+	return;
+    }
+    else if (!str_cmp(arg2, "owner"))
+    {
+	free_string(obj->person);
+	obj->person = str_dup(ch->name);
+
+	free_string(obj->owner);
+	obj->owner = str_dup(arg3);
+
+	send_to_char("Ok.\n\r", ch);
+
+	return;
+    }
+    else if (!str_cmp(arg2, "death"))
+    {
+	SET_BIT(obj->extra_flags, ITEM_ROT_DEATH);
+	send_to_char("Ok.\n\r", ch);
+	return;
     }
     else
     {
@@ -5873,7 +6025,7 @@ void do_immquest(CHAR_DATA *ch, char *argument)
 	    immquest.who_claim = ch;
 	    immquest.is_quest = TRUE;
 	    do_function(ch, &do_immquest, "show");
-	    sprintf(arg, "%s объявляет квест: {G%s{x{*\n\r", immquest.who_claim->name, immquest.desc);
+	    sprintf(arg, "%s объявляет квест: {G%s{x{*", immquest.who_claim->name, immquest.desc);
 	    do_function(ch, &do_echo, arg);
 	    return;
 	}
@@ -5884,13 +6036,6 @@ void do_immquest(CHAR_DATA *ch, char *argument)
 	if (!str_prefix(arg, "утроение") || !str_prefix(arg, "trouble"))
 	    num = 3;
 
-	if (!str_prefix(arg, "квадро"))
-	    num = 4;
-	    
-	if (!str_prefix(arg, "квинто"))
-	    num = 5;
-	
-	    
 	if (num > 1)
 	{
 	    if (immquest.is_quest)
@@ -5963,16 +6108,19 @@ void do_immquest(CHAR_DATA *ch, char *argument)
 	    immquest.who_claim    = ch;
 	    if (qp > 1 || exp > 1)
 	    {
-		sprintf(immquest.desc, num == 2 ? "Малое усиление получаемых очков %s%s%s." : "Большое усиление получаемых очков %s%s%s.", msg, (skill > 1 ? " и " : ""), msg2);
-		sprintf(arg, "%s объявляет о %s получаемых очков %s%s%s!{x{*\n\r", immquest.who_claim->name,
-				num == 2 ? "малом усилении" : "большом усилении", msg, (skill > 1 ? " и " : ""), msg2);
+		sprintf(immquest.desc, 
+		    num == 2 ? "Удвоение получаемых очков %s%s%s." : "Утроение получаемых очков %s%s%s.", 
+		    msg, (skill > 1 ? " и " : ""), msg2);
+		sprintf(arg, "%s объявляет об %s получаемых очков %s%s%s!{x{*\n\r", 
+		    immquest.who_claim->name, 
+		    num == 2 ? "удвоении" : "утроении", msg, (skill > 1 ? " и " : ""), msg2);
 	    }
 	    else
 	    {
 		sprintf(immquest.desc, 
-		    num == 2 ? "Малое усиление %s." : "Большое усиление %s.", msg2);
-		sprintf(arg, "%s объявляет о %s %s!{x{*\n\r", immquest.who_claim->name,
-		    num == 2 ? "малом усилении" : "большом усилении", msg2);
+		    num == 2 ? "Удвоение %s." : "Утроение %s.", msg2);
+		sprintf(arg, "%s объявляет об %s %s!{x{*\n\r", immquest.who_claim->name, 
+		    num == 2 ? "удвоении" : "утроении", msg2);
 	    }
 	    immquest.is_quest     = TRUE;
 	    immquest.double_qp    = qp;
@@ -6016,7 +6164,7 @@ void do_immquest(CHAR_DATA *ch, char *argument)
 		send_to_char("Извини, ты не можешь этого сделать\n\r", ch);
 		return;
 	    }
-	    sprintf(arg, "%s объявляет квест '%s' закрытым.\n\r", ch->name, immquest.desc);
+	    sprintf(arg, "%s объявляет квест {G%s{x закрытым.", ch->name, immquest.desc);
 	    do_function(ch, &do_echo, arg);
 	    close_quest();
 	    return;
@@ -6178,7 +6326,7 @@ void do_setalign(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (get_trust(vch) >= get_trust(ch))
+    if (get_trust(vch) > get_trust(ch))
     {
 	send_to_char("Не выходит.\n\r", ch);
 	return;
@@ -6291,22 +6439,22 @@ void do_olevel(CHAR_DATA *ch, char *argument)
 	    && can_see(ch, in_obj->carried_by)
 	    && in_obj->carried_by->in_room != NULL)
 	{
-	    sprintf(buf, "%3d) %s is carried by %s [Room %d]\n\r",
-		    number, obj->short_descr,
+	    sprintf(buf, "%3d) %s [%d] is carried by %s [Room %d]\n\r",
+		    number, obj->short_descr, obj->pIndexData->vnum,
 		    PERS(in_obj->carried_by, ch, 0),
 		    in_obj->carried_by->in_room->vnum);
 	}
 	else if (in_obj->in_room != NULL
 		 && can_see_room(ch, in_obj->in_room))
 	{
-	    sprintf(buf, "%3d) %s is in %s [Room %d]\n\r",
-		    number, obj->short_descr, in_obj->in_room->name,
+	    sprintf(buf, "%3d) %s [%d] is in %s [Room %d]\n\r",
+		    number, obj->short_descr, obj->pIndexData->vnum, in_obj->in_room->name,
 		    in_obj->in_room->vnum);
 	}
 	else
 	{
-	    sprintf(buf, "%3d) %s is somewhere\n\r",
-		    number, obj->short_descr);
+	    sprintf(buf, "%3d) %s [%d] is somewhere\n\r",
+		    number, obj->short_descr, obj->pIndexData->vnum);
 	}
 
 	buf[0] = UPPER(buf[0]);
@@ -7151,58 +7299,64 @@ void do_security(CHAR_DATA *ch, char *argument)
 
 }
 
-void do_whowas(CHAR_DATA *ch, char *argument){
+void do_whowas(CHAR_DATA *ch, char *argument)
+{
     char arg[MAX_INPUT_LENGTH], buf[MAX_STRING_LENGTH];
     DESCRIPTOR_DATA *d;
     CHAR_DATA *victim;
 
     one_argument(argument, arg);
 
-    if (arg[0] == '\0'){
-        send_to_char("You must provide a name.\n\r", ch);
-        return;
+    if (arg[0] == '\0')
+    {
+	send_to_char("You must provide a name.\n\r", ch);
+	return;
     }
 
-    if ((victim = get_char_world(NULL, arg)) != NULL && !IS_NPC(victim)){
-        send_to_char("Этот персонаж сейчас в игре.\n\r", ch);
-        return;
+    if ((victim = get_char_world(NULL, arg)) != NULL && !IS_NPC(victim))
+    {
+	send_to_char("Этот персонаж сейчас в игре.\n\r", ch);
+	return;
     }
 
     d = new_descriptor();
 
-    if (!load_char_obj(d, arg, FALSE, FALSE)){
-        send_to_char("Таких нет в этом мире.\n\r", ch);
-        free_descriptor(d);
-        return;
+    if (!load_char_obj(d, arg, FALSE, FALSE))
+    {
+	send_to_char("Таких нет в этом мире.\n\r", ch);
+	free_descriptor(d);
+	return;
     }
 
     victim = d->character;
 
     check_light_status(victim);
 
-    if (get_trust(victim) > get_trust(ch)){
-        send_to_char("Таких нет в этом мире.\n\r", ch);
-        goto WHOWAS_EXIT;
+    if (get_trust(victim) > get_trust(ch))
+    {
+	send_to_char("Таких нет в этом мире.\n\r", ch);
+	goto WHOWAS_EXIT;
     }
 
-    sprintf(buf, "{YName:{m %s{x\n\r", victim->name);
+    sprintf(buf, "{YName:{m %s{x\n\r{YID:{m %ld{x\n\r", victim->name, victim->id);
     send_to_char(buf, ch);
 
-    if (victim->level >= 52){
-        switch (victim->sex){
-            default:
-            case SEX_MALE:   	strcpy(buf, "{YIs a GOD.{x\n\r"); break;
-            case SEX_FEMALE: 	strcpy(buf, "{YIs a GODDES.{x\n\r"); break;
-            case SEX_NEUTRAL: 	strcpy(buf, "{YIs a GODDIT.{x\n\r"); break;
-        }
-    } else {
-        sprintf(buf, "{YLevel:{m %d{x\n\r", victim->level);
+    if (victim->level >= 52)
+    {
+	switch (victim->sex)
+	{
+	default:
+	case SEX_MALE: 	sprintf(buf, "{YIs a GOD. {m%d{x\n\r", victim->level); break;
+	case SEX_FEMALE: 	sprintf(buf, "{YIs a GODDES.{m%d{x\n\r", victim->level); break;
+	case SEX_NEUTRAL: 	sprintf(buf, "{YIs a GODDIT.{m%d{x\n\r", victim->level); break;
+	}
     }
-
+    else
+	sprintf(buf, "{YLevel:{m %d{x\n\r", victim->level);
 
     send_to_char(buf, ch);
 
-    sprintf(buf, "{YRace:{m %s{Y Class:{m %s{x\n\r\n\r", pc_race_table[victim->race].name, class_table[victim->classid].name);
+    sprintf(buf, "{YRace:{m %s{Y Class:{m %s{x\n\r\n\r", pc_race_table[victim->race].name, class_table[victim->class].name);
     send_to_char(buf, ch);
 
     sprintf(buf, "{YLast seen on:{m %s{x", ctime(&victim->pcdata->lastlogof));
@@ -7519,7 +7673,7 @@ void do_fileident(CHAR_DATA *ch, char *argument)
 		    }
 		}
 
-		if ((obj = get_obj_world(ch, pObjIndex->name)) == NULL)
+		if ((obj = get_obj_world2(ch, pObjIndex->name)) == NULL)
 		{
 		    fprintf(fp, "\nNot loaded.\n");
 		}
@@ -7778,7 +7932,7 @@ void do_gods_curse(CHAR_DATA *ch, char *argument)
     {
 	ROOM_INDEX_DATA *pRoomIndex;
 
-	while ((pRoomIndex = get_random_room(victim)) == NULL || pRoomIndex->clan != 0)
+	while ((pRoomIndex = get_random_room(victim, -1)) == NULL || pRoomIndex->clan != 0)
 	    ;
 
 	act("$n исчезает!", victim, NULL, NULL, TO_ROOM);
@@ -8474,7 +8628,6 @@ void do_pload(CHAR_DATA *ch, char *argument)
     }
 
     d.original = NULL;
-    d.ip = "127.0.0.1";
 
     isChar = load_char_obj(&d, name, TRUE, TRUE); /* файл игрока существует? */
 
@@ -8502,7 +8655,7 @@ void do_pload(CHAR_DATA *ch, char *argument)
     }	
 
     send_to_char("Ок.\n\r", ch);
-    act("$n вытягивает $N4 из небытия!", ch, NULL, wch, TO_ROOM);
+    act("$n вытягивает $N3 из небытия!", ch, NULL, wch, TO_ROOM);
 
     sprintf(buf, "[R: %d] %s загружает %s в мир.", ch->in_room ? ch->in_room->vnum : 0, ch->name, cases(wch->name, 3));
     wiznet(buf, ch, NULL, WIZ_LOGINS, 0, 0);
@@ -8725,12 +8878,12 @@ void do_players(CHAR_DATA *ch, char *argument)
 	    fprintf(fp, "%s [%d] %s %s\n%s\n\n",
 		    victim->name, victim->level,
 		    pc_race_table[victim->race].who_name,
-		    class_table[victim->classid].who_name, d);
+		    class_table[victim->class].who_name, d);
 	}
 	else
 	{
 	    races[victim->race]++;
-	    classes[victim->classid]++;
+	    classes[victim->class]++;
 	}
 
 	if (load)
@@ -8902,7 +9055,7 @@ void do_notitle(CHAR_DATA *ch, char *argument)
 }
 
 
-/*
+
 void do_arena(CHAR_DATA *ch, char *argument)
 {
     CHALLENGER_DATA *challenger;
@@ -9156,7 +9309,6 @@ void do_arena(CHAR_DATA *ch, char *argument)
     }
     return;
 }
-*/
 
 int compare_popularity(const void *v1, const void *v2, int what)
 {
@@ -9645,7 +9797,9 @@ void do_absolutely(CHAR_DATA *ch, char *argument)
 	SLIST_FOREACH(d, &descriptor_list, link)
 	{
 	    if (d->connected != CON_PLAYING)
-		continue;
+		{
+			continue;
+		}
    
 		victim   = CH(d);
 		
@@ -9704,7 +9858,7 @@ void do_choice(CHAR_DATA *ch, char *argument)
 
 	buffer = new_buf();
 	
-	if (argument != '\0' && !is_number(argument))
+	if (argument != NULL && !is_number(argument))
 	{                 
 	    send_to_char("Введите номер запроса.\n\r",ch);
 	    return;
@@ -9761,7 +9915,7 @@ void do_choice(CHAR_DATA *ch, char *argument)
 
 	buffer = new_buf();
 	
-	if (argument != '\0' && !is_number(argument))
+	if (argument != NULL && !is_number(argument))
 	{                 
 	    send_to_char("Введите номер запроса.\n\r",ch);
 	    return;
@@ -9829,7 +9983,7 @@ void do_choice(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	if (argument != '\0' && !is_number(argument))
+	if (argument != NULL && !is_number(argument))
 	{                 
 	    send_to_char("Введите номер запроса.\n\r",ch);
 	    return;
@@ -9882,6 +10036,70 @@ void do_choice(CHAR_DATA *ch, char *argument)
     return;
 }
 
+void do_charquest(CHAR_DATA *ch, char *argument)
+{
+	unsigned int timeslice;
+	const unsigned char mult = 10;
+	char arg[MAX_INPUT_LENGTH];
+
+	if (IS_NPC(ch)) {
+		if (IS_SWITCHED(ch)) {
+			send_to_char("Вернись в себя.\n\r", ch);
+			return;
+		} else {
+			if (ch->desc && ch->desc->original)
+				send_to_char("Откуда у мобов бронза?\n\r", ch->desc->original);
+			return;
+		}
+	}
+	argument = one_argument(argument, arg);
+	if (!is_number(arg)) {
+		if (strcmp(arg, "закончить")) {
+			send_to_char("Использование: сквест <длительность>\n\r               сквест закончить\n\r", ch);
+			return;
+		} else {
+			if (!immquest.is_quest) {
+				send_to_char("В настоящее время не запущено квестов.\n\r", ch);
+				return;
+			}
+			if (immquest.who_claim == ch) {
+				send_to_char("Сквест закончен.\n\r", ch);
+				snprintf(arg, MAX_INPUT_LENGTH, "%s вероломно заканчивает: {G%s{x", immquest.who_claim->name, immquest.desc);
+				do_function(ch, &do_echo, arg);
+				close_quest();
+				return;
+			} else {
+				send_to_char("Не твое, не трожь.\n\r", ch);
+				return;
+			}
+		}
+	}
+	if (immquest.is_quest) {
+		send_to_char("Подожди, пока закончится текущий квест.\n\r", ch);
+		return;
+	}
+	if (!(timeslice = atoi(arg))) {
+		send_to_char("Нулевая длительность не канает.\n\r", ch);
+		return;
+	}
+	if (ch->pcdata->bronze < timeslice * mult) 
+	{
+		send_to_char("Ты не можешь себе это позволить.\n\r", ch);
+		return;
+	}
+	ch->pcdata->bronze -= timeslice * mult;
+	immquest.is_quest = TRUE;
+	immquest.who_claim = ch;
+	sprintf(immquest.desc, "Увеличение очков удачи, опыта и скорости обучения.");
+	immquest.timer = timeslice;
+	immquest.double_qp = 3;
+	immquest.double_exp = mult;
+	immquest.double_skill = mult;
+	snprintf(arg, MAX_INPUT_LENGTH, "%s врубает: {G%s{x{*", immquest.who_claim->name, immquest.desc);
+	do_function(ch, &do_echo, arg);
+}
+
+/* commenting out the whole old do_charqueset() for the new one's sake
 void do_charquest(CHAR_DATA *ch, char *argument)
 {
 	char arg[2*MAX_STRING_LENGTH];
@@ -10002,49 +10220,7 @@ void do_charquest(CHAR_DATA *ch, char *argument)
 	"за каждый параметр цена умножается на кол-во параметров: удвоение опыта стоит 1/час, утроение всего - 6/час\n\r", ch);
 	return;
 }
+*/
 
-
-/*ПОСМОТРЕТЬ ЭФФЕКТЫ НА ЧАРЕ*/
-void do_immaffects(CHAR_DATA *ch, char *argument){
-    CHAR_DATA *victim;
-    AFFECT_DATA *paf;
-    char arg[MAX_INPUT_LENGTH];
-    char buf[MAX_STRING_LENGTH];
-    
-    argument = one_argument(argument, arg);
-
-    if ((victim = get_char_world(ch, arg)) == NULL)
-    {
-	send_to_char("Таких в Мире нет.\n\r", ch);
-	return;
-    }
-
-
-    //  show_skills(ch, victim, argument);
-
-
-    for (paf = victim->affected; paf != NULL; paf = paf->next){
-        if (paf->type < 1 || paf->type>= max_skills)
-	        continue;
-    
-        /* Affc 'camouflage'  0  51  48   0   0 0 1*/
-        sprintf(buf, "Affc '%s' %3d %3d %3d %3d %3d %lu %d \n",
-                skill_table[paf->type].name,
-                paf->where,
-                paf->level,
-                paf->duration,
-                paf->modifier,
-                paf->location,
-                paf->bitvector,
-                paf->caster_id
-        );
-
-        send_to_char(buf, ch);
-    }
-}
-
-void do_get_mob_param(CHAR_DATA *ch, char *argument){
-
-}
 
 /* charset=cp1251 */

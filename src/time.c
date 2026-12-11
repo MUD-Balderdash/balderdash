@@ -4,7 +4,8 @@
 #include <stdio.h>
 #include "merc.h"
 
-
+//static char const rcsid[] =
+    //"$Id: time.c,v 1.7.2.1 2006/03/10 07:54:00 kemm Exp $";
 
 const char *ab_day_name[7] =
 {
@@ -31,14 +32,10 @@ const char *ab_month_name[12] =
     "Ќо€бр€",
     "ƒекабр€"
 };
-
-
 //[—сарт]: среда, 15 января 2003 г. 18:20:22 (MSK)
-//static const char format[] = "%s, %2d %s %d г. %.2d:%.2d:%.2d (MSK%s)\n";
 
-// Ѕ–”Ћ№
-static const char format[] = "%s, %2d %s %d г. %.2d:%.2d:%.2d (UTC%s)\n";
 
+static const char format[] = "%s, %2d %s %d г. %.2d:%.2d:%.2d (MSK%s)\n";
 
 char *__asc_time_r(const struct tm *tp, char *buf);
 
@@ -69,24 +66,12 @@ char *__asc_time_r(const struct tm *tp, char *buf)
 		 ? "???" : ab_month_name[tp->tm_mon]),
 		1900 + tp->tm_year,
 		tp->tm_hour, tp->tm_min,
-		tp->tm_sec, UTC_OFFSET) < 0)
+		tp->tm_sec, MSK_OFFSET) < 0)
     {
 	return NULL;
     }
 
     return buf;
 }
-
-char get_this_time(void){
-	char local_time[10];
-	return strftime(local_time, 10, "%T", localtime(&current_time));
-}
-
-char get_this_date(void){
-	char local_date[20];
-
-	return strftime(local_date, 20, "%Y.%m.%d", localtime(&current_time));
-}
-
 
 /* charset=cp1251 */

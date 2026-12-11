@@ -9,6 +9,9 @@
 #include "merc.h"
 #include "recycle.h"
 
+//static char const rcsid[] =
+   // "$Id: limit.c,v 1.20.2.6 2008/10/20 11:48:24 mud Exp $";
+
 
 int is_limit(OBJ_DATA *obj)
 {

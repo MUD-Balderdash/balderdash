@@ -32,6 +32,8 @@
 #include "merc.h"
 #include "recycle.h"
 
+//static char const rcsid[] =
+//    "$Id: effects.c,v 1.22.2.5 2007/04/18 06:09:02 Shagrad Exp $";
 
 void acid_effect(void *vo, int level, int dam, int target, CHAR_DATA *caster)
 {
@@ -98,22 +100,22 @@ void acid_effect(void *vo, int level, int dam, int target, CHAR_DATA *caster)
 	case ITEM_CONTAINER:
 	case ITEM_CORPSE_PC:
 	case ITEM_CORPSE_NPC:
-	    strcpy(msg, "$p та$r.");
+	    strcpy(msg, "$p тает.");
 	    break;
 	case ITEM_ARMOR:
-	    strcpy(msg, "$p разлага$rся под действием кислоты.");
+	    strcpy(msg, "$p разлагается под действием кислоты.");
 	    break;
 	case ITEM_CLOTHING:
-	    strcpy(msg, "$p разъеда$rся и распада$rся на кусочки.");
+	    strcpy(msg, "$p разъедается и распадается на кусочки.");
 	    break;
 	case ITEM_STAFF:
 	case ITEM_WAND:
 	    chance -= 10;
-	    strcpy(msg, "$p разъеда$rся кислотой и лома$rся.");
+	    strcpy(msg, "$p разъедается кислотой и ломается.");
 	    break;
 	case ITEM_SCROLL:
 	    chance += 10;
-	    strcpy(msg, "$p вспыхива$r и сгора$r.");
+	    strcpy(msg, "$p вспыхивает и сгорает.");
 	    break; 
 	}
 
@@ -259,7 +261,7 @@ void cold_effect(void *vo, int level, int dam, int target, CHAR_DATA *caster)
 	    break;
 	}
 
-	strcpy(msg, "$p замерза$r и разбива$rся вдребезги!");
+	strcpy(msg, "$p замерзает и разбивается вдребезги!");
 
 	chance = URANGE(5, chance, 95);
 
@@ -314,7 +316,7 @@ void fire_effect(void *vo, int level, int dam, int target, CHAR_DATA *caster)
 	}
 
 	/* chance of blindness */
-	if (!IS_AFFECTED(victim, AFF_BLIND) && victim->classid != CLASS_NAZGUL
+	if (!IS_AFFECTED(victim, AFF_BLIND) && victim->class != CLASS_NAZGUL
 	    &&  !saves_spell(level / 4 + dam / 20, victim, DAM_FIRE) && IS_SET(victim->parts, PART_EYE))
 	{
 	    AFFECT_DATA af;
@@ -364,28 +366,28 @@ void fire_effect(void *vo, int level, int dam, int target, CHAR_DATA *caster)
 	default:             
 	    return;
 	case ITEM_CONTAINER:
-	    strcpy(msg, "$p воспламеня$rся и сгора$r!");
+	    strcpy(msg, "$p воспламеняется и сгорает!");
 	    break;
 	case ITEM_POTION:
 	    chance += 25;
-	    strcpy(msg, "$p очень сильно нагрева$rся!");
+	    strcpy(msg, "$p очень сильно нагревается!");
 	    break;
 	case ITEM_SCROLL:
 	    chance += 50;
-	    strcpy(msg, "$p сгора$r!");
+	    strcpy(msg, "$p сгорает!");
 	    break;
 	case ITEM_STAFF:
 	    chance += 10;
-	    strcpy(msg, "$p обуглива$rся!");
+	    strcpy(msg, "$p обугливается!");
 	    break;
 	case ITEM_WAND:
-	    strcpy(msg, "$p взрыва$rся, обдавая тебя снопом искр!");
+	    strcpy(msg, "$p взрывается, обдавая тебя снопом искр!");
 	    break;
 	case ITEM_FOOD:
-	    strcpy(msg, "$p черне$r и обуглива$rся!");
+	    strcpy(msg, "$p чернеет и обугливается!");
 	    break;
 	case ITEM_PILL:
-	    strcpy(msg, "$p капа$r!");
+	    strcpy(msg, "$p капает!");
 	    break;
 	}
 
@@ -588,11 +590,11 @@ void shock_effect(void *vo, int level, int dam, int target, CHAR_DATA *caster)
 	case ITEM_WAND:
 	case ITEM_STAFF:
 	    chance += 10;
-	    strcpy(msg , "$p перегрева$rся и взрыва$rся!");
+	    strcpy(msg , "$p перегревается и взрывается!");
 	    break;
 	case ITEM_JEWELRY:
 	    chance -= 10;
-	    strcpy(msg, "$p превраща$rся в бесполезный комок.");
+	    strcpy(msg, "$p превращается в бесполезный комок.");
 	}
 
 	chance = URANGE(5, chance, 95);

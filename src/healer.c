@@ -33,7 +33,8 @@
 #include "merc.h"
 #include "magic.h"
 
-
+//static char const rcsid[] =
+   // "$Id: healer.c,v 1.17.2.2 2006/09/30 11:19:54 key Exp $";
 
 void do_heal(CHAR_DATA *ch, char *argument)
 {

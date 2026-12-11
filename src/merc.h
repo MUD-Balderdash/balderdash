@@ -28,7 +28,18 @@
 #ifndef MERC_H
 #define MERC_H
 
+#ifdef WIN32
+#include <stdint.h>
+#include <winsock2.h>
 
+#define __CYGWIN32__
+
+#define EWOULDBLOCK WSAEWOULDBLOCK
+
+#undef SLIST_ENTRY
+#undef LIST_ENTRY
+
+#endif
 
 #include "queue.h"
 
@@ -60,15 +71,15 @@
 #define DAM_SLASH		3
 #define DAM_FIRE		4
 #define DAM_COLD		5
-#define DAM_LIGHTNING	6
+#define DAM_LIGHTNING		6
 #define DAM_ACID		7
 #define DAM_POISON		8
-#define DAM_NEGATIVE	9
+#define DAM_NEGATIVE		9
 #define DAM_HOLY		10
 #define DAM_ENERGY		11
 #define DAM_MENTAL		12
 #define DAM_DISEASE		13
-#define DAM_DROWNING	14
+#define DAM_DROWNING		14
 #define DAM_LIGHT		15
 #define DAM_OTHER		16
 #define DAM_HARM		17
@@ -82,12 +93,15 @@
 #define DAM_WEAPON		25
 #define DAM_MAX			26
 
-/* максимальное кол-во приглашенных и приглашаемых */
+//максимальное кол-во приглашенных и приглашаемых
 #define  MAX_GUESTS		10
 
 #define MOB_VNUM_ZOMBIE		1
 #define MOB_VNUM_NAZGUL_HORSE	2
 #define MOB_BONE_SHIELD		8
+//внум моба ничто 20210714
+#define MOB_NICHTO		17961
+#define MOB_TR_KABAN		30
 
 #define ALIGN_EVIL	1
 #define ALIGN_NEUTRAL	2
@@ -101,7 +115,6 @@
 
 #define  COMPILE_TIME "Compiled on " __DATE__ " at " __TIME__ ".\n\r\n\r"
 #define MSK_OFFSET "+04:00"
-#define UTC_OFFSET "+03:00"
 
 /*
  * Short scalar types.
@@ -178,44 +191,44 @@ typedef unsigned short int uint16_t;
 /*
  * Structure types.
  */
-typedef struct  track_data		    TRACK_DATA;
-typedef struct  affect_data		    AFFECT_DATA;
-typedef struct  area_data		    AREA_DATA;
-typedef struct  ban_data		    BAN_DATA;
-typedef struct  buf_type		    BUFFER;
-typedef struct  char_data		    CHAR_DATA;
-typedef struct  descriptor_data	    DESCRIPTOR_DATA;
-typedef struct  exit_data		    EXIT_DATA;
+typedef struct  track_data		TRACK_DATA;
+typedef struct  affect_data		AFFECT_DATA;
+typedef struct  area_data		AREA_DATA;
+typedef struct  ban_data		BAN_DATA;
+typedef struct  buf_type		BUFFER;
+typedef struct  char_data		CHAR_DATA;
+typedef struct  descriptor_data		DESCRIPTOR_DATA;
+typedef struct  exit_data		EXIT_DATA;
 typedef struct  extra_descr_data	EXTRA_DESCR_DATA;
-typedef struct  help_data		    HELP_DATA;
+typedef struct  help_data		HELP_DATA;
 typedef struct  help_area_data		HELP_AREA;
-typedef struct  kill_data		    KILL_DATA;
-typedef struct  except_data		    EXCEPT_DATA;
-typedef struct  mem_data		    MEM_DATA;
+typedef struct  kill_data		KILL_DATA;
+typedef struct  except_data		EXCEPT_DATA;
+typedef struct  mem_data		MEM_DATA;
 typedef struct  mob_index_data		MOB_INDEX_DATA;
-typedef struct  vote_data		    VOTE_DATA;
-typedef struct  char_votes		    CHAR_VOTES;
-typedef struct  note_data		    NOTE_DATA;
-typedef struct  obj_data		    OBJ_DATA;
+typedef struct  vote_data		VOTE_DATA;
+typedef struct  char_votes		CHAR_VOTES;
+typedef struct  note_data		NOTE_DATA;
+typedef struct  obj_data		OBJ_DATA;
 typedef struct  obj_index_data		OBJ_INDEX_DATA;
-typedef struct  pc_data			    PC_DATA;
-typedef struct  gen_data		    GEN_DATA;
-typedef struct  reset_data		    RESET_DATA;
+typedef struct  pc_data			PC_DATA;
+typedef struct  gen_data		GEN_DATA;
+typedef struct  reset_data		RESET_DATA;
 typedef struct  room_index_data		ROOM_INDEX_DATA;
-typedef struct  shop_data		    SHOP_DATA;
+typedef struct  shop_data		SHOP_DATA;
 typedef struct  time_info_data		TIME_INFO_DATA;
 typedef struct  weather_data		WEATHER_DATA;
-typedef struct  colour_data		    COLOUR_DATA;
-typedef struct  prog_list		    PROG_LIST;
-typedef struct  prog_code		    PROG_CODE;
+typedef struct  colour_data		COLOUR_DATA;
+typedef struct  prog_list		PROG_LIST;
+typedef struct  prog_code		PROG_CODE;
 typedef struct  auction_data		AUCTION_DATA;
 typedef struct  challenger_data		CHALLENGER_DATA;
-typedef struct  score_data		    SCORE_DATA;
-typedef struct  recipe_data		    RECIPE_DATA;
-typedef struct  fight_data		    FIGHT_DATA;
-typedef struct  spellaff		    SPELLAFF;
-typedef struct  query_data		    QUERY_DATA;
-typedef struct  quest_datan		    QUEST_DATAN;
+typedef struct  score_data		SCORE_DATA;
+typedef struct  recipe_data		RECIPE_DATA;
+typedef struct  fight_data		FIGHT_DATA;
+typedef struct  spellaff		SPELLAFF;
+typedef struct  query_data		QUERY_DATA;
+typedef struct  quest_datan		QUEST_DATAN;
 
 #define COLOUR_GOSSIP		1   /* {9 */
 #define COLOUR_GOSSIP_NAME	2   /* {d */
@@ -309,7 +322,6 @@ typedef void EFFECT_FUN args((void *vo, int level, int dam, int target));
  */
 #define MIN_FREE_SPACE		100000  /* Kilobytes */
 #define MAX_KEY_HASH		1024
-
 #define MAX_STRING_LENGTH	14000
 #define MAX_INPUT_LENGTH	720
 #define MAX_LIMITS		1000
@@ -329,46 +341,40 @@ typedef void EFFECT_FUN args((void *vo, int level, int dam, int target));
  * Increase the max'es if you add more of something.
  * Adjust the pulse numbers to suit yourself.
  */
-#define MAX_SOCIALS		    256
-#define MAX_SKILL		    420
-#define MAX_GROUP		    54
+#define MAX_SOCIALS		256
+#define MAX_SKILL		420
+#define MAX_GROUP		54
 #define MAX_IN_GROUP		35
-#define MAX_ALIAS		    25
+#define MAX_ALIAS		100
 #define MAX_DAMAGE_MESSAGE	43
-
-#define MAX_LEVEL		    60
-#define MAX_STAT		    32
-#define MAX_SAVES           240
-
-#define LEVEL_HERO		    (MAX_LEVEL - 9)
+#define MAX_LEVEL		60
+#define MAX_STAT		32
+#define LEVEL_HERO		(MAX_LEVEL - 9)
 #define LEVEL_IMMORTAL		(MAX_LEVEL - 8)
 #define LEVEL_NEWBIE		3
-#define TITLE_LEVEL		    35
+#define TITLE_LEVEL		35
 #define MAX_RECALL_LEVEL	15
-#define MAX_VNUM		    0x3fffffff
-
-#define AVG_STAT		    23
-
+#define MAX_VNUM		0x3fffffff
 
 #define MAX_SKILL_OVER		150000
 
 #define PULSE_PER_SECOND	4
 #define PULSE_VIOLENCE		(3 * PULSE_PER_SECOND)
 #define PULSE_MOBILE		(4 * PULSE_PER_SECOND)
-#define PULSE_MUSIC		    (6 * PULSE_PER_SECOND)
-#define PULSE_TICK		    (60 * PULSE_PER_SECOND)
-#define PULSE_AREA		    (120 * PULSE_PER_SECOND)
+#define PULSE_MUSIC		(6 * PULSE_PER_SECOND)
+#define PULSE_TICK		(60 * PULSE_PER_SECOND)
+#define PULSE_AREA		(120 * PULSE_PER_SECOND)
 
-#define IMPLEMENTOR	        MAX_LEVEL
-#define CREATOR		        (MAX_LEVEL - 1)
-#define SUPREME		        (MAX_LEVEL - 2)
-#define DEITY		        (MAX_LEVEL - 3)
-#define GOD		            (MAX_LEVEL - 4)
-#define IMMORTAL	        (MAX_LEVEL - 5)
-#define DEMI		        (MAX_LEVEL - 6)
-#define ANGEL		        (MAX_LEVEL - 7)
-#define AVATAR		        (MAX_LEVEL - 8)
-#define HERO		        LEVEL_HERO
+#define IMPLEMENTOR	MAX_LEVEL
+#define CREATOR		(MAX_LEVEL - 1)
+#define SUPREME		(MAX_LEVEL - 2)
+#define DEITY		(MAX_LEVEL - 3)
+#define GOD		(MAX_LEVEL - 4)
+#define IMMORTAL	(MAX_LEVEL - 5)
+#define DEMI		(MAX_LEVEL - 6)
+#define ANGEL		(MAX_LEVEL - 7)
+#define AVATAR		(MAX_LEVEL - 8)
+#define HERO		LEVEL_HERO
 
 
 /*
@@ -533,9 +539,9 @@ typedef void EFFECT_FUN args((void *vo, int level, int dam, int target));
 
 #define SECTOR(ch)		((ch)->in_room ? (ch)->in_room->sector_type : 0)
 
-#define IS_VAMPIRE(ch)		(!IS_NPC((ch)) && (ch)->classid == CLASS_VAMPIRE)
+#define IS_VAMPIRE(ch)		(!IS_NPC((ch)) && (ch)->class == CLASS_VAMPIRE)
 #define IS_NOT_SATIETY(ch)	(IS_VAMPIRE((ch)) && !IS_AFFECTED((ch), AFF_SATIETY) && \
-				 (ch)->level >= skill_table[gsn_bite].skill_level[(ch)->classid])
+				 (ch)->level >= skill_table[gsn_bite].skill_level[(ch)->class])
 
 #define IS_HELPER(ch)		(!IS_NPC((ch)) && (ch)->level >= (PK_RANGE)*2 && !IS_IMMORTAL(ch) && IS_SET((ch)->comm, COMM_HELPER))
 #define IS_UNDEAD(ch)		((IS_NPC(ch) && IS_SET(ch->act, ACT_UNDEAD)) || IS_VAMPIRE(ch))
@@ -578,6 +584,9 @@ typedef void EFFECT_FUN args((void *vo, int level, int dam, int target));
 #define OBJ_VNUM_SOUL		8
 #define OBJ_VNUM_BAG		30
 #define OBJ_VNUM_SLOT		2603
+#define OBJ_VNUM_MOTH_TOOTH	3199
+#define OBJ_VNUM_RUNE_SIGN	50000
+#define OBJ_MEAL_FOR_TOTEM	50010
 
 
 /* Styles */
@@ -618,20 +627,20 @@ struct race_incompatible
 };
 
 #define MAX_DREAMS    200
-extern char *dream_table[MAX_DREAMS];
+char *dream_table[MAX_DREAMS];
 
 #define MAX_QUOTES    200
-extern char *quote_table[MAX_QUOTES];
+char *quote_table[MAX_QUOTES];
 
 #define MAX_STOP_WORDS    100
-extern char *stoplist[MAX_STOP_WORDS];
+char *stoplist[MAX_STOP_WORDS];
 
 #define MAX_BAD_NAMES    1000
-extern char *badnames[MAX_BAD_NAMES];
+char *badnames[MAX_BAD_NAMES];
 
 #define MAX_WHOIS_ENTRIES	200
-extern char *whiteip[MAX_WHOIS_ENTRIES];
-extern char *whitedomains[MAX_WHOIS_ENTRIES];
+char *whiteip[MAX_WHOIS_ENTRIES];
+char *whitedomains[MAX_WHOIS_ENTRIES];
 
 /*
  * Religion stuff
@@ -692,7 +701,7 @@ struct auction_data
     bool	valid;
 };
 #define MAX_AUCTION  5
-extern AUCTION_DATA auctions[MAX_AUCTION];
+AUCTION_DATA auctions[MAX_AUCTION];
 
 /*
  * Time and weather stuff.
@@ -749,7 +758,7 @@ struct moon_type
     char color;
 };
 
-extern struct moon_type *moons_data;
+struct moon_type *moons_data;
 
 /*
  * Connected state for a channel.
@@ -782,7 +791,8 @@ extern struct moon_type *moons_data;
 #define CON_GET_NUM_REGANSWER	25
 #define CON_GET_ATHEIST			26
 
-#define OUTBUF_SIZE  3 * MAX_STRING_LENGTH
+/* увеличен буфер 3 -> 8 (довольно часто игроки лов€т buffer overflow from char) //20220129 */
+#define OUTBUF_SIZE  8 * MAX_STRING_LENGTH
 
 /*
  * Descriptor (channel) structure.
@@ -794,16 +804,18 @@ struct  descriptor_data
     CHAR_DATA		*original;
     bool		valid;
     bool		mxp;
-//#if defined(NOTHREAD)
-//   char 		*Host;
-//#else
-   char		Host[4];
-//#endif
+#if defined(__CYGWIN32__) || defined(NOTHREAD)
+    char 		*Host;
+#else
+    char		Host[4];
+#endif
     char		*ip;
     char		*sock;
-
+#ifndef WIN32
     int			descriptor;
-
+#else
+    SOCKET		descriptor;
+#endif
     int16_t		connected;
     bool		fcommand;
     char		inbuf[4 * MAX_INPUT_LENGTH];
@@ -1266,6 +1278,8 @@ struct  except_data
 #define xx  0x0002000000000000ULL
 #define yy  0x0004000000000000ULL
 #define zz  0x0008000000000000ULL
+#define aaa 0x0010000000000000ULL
+
 
 /*
 4503599627370496
@@ -1324,6 +1338,7 @@ extern bool too_many_victims;
 #define ACT_EXECUTIONER (ii)
 #define ACT_WIZINVIS	(jj)
 #define ACT_INLUA	(kk)	/* For internal use only */
+#define ACT_ELITE	(ll)	/* these mobs drop bronze and the signs upon death */
 
 
 /* OFF bits for mobiles */
@@ -1498,51 +1513,52 @@ extern bool too_many_victims;
  * Bits for 'affected_by'.
  * Used in #MOBILES.
  */
-#define AFF_BLIND    		    (A)
-#define AFF_INVISIBLE    	    (B)
-#define AFF_DETECT_EVIL    	    (C)
-#define AFF_DETECT_INVIS  	    (D)
-#define AFF_DETECT_MAGIC  	    (E)
-#define AFF_DETECT_HIDDEN  	    (F)
-#define AFF_DETECT_GOOD    	    (G)
-#define AFF_SANCTUARY    	    (H)
-#define AFF_FAERIE_FIRE    	    (I)
-#define AFF_INFRARED    	    (J)
-#define AFF_CURSE    		    (K)
-#define AFF_FIRE_SHIELD    	    (L)
-#define AFF_POISON    		    (M)
-#define AFF_PROTECT_EVIL  	    (N)
-#define AFF_PROTECT_GOOD  	    (O)
-#define AFF_SNEAK    		    (P)
-#define AFF_HIDE    		    (Q)
-#define AFF_SLEEP    		    (R)
-#define AFF_CHARM    		    (S)
-#define AFF_FLYING    		    (T)
-#define AFF_PASS_DOOR    	    (U)
-#define AFF_HASTE    		    (V)
-#define AFF_CALM    		    (W)
-#define AFF_PLAGUE    		    (X)
-#define AFF_WEAKEN    		    (Y)
-#define AFF_DARK_VISION    	    (Z)
-#define AFF_BERSERK    		    (aa)
-#define AFF_SWIM    		    (bb)
+#define AFF_BLIND    		(A)
+#define AFF_INVISIBLE    	(B)
+#define AFF_DETECT_EVIL    	(C)
+#define AFF_DETECT_INVIS  	(D)
+#define AFF_DETECT_MAGIC  	(E)
+#define AFF_DETECT_HIDDEN  	(F)
+#define AFF_DETECT_GOOD    	(G)
+#define AFF_SANCTUARY    	(H)
+#define AFF_FAERIE_FIRE    	(I)
+#define AFF_INFRARED    	(J)
+#define AFF_CURSE    		(K)
+#define AFF_FIRE_SHIELD    	(L)
+#define AFF_POISON    		(M)
+#define AFF_PROTECT_EVIL  	(N)
+#define AFF_PROTECT_GOOD  	(O)
+#define AFF_SNEAK    		(P)
+#define AFF_HIDE    		(Q)
+#define AFF_SLEEP    		(R)
+#define AFF_CHARM    		(S)
+#define AFF_FLYING    		(T)
+#define AFF_PASS_DOOR    	(U)
+#define AFF_HASTE    		(V)
+#define AFF_CALM    		(W)
+#define AFF_PLAGUE    		(X)
+#define AFF_WEAKEN    		(Y)
+#define AFF_DARK_VISION    	(Z)
+#define AFF_BERSERK    		(aa)
+#define AFF_SWIM    		(bb)
 #define AFF_REGENERATION        (cc)
-#define AFF_SLOW    		    (dd)
-#define AFF_DETECT_UNDEAD  	    (ee)
-#define AFF_ICE_SHIELD    	    (ff)    //0x0000000080000000ULL
-#define AFF_CAMOUFLAGE    	    (gg)
+#define AFF_SLOW    		(dd)
+#define AFF_DETECT_UNDEAD  	(ee)
+#define AFF_ICE_SHIELD    	(ff)
+#define AFF_CAMOUFLAGE    	(gg)
 #define AFF_CAMOUFLAGE_MOVE  	(hh)
 #define AFF_DETECT_CAMOUFLAGE   (ii)
-#define AFF_SATIETY    		    (jj)
-#define AFF_DEATH_AURA    	    (kk)
+#define AFF_SATIETY    		(jj)
+#define AFF_DEATH_AURA    	(kk)
 #define AFF_COVER               (ll)
-#define AFF_DETECT_LIFE    	    (mm)
-#define AFF_ROOTS    		    (nn)
-#define AFF_GODS_SKILL    	    (oo)
+#define AFF_DETECT_LIFE    	(mm)
+#define AFF_ROOTS    		(nn)
+#define AFF_GODS_SKILL    	(oo)
 /* #define AFF_INSTANT             (pp) */
 #define AFF_HOLY_SHIELD         (rr)
 #define AFF_EVIL_AURA           (ss)
 #define AFF_CONIFEROUS_SHIELD   (tt)
+#define AFF_ENERGY_COVER    	(uu)
 
 /*
  * Sex.
@@ -1615,7 +1631,7 @@ extern bool too_many_victims;
 #define OBJ_VNUM_BRONZE_ONE     45
 #define OBJ_VNUM_BRONZE_SOME    46
 
-/* #define OBJ_VNUM_ROSE       1001*/
+//#define OBJ_VNUM_ROSE       1001
 
 #define OBJ_VNUM_PIT       3010
 
@@ -1647,7 +1663,7 @@ extern bool too_many_victims;
 #define OBJ_VNUM_PILL		 41
 #define OBJ_VNUM_CLOUD		 42
 #define OBJ_VNUM_CLAW            43
-#define OBJ_VNUM_SIMBOL		 44
+#define OBJ_VNUM_SYMBOL		 44
 
 /*
  * CLOUD NAME
@@ -1703,7 +1719,9 @@ extern bool too_many_victims;
 #define ITEM_CHEST         40
 #define ITEM_MORTAR         41
 #define ITEM_INGREDIENT         42
-#define MAX_ITEM_TYPE         42
+#define ITEM_SIGN             43
+#define ITEM_ALIVE             44
+#define MAX_ITEM_TYPE         45
 
 /*
  * Material types
@@ -1789,6 +1807,9 @@ extern bool too_many_victims;
 #define ITEM_ANTI_VAMPIRE       (ll) /* to delete */
 
 #define ITEM_NO_PERSONALIZE	(mm)
+#define ITEM_SIGNABLE	(nn)
+#define ITEM_SIGNED	(oo)
+#define ITEM_NO_GET_FROM	(pp)
 
 #define ITEM_AUCTION    	(qq)
 #define ITEM_NO_IDENTIFY  	(rr)
@@ -1856,7 +1877,7 @@ extern bool too_many_victims;
 #define ITEM_WIELD    (N)
 #define ITEM_HOLD    (O)
 #define ITEM_WEAR_FLOAT    (Q)
-#define ITEM_WEAR_AT_SHOULDER	(R)
+#define ITEM_TOTEM	(R)
 
 /* weapon class */
 #define WEAPON_SWORD    1
@@ -2032,14 +2053,14 @@ extern bool too_many_victims;
 #define ROOM_NOFLY_DT    	(aa)
 #define ROOM_NOLOOT    		(bb)
 #define ROOM_NOEXP_LOST    	(cc)
-#define ROOM_NO_FLY		(dd) /* флаг "не_летать" */
+#define ROOM_NO_FLY		(dd) //флаг "не_летать"
 #define ROOM_KILL    		(ee)
 #define ROOM_ARENA              (ff)
 #define ROOM_ARENA_MONITOR      (gg)
-#define ROOM_HOUSE		(hh) /* флаг "дом чара" */
+#define ROOM_HOUSE		(hh) //флаг "дом чара"
 #define ROOM_NOSLEEP    	(ii)
 #define ROOM_NOSIT    		(jj)
-#define ROOM_CAN_BUILD_HOUSE	(kk) /* флаг 'можно строить дом' */
+#define ROOM_CAN_BUILD_HOUSE	(kk) //флаг 'можно строить дом'
 #define ROOM_NORUN		(ll)
 #define ROOM_NOAUCTION		(mm)
 #define ROOM_HOLY    		(nn) /*св€тые комнаты (храмы)*/
@@ -2128,7 +2149,7 @@ extern bool too_many_victims;
 #define WEAR_HOLD         17
 #define WEAR_SECONDARY         18
 #define WEAR_FLOAT         19
-#define WEAR_AT_SHOULDER         20
+#define WEAR_TOTEM         20
 #define MAX_WEAR         21
 
 
@@ -2148,10 +2169,16 @@ extern bool too_many_victims;
 /*
  * Conditions.
  */
-#define COND_DRUNK          0
-#define COND_FULL          1
-#define COND_THIRST          2
-#define COND_HUNGER          3
+#define COND_DRUNK      0
+#define COND_FULL       1
+#define COND_THIRST     2
+#define COND_HUNGER     3
+#define COND_INSANITY   4
+/* All COND_RESERVED* are not used now and are subjects to rename when used to appropriate name. 20210916 */
+#define COND_RESERVED0  5
+#define COND_RESERVED1  6
+#define COND_RESERVED2  7
+#define NUM_COND        8
 
 #define DRUNK_LEVEL	15
 
@@ -2190,6 +2217,7 @@ extern bool too_many_victims;
 #define PLR_NOCANCEL    (K)
 #define PLR_AUTOTITLE    (L)
 #define PLR_NOCAST    (M)
+#define PLR_DISPLAY_ROOM_VNUMS    (aaa)
 
 /* RT personal flags */
 #define PLR_HOLYLIGHT    (N)
@@ -2223,13 +2251,12 @@ extern bool too_many_victims;
 #define PLR_NOPK				(jj) /* флаг ноу_ѕ  */
 #define PLR_AUTOATTACK			(kk) /*флаг разрешени€ атаки на чаров, защита от случайных нападений*/
 
-/*
- * #define PLR_OLD_COMPENSATION		(mm)
- * #define PLR_OLD_COMPENSATION2		(ll)
- * #define PLR_OLD_COMPENSATION3		(nn)
- * #define PLR_COMPENSATION		(oo)
- * #define PLR_NEW_YEAR_2013                (pp)
- */
+#define PLR_OLD_COMPENSATION		(mm)
+#define PLR_OLD_COMPENSATION2		(ll)
+#define PLR_OLD_COMPENSATION3		(nn)
+
+#define PLR_COMPENSATION		(oo)
+#define PLR_NEW_YEAR_2013                (pp)
 
 
 
@@ -2388,10 +2415,8 @@ struct  mob_index_data
     char	*comments;
     char	*last_edited;
 
-/*
-*    struct lua_progs *lprg;
-*    struct lua_progs *lprg_last;
-*/
+//    struct lua_progs *lprg;
+//    struct lua_progs *lprg_last;
 };
 
 
@@ -2424,6 +2449,7 @@ struct char_data
     CHAR_DATA		*leader;
     CHAR_DATA		*fighting;
     CHAR_DATA		*reply;
+    CHAR_DATA		*ptell;
     CHAR_DATA		*pet;
     CHAR_DATA		*mprog_target;
     MEM_DATA		*memory;
@@ -2437,96 +2463,96 @@ struct char_data
     ROOM_INDEX_DATA	*in_room;
     ROOM_INDEX_DATA	*was_in_room;
     AREA_DATA		*zone;
-    PC_DATA		    *pcdata;
+    PC_DATA		*pcdata;
     GEN_DATA		*gen_data;
     FIGHT_DATA		*fight;
-    bool		    valid;
-    char		    *name;
-    long		    id;
-    int16_t		    version;
-    char		    *short_descr;
-    char		    *long_descr;
-    char		    *description;
-    char		    *prompt;
-    char		    *prefix;
-    int			    group;
-    int16_t		    clan;
-    int16_t		    clan_ready;
-    int16_t		    sex;
-    int16_t		    classid;
-    int16_t		    race;
-    int16_t		    level;
-    int16_t		    trust;
-    int			    played;
-    int			    lines;  /* for the pager */
-    time_t		    logon;
-    int16_t		    timer;
-    int16_t		    wait;
-    int16_t		    daze;
-    int16_t		    hit;
-    int16_t		    max_hit;
-    int16_t		    over_hit;
-    int16_t		    mana;
-    int16_t		    max_mana;
-    int16_t		    over_mana;
-    int16_t		    move;
-    int16_t		    max_move;
-    int16_t		    over_move;
-    long		    gold;
-    long		    silver;
-    int			    exp;
-    int64_t		    act;
-    int64_t		    comm;   /* RT added to pad the vector */
-    int64_t		    wiznet; /* wiz stuff */
-    int16_t		    resists[DAM_MAX];
-    int16_t		    invis_level;
-    int16_t		    incog_level;
-    int64_t		    affected_by;
-    int16_t		    position;
-    int16_t		    practice;
-    int16_t		    train;
-    int16_t		    carry_weight;
-    int16_t		    carry_number;
-    int16_t		    saving_throw;
-    int16_t		    alignment;
-    int16_t		    hitroll;
-    int16_t		    damroll;
-    int16_t		    armor[4];
-    int16_t		    wimpy;
+    bool		valid;
+    char		*name;
+    long		id;
+    int16_t		version;
+    char		*short_descr;
+    char		*long_descr;
+    char		*description;
+    char		*prompt;
+    char		*prefix;
+    int			group;
+    int16_t		clan;
+    int16_t		clan_ready;
+    int16_t		sex;
+    int16_t		class;
+    int16_t		race;
+    int16_t		level;
+    int16_t		trust;
+    int			played;
+    int			lines;  /* for the pager */
+    time_t		logon;
+    int16_t		timer;
+    int16_t		wait;
+    int16_t		daze;
+    int16_t		hit;
+    int16_t		max_hit;
+    int16_t		over_hit;
+    int16_t		mana;
+    int16_t		max_mana;
+    int16_t		over_mana;
+    int16_t		move;
+    int16_t		max_move;
+    int16_t		over_move;
+    long		gold;
+    long		silver;
+    int			exp;
+    int64_t		act;
+    int64_t		comm;   /* RT added to pad the vector */
+    int64_t		wiznet; /* wiz stuff */
+    int16_t		resists[DAM_MAX];
+    int16_t		invis_level;
+    int16_t		incog_level;
+    int64_t		affected_by;
+    int16_t		position;
+    int16_t		practice;
+    int16_t		train;
+    int16_t		carry_weight;
+    int16_t		carry_number;
+    int16_t		saving_throw;
+    int16_t		alignment;
+    int16_t		hitroll;
+    int16_t		damroll;
+    int16_t		armor[4];
+    int16_t		wimpy;
     /* stats */
-    int16_t		    perm_stat[MAX_STATS];
-    int16_t		    mod_stat[MAX_STATS];
+    int16_t		perm_stat[MAX_STATS];
+    int16_t		mod_stat[MAX_STATS];
     /* parts stuff */
-    int64_t		    form;
-    int64_t		    parts;
-    int16_t		    size;
-    char		    *material;
+    int64_t		form;
+    int64_t		parts;
+    int16_t		size;
+    char		*material;
     /* mobile stuff */
-    int64_t		    off_flags;
-    int16_t		    damage[3];
-    int16_t		    dam_type;
-    int16_t		    start_pos;
-    int16_t		    default_pos;
-    int16_t		    count_holy_attacks;
-    int16_t		    count_guild_attacks;
+    int64_t		off_flags;
+    int16_t		damage[3];
+    int16_t		dam_type;
+    int16_t		start_pos;
+    int16_t		default_pos;
+    int16_t		count_holy_attacks;
+    int16_t		count_guild_attacks;
 
-    int16_t		    mprog_delay;
+    int16_t		mprog_delay;
 
-    char		    *war_command;
-    int16_t		    war_command_on;
-    char		    *lost_command;
+    char		*war_command;
+    int16_t		war_command_on;
+    char		*lost_command;
 
     CHAR_DATA		*mount;
-    bool		    riding;
-    int			    style;
+    bool		riding;
+    int			style;
 
     /* for chat */
-    int			    angry;
-    int			    last_regexp;
+    int			angry;
+    int			last_regexp;
 
     /* for group guests */
     GROUP_QUEST_DATA	*group_quest;
-    bool		    in_trap;
+    bool		in_trap;
 
     /* List links */
     LIST_ENTRY(char_data) link;
@@ -2550,36 +2576,36 @@ struct pc_data
     PC_DATA	*next;
     BUFFER	*buffer;
     COLOUR_DATA	codes[MAX_COLOUR];	/* Data for coloUr configuration  */
-    bool	        valid;
-    char	        *pwd;
-    char	        *bamfin;
-    char	        *bamfout;
-    char	        *title;
-    time_t	        last_note;
-    time_t	        last_idea;
-    time_t	        last_penalty;
-    time_t	        last_news;
-    time_t	        last_changes;
-    time_t	        last_votes;
-    int16_t	        perm_hit;
-    int16_t	        perm_mana;
-    int16_t	        perm_move;
-    int16_t	        true_sex;
-    int		        last_level;
-	unsigned char   num_char;
-	unsigned char   count_entries_errors;
-	int             platinum;
-	int             bronze;
-    int16_t	        condition[4];
-    int16_t	        *learned;
-    int16_t	        *skill_mod;
-    int32_t	        *over_skill;
-    bool	        group_known[MAX_GROUP];
-    int16_t	        points;
-    char	        *alias[MAX_ALIAS];
-    char	        *alias_sub[MAX_ALIAS];
-    int		        security;		/* OLC */ /* Builder security */
-	int		        temp_RIP;                   /* 0 - none, 1- no enable, 2 - enable, 3 - not enabled */
+    bool	valid;
+    char	*pwd;
+    char	*bamfin;
+    char	*bamfout;
+    char	*title;
+    time_t	last_note;
+    time_t	last_idea;
+    time_t	last_penalty;
+    time_t	last_news;
+    time_t	last_changes;
+    time_t	last_votes;
+    int16_t	perm_hit;
+    int16_t	perm_mana;
+    int16_t	perm_move;
+    int16_t	true_sex;
+    int		last_level;
+	unsigned char num_char;
+	unsigned char count_entries_errors;
+	int platinum;
+	int bronze;
+    int16_t	condition[NUM_COND];
+    int16_t	*learned;
+    int16_t	*skill_mod;
+    int32_t	*over_skill;
+    bool	group_known[MAX_GROUP];
+    int16_t	points;
+    char	*alias[MAX_ALIAS];
+    char	*alias_sub[MAX_ALIAS];
+    int		security;		/* OLC */ /* Builder security */
+	int		temp_RIP;                   // 0 - none, 1- no enable, 2 - enable, 3 - not enabled
 #if 1
     /*
      *Colour data stuff for config.
@@ -2635,9 +2661,9 @@ struct pc_data
     time_t	lastlogof;
 
 
-    int		quest_accum;		/* ќбщее количество купе за всю игру чаром */
+    int		quest_accum;		/* quest points accumulated in players life */
     CHAR_DATA	*questgiver;		/* who gave the quest quest */
-    int		quest_curr;         /* “екущее количество купе у чара */
+    int		quest_curr;
     int		nextquest;
     int		qtime;
     int		countdown;
@@ -2645,6 +2671,8 @@ struct pc_data
     char	*questobjname;
     int		questmob;
     int16_t	quest_type;
+    char	questwhere[MIL];
+    int		questdiff;
 
     char	*spouse;
     int		max_level;
@@ -2675,15 +2703,15 @@ struct pc_data
     int		train_hit;
     int		train_mana;
 
-    /*внум основной комнаты его дома*/
+    //внум основной комнаты его дома
     int		vnum_house;
-    /*массив - кого пригласил*/
+    //массив - кого пригласил
     long	id_who_guest[MAX_GUESTS];
-    /*массив - кем приглашен*/
+    //массив - кем приглашен
     long	id_whom_guest[MAX_GUESTS];
-    /*флаг продолжени€ свадьбы у моба*/
+    //флаг продолжени€ свадьбы у моба
     int		flag_can_marry;
-    /*контрольный вопрос/ответ*/
+    //контрольный вопрос/ответ
     char	*reg_answer;
 
     Bytef	*visited;
@@ -2691,7 +2719,7 @@ struct pc_data
     int		avg_dam;
     int		dam_tick;
 	int		atheist;
-	char	successed;
+	char	successed; // ќдобрение
 };
 
 /* Data for generating characters -- only used during generation */
@@ -2805,35 +2833,39 @@ struct  query_data
  */
 struct  obj_index_data
 {
-    AREA_DATA		    *area;  /* OLC */
-    OBJ_INDEX_DATA	    *next;
+    AREA_DATA		*area;  /* OLC */
+    OBJ_INDEX_DATA	*next;
     EXTRA_DESCR_DATA	*extra_descr;
-    AFFECT_DATA		    *affected;
-    bool		        new_format;
-    char		        *name;
-    char		        *short_descr;
-    char		        *description;
-    int			        vnum;
-    int16_t		        reset_num;
-    char		        *material;
-    int16_t		        item_type;
-    int64_t		        extra_flags;
-    int64_t		        uncomf;
-    int64_t		        unusable;
-    int			        wear_flags;
-    int16_t		        level;
-    int16_t		        condition;
-    int16_t		        count;
-    int16_t		        weight;
-    int			        cost;
-    int			        value[5];
-    PROG_LIST		    *progs;
-    int			        edited;
-    bool		        valid;
-    int16_t		        require[MAX_STATS];
-    char		        *comments;
-    char		        *last_edited;
-    int16_t		        timer;
+    AFFECT_DATA		*affected;
+    bool		new_format;
+    char		*name;
+    char		*short_descr;
+    char		*description;
+    int			vnum;
+    int16_t		reset_num;
+    char		*material;
+    int16_t		item_type;
+    int64_t		extra_flags;
+    int64_t		uncomf;
+    int64_t		unusable;
+    int			wear_flags;
+    int16_t		level;
+    int16_t		condition;
+    int16_t		count;
+    int16_t		weight;
+    int			cost;
+    int			value[5];
+    PROG_LIST		*progs;
+    int			edited;
+    bool		valid;
+    int16_t		require[MAX_STATS];
+
+    char		*comments;
+    char		*last_edited;
+
+//    struct lua_progs	*lprg;
+//    struct lua_progs	*lprg_last;
+    int16_t		timer;
 };
 
 #define TRAP_ON_ENTER	(A)
@@ -3020,10 +3052,8 @@ struct  room_index_data
     char		*last_edited;
     int16_t		min_level;
     int16_t		max_level;
-/*
-*    struct lua_progs	*lprg;
-*    struct lua_progs	*lprg_last;
-*/
+//    struct lua_progs	*lprg;
+//    struct lua_progs	*lprg_last;
     LIST_HEAD(, char_data) people;
     LIST_HEAD(, track_data) tracks;
 };
@@ -3063,24 +3093,24 @@ struct  room_index_data
  */
 struct  skill_type
 {
-    char *  name;               /* Name of skill                */
-    char *  rname;              /* Russian name of skill        */
-    int16_t  *skill_level;      /* Level needed by class        */
-    int16_t  *rating;           /* How hard it is to learn      */
-    bool  *quest;               /* If TRUE, this skill can be   */
-                                /* gained only in the quest     */
-    SPELL_FUN *  spell_fun;     /* Spell pointer (for spells)   */
-    int16_t  target;            /* Legal targets                */
-    int16_t  minimum_position;  /* Position for caster / user   */
-    int16_t *  pgsn;            /* Pointer to associated gsn    */
-    int16_t  slot;              /* Slot for #OBJECT loading     */
-    int16_t  min_mana;          /* Minimum mana used            */
-    int16_t  beats;             /* Waiting time after use       */
-    char *  noun_damage;        /* Damage message               */
-    char *  gender_damage;      /* Gender of Damage message     */
-    char *  msg_off;            /* Wear off message             */
-    char *  msg_obj;            /* Wear off message for obects  */
-    char *  msg_room;           /* Wear off message for rooms   */
+    char *  name;      /* Name of skill       */
+    char *  rname;      /* Russian name of skill     */
+    int16_t  *skill_level;    /* Level needed by class     */
+    int16_t  *rating;    /* How hard it is to learn     */
+    bool  *quest;      /* If TRUE, this skill can be     */
+              /* gained only in the quest     */
+    SPELL_FUN *  spell_fun;    /* Spell pointer (for spells)     */
+    int16_t  target;      /* Legal targets       */
+    int16_t  minimum_position;  /* Position for caster / user     */
+    int16_t *  pgsn;      /* Pointer to associated gsn     */
+    int16_t  slot;      /* Slot for #OBJECT loading     */
+    int16_t  min_mana;    /* Minimum mana used       */
+    int16_t  beats;      /* Waiting time after use     */
+    char *  noun_damage;    /* Damage message       */
+    char *  gender_damage;    /* Gender of Damage message        */
+    char *  msg_off;    /* Wear off message       */
+    char *  msg_obj;    /* Wear off message for obects     */
+    char *  msg_room;    /* Wear off message for rooms     */
 
               /* All fields below concern ONLY   */
           /* spells on a basis spell_generic */
@@ -3334,7 +3364,8 @@ struct prog_code
 /*
  * Description macros.
  */
-#define PERS(ch, looker, numcase)  (can_see(looker, (ch)) ? (IS_NPC(ch) ? cases(ch->short_descr, numcase) : cases(ch->name, numcase)) : (IS_IMMORTAL(ch) && !IS_SWITCHED(ch) ? cases(ch->sex == SEX_FEMALE ? "Ѕессмертна€" : "Ѕессмертный", numcase) : cases("кто-то",numcase)))
+/* Ќезависимо от пола будет Ѕессмертный 20211101 */
+#define PERS(ch, looker, numcase)  (can_see(looker, (ch)) ? (IS_NPC(ch) ? cases(ch->short_descr, numcase) : cases(ch->name, numcase)) : (IS_IMMORTAL(ch) && !IS_SWITCHED(ch) ? cases(ch->sex == SEX_FEMALE ? "Ѕессмертный" : "Ѕессмертный", numcase) : cases("кто-то",numcase)))
 
 #define PERS_OBJ(looker, obj, numcase)  (can_see_obj(looker, obj) ? cases(obj->short_descr, numcase) : cases("что-то",numcase))
 
@@ -3379,12 +3410,12 @@ struct player_quest_type
     char   name[15];
 };
 
-/*type*/
+//type
 #define SINGLE_QUEST	0
 #define GROUPS_QUEST	1
 #define GLOBAL_QUEST	2
 
-/*actiontype*/
+//actiontype
 #define QUEST_FINDOBJECT	0
 
 /*
@@ -3399,7 +3430,7 @@ struct quest_datan
     int16_t	     type;
     int16_t	     actiontype;
     int64_t	     race;
-    int64_t	     classid;
+    int64_t	     class;
     char	     *mobquester;
     char	     *rewardlist;
     char	     *objlist;
@@ -3493,7 +3524,7 @@ struct clan_type
     int    rating;
 };
 
-extern struct clan_type  clan_table[MAX_CLAN];
+struct clan_type  clan_table[MAX_CLAN];
 
 extern bool clan_war_enabled;
 
@@ -3506,7 +3537,7 @@ struct penalty_rooms_type
 
 extern const struct penalty_rooms_type penalty_rooms_table[MAX_PENALTYROOMS];
 
-/*extern  const   struct  weapon_msg_type weapon_msg_table[MAX_WEAPON_TYPE];*/
+//extern  const   struct  weapon_msg_type weapon_msg_table[MAX_WEAPON_TYPE];
 
 extern int max_races;
 extern int max_classes;
@@ -3672,17 +3703,16 @@ char *  crypt    args((const char *key, const char *salt));
 #define GOD_DIR         "../gods/"      /* list of gods */
 #define LOG_DIR         "../log/"      /* log dir */
 #define TEMP_FILE  "../player/romtmp"
-
+#ifndef WIN32
 #define NULL_FILE  "/dev/null"    /* To reserve one stream */
-
+#else
+#define NULL_FILE "null"
+#endif
 
 #define AREA_LIST       "area.lst"  /* List of areas*/
 #define BUG_FILE        "bugs.txt" /* For 'bug' and bug()*/
 #define TODO_FILE		"todo.txt" /*For todo*/
-
-/*дл€ списка всех операций с домами*/
-/*#define HOUSE_FILE		"houses.txt" */
-
+//#define HOUSE_FILE		"houses.txt" /*дл€ списка всех операций с домами*/
 #define TYPO_FILE       "typos.txt" /* For 'typo'*/
 #define NOTE_FILE       "notes.not"/* For 'notes'*/
 #define IDEA_FILE  "ideas.not"
@@ -3724,10 +3754,6 @@ char *  crypt    args((const char *key, const char *salt));
 #define CHEST_DIR  "../chest/"
 #define RECIPE_FILE  "recipe.txt"
 #define QUERY_FILE  "query.txt"
-
-#define DEBUG_FILE  "../log/debug.txt"
-
-
 
 
 /*
@@ -3858,7 +3884,6 @@ void    load_chest args((void));
 void    delete_chest args((long id));
 
 /* arena.c */
-/*
 void    load_arenastats args((void));
 void    save_arenastats args((void));
 void    load_scores     args((FILE *fp, CHALLENGER_DATA *challenger));
@@ -3870,7 +3895,6 @@ CHALLENGER_DATA *find_challenger        args((char *name));
 SCORE_DATA      *find_score_by_time     args((CHALLENGER_DATA *challenger, time_t time));
 SCORE_DATA      *find_score_by_opponent args((CHALLENGER_DATA *challenger, char *name));
 SCORE_DATA      *find_score_by_won      args((CHALLENGER_DATA *challenger, bool won));
-*/
 
 /* recipe.c */
 void    	load_recipes args((void));
@@ -3976,8 +4000,8 @@ bool is_safe(CHAR_DATA *ch, CHAR_DATA *victim);
 bool is_safe_spell(CHAR_DATA *ch, CHAR_DATA *victim, bool area);
 void violence_update(void);
 void multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt);
-int damage(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt, int classid, bool show, OBJ_DATA *weapon);
-int adv_dam(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt, int classid, bool show, OBJ_DATA *weapon, bool aff, int gsn);
+int damage(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt, int class, bool show, OBJ_DATA *weapon);
+int adv_dam(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt, int class, bool show, OBJ_DATA *weapon, bool aff, int gsn);
 void update_pos(CHAR_DATA *victim);
 void stop_fighting(CHAR_DATA *ch, bool fBoth);
 void check_killer(CHAR_DATA *ch, CHAR_DATA *victim);
@@ -4057,6 +4081,7 @@ void extract_char_for_quit( CHAR_DATA *ch, bool show );
 CD * get_char_room(CHAR_DATA *ch, ROOM_INDEX_DATA *room, char *argument, bool check);
 CD * get_char_world(CHAR_DATA *ch, char *argument);
 OD * get_obj_type(OBJ_INDEX_DATA *pObjIndexData);
+OD * get_obj_room(OBJ_INDEX_DATA *pObjIndexData, ROOM_INDEX_DATA *pRoom);
 OD * get_obj_list(CHAR_DATA *ch, char *argument, OBJ_DATA *list);
 OD * get_obj_carry(CHAR_DATA *ch, char *argument, CHAR_DATA *viewer);
 OD * get_obj_wear(CHAR_DATA *ch, char *argument, bool character);
@@ -4098,7 +4123,7 @@ OBJ_DATA *get_trap(ROOM_INDEX_DATA *room);
 bool check_trap(CHAR_DATA *ch);
 bool check_trap_obj(CHAR_DATA *ch, OBJ_DATA *obj);
 bool check_trap_exit(CHAR_DATA *ch, EXIT_DATA *exit);
-RID  *  get_random_room args ((CHAR_DATA *ch));
+RID * get_random_room args ((CHAR_DATA *ch, int area_vnum));
 
 int  TNL(CHAR_DATA *ch);
 bool is_room_affected(ROOM_INDEX_DATA *room, int sn);
@@ -4159,12 +4184,14 @@ bool saves_spell(int level, CHAR_DATA *victim, int dam_type);
 bool max_count_charmed(CHAR_DATA *ch);
 
 extern char *target_name;
+extern CHAR_DATA *debugch1, *debugch2;
 
 /* mob_prog.c */
 
 static char * const he_she  [] = { "оно",  "он",  "она", "они" };
 static char * const him_her [] = { "ему",  "ему", "ей", "им" };
 static char * const his_her [] = { "его", "его", "ее", "их" };
+static char * const hisself_herself [] = { "само", "сам", "сама", "сами" };
 
 
 int program_flow(int vnum, char *source, CHAR_DATA *mob,
@@ -4228,7 +4255,7 @@ void	weather_update(bool moons);
 /* string.c */
 void string_edit(CHAR_DATA *ch, char **pString);
 void string_append(CHAR_DATA *ch, char **pString);
-char * string_replace(char * orig, char * old, char * newstr);
+char * string_replace(char * orig, char * old, char * new);
 void string_add(CHAR_DATA *ch, char *argument);
 char * format_string(char *oldstring /*, bool fSpace */);
 char * first_arg(char *argument, char *arg_first, bool fCase);
@@ -4347,7 +4374,7 @@ void reset_room(ROOM_INDEX_DATA *pRoom);
 /* string.c */
 void string_edit(CHAR_DATA *ch, char **pString);
 void string_append(CHAR_DATA *ch, char **pString);
-char * string_replace(char * orig, char * old, char * new_str);
+char * string_replace(char * orig, char * old, char * new);
 void string_add(CHAR_DATA *ch, char *argument);
 char * format_string(char *oldstring /*, bool fSpace */);
 char * first_arg(char *argument, char *arg_first, bool fCase);
@@ -4521,14 +4548,14 @@ int wear_loc_lookup(const char *name);
 /* flags.c */
 int64_t flag_value(const struct flag_type *flag_table, char *argument);
 
-
+#ifndef __CYGWIN32__
 #define rdns_cache
 
 void rdns_cache_set_ttl(int new_ttl);
 
 char * gethostname_cached(const unsigned char *addr, int len, int ttl_refresh);
 
-
+#endif
 
 
 
@@ -4617,7 +4644,7 @@ GSN(gsn_poison);
 GSN(gsn_sleep);
 GSN(gsn_fly);
 GSN(gsn_sanctuary);
-GSN(gsn_power_kill);
+GSN(gsn_power_word_kill);
 GSN(gsn_axe);
 GSN(gsn_dagger);
 GSN(gsn_flail);
@@ -4662,6 +4689,8 @@ GSN(gsn_cure_poison);
 
 GSN(gsn_run);
 GSN(gsn_scribe);
+GSN(gsn_scratchmark);
+GSN(gsn_disordermind);
 
 GSN(gsn_holy_shield);
 GSN(gsn_bandage);
@@ -4680,7 +4709,7 @@ GSN(gsn_dig);
 GSN(gsn_sober);
 GSN(gsn_blood_ritual);
 GSN(gsn_concentrate);
-/*GSNs of HARM*/
+//GSNs of HARM
 GSN(gsn_lighting_harm);
 GSN(gsn_serious_harm);
 GSN(gsn_critical_harm);
@@ -4688,7 +4717,7 @@ GSN(gsn_harm);
 GSN(gsn_st_aura);
 GSN(gsn_bless_forest);
 GSN(gsn_diagnosis);
-GSN(gsn_ghostaura);
+GSN(gsn_ghost_aura);
 
 GSN(gsn_pierce);
 
@@ -4732,6 +4761,8 @@ GSN(gsn_animal_taming);
 GSN(gsn_faerie_fire);
 GSN(gsn_weaken);
 GSN(gsn_slow);
+GSN(gsn_chill_touch);
+GSN(gsn_energy_cover);
 
 /* mxp stuff - added by Nick Gammon - 18 June 2001 */
 
@@ -4816,7 +4847,7 @@ struct chat_keys
 char *dochat(CHAR_DATA *ch, char *msg, CHAR_DATA *victim);
 CHAT_KEYS *get_chat_index(int vnum);
 
-extern CHAT_KEYS  *chatkeys_list;
+CHAT_KEYS  *chatkeys_list;
 
 
 #if defined (NO_STRL_FUNCS)
@@ -4831,7 +4862,7 @@ struct damres_t
     int64_t res;
 };
 
-extern const struct damres_t damres[DAM_MAX];
+const struct damres_t damres[DAM_MAX];
 
 #define bugf(fmt, args...)	bugf_internal("%s:%d:%s():: " fmt, __FILE__, __LINE__, __FUNCTION__ , ## args)
 

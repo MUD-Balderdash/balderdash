@@ -230,7 +230,7 @@ M GIVE 13853 13871~
 самого пола. 
 ~
 human~
-ABGRTY DFHJZi -60 -1000 0
+ABGRTYl DFHJZi -60 -1000 0
 60 70 60d30+12000 100d150+3000 30d40+80 none
 -40 -40 -40 -45
 ACIN stand stand male 50
@@ -241,6 +241,7 @@ P disease 33
 P charm 100
 P summon 100
 M DEATH 13859 100~
+Z Кроган at Tue Jul  6 16:11:28 2021~
 #13863
 гном башенный~
 гном~
@@ -630,23 +631,23 @@ jewelry GYmu AB
 50 40 4510 100
 0 0
 A
-1 1
+20 -10
 A
-2 1
+13 60
+F
+A 0 0 U
+F
+R 0 8 BC
 A
-12 60
+19 9
 A
 18 9
 A
-19 9
-F
-R 0 8 BC
-F
-A 0 0 U
+12 60
 A
-13 60
+2 1
 A
-20 -10
+1 1
 Z Билдер at Sat Jan  6 16:09:31 2018~
 E
 кольцо занзара~

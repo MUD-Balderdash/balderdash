@@ -35,6 +35,8 @@
 #include "magic.h"
 #include "recycle.h"
 
+//static char const rcsid[] =
+   // "$Id: skills.c,v 1.34.2.35 2014/01/25 21:42:33 mud Exp $";
 
 typedef struct prac_list PRAC_LIST;
 
@@ -136,10 +138,10 @@ void do_gain(CHAR_DATA *ch, char *argument)
 		break;
 
 	    if (!ch->pcdata->group_known[gn]
-		&& group_table[gn].rating[ch->classid] > 0)
+		&& group_table[gn].rating[ch->class] > 0)
 	    {
 		sprintf(buf, "%-20s %-5d ", get_skill_name(ch, gn, FALSE),
-			group_table[gn].rating[ch->classid]);
+			group_table[gn].rating[ch->class]);
 		send_to_char(buf, ch);
 		if (++col % 3 == 0)
 		    send_to_char("\n\r", ch);
@@ -163,13 +165,13 @@ void do_gain(CHAR_DATA *ch, char *argument)
 		break;
 
 	    if (ch->pcdata->learned[sn] <= 0
-		&& skill_table[sn].rating[ch->classid] > 0
-		&& !skill_table[sn].quest[ch->classid]
+		&& skill_table[sn].rating[ch->class] > 0
+		&& !skill_table[sn].quest[ch->class]
 		&& skill_table[sn].spell_fun == spell_null
 		&& sn != gsn_recall)
 	    {
 		sprintf(buf, "%-20s %-5d ", get_skill_name(ch, sn, TRUE),
-			skill_table[sn].rating[ch->classid]);
+			skill_table[sn].rating[ch->class]);
 		send_to_char(buf, ch);
 		if (++col % 3 == 0)
 		    send_to_char("\n\r", ch);
@@ -317,14 +319,14 @@ void do_gain(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	if (group_table[gn].rating[ch->classid] <= 0)
+	if (group_table[gn].rating[ch->class] <= 0)
 	{
 	    act("$N говорит: {RЭта группа умений тебе недоступна.{x",
 		ch, NULL, trainer, TO_CHAR);
 	    return;
 	}
 
-	if (ch->train < group_table[gn].rating[ch->classid])
+	if (ch->train < group_table[gn].rating[ch->class])
 	{
 	    act("$N говорит тебе: {RТы еще не готов$t для этой группы умений.{x",  ch, SEX_ENDING(ch), trainer, TO_CHAR);
 	    return;
@@ -333,7 +335,7 @@ void do_gain(CHAR_DATA *ch, char *argument)
 	/* add the group */
 	gn_add(ch, gn);
 	act("$N дает тебе начальные уроки в группе умений '$t'.", ch, get_skill_name(ch, gn, FALSE), trainer, TO_CHAR);
-	ch->train -= group_table[gn].rating[ch->classid];
+	ch->train -= group_table[gn].rating[ch->class];
 	return;
     }
 
@@ -355,14 +357,14 @@ void do_gain(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	if (skill_table[sn].rating[ch->classid] <= 0)
+	if (skill_table[sn].rating[ch->class] <= 0)
 	{
 	    act("$N говорит тебе: {RЭто умение тебе недоступно.{x",
 		ch, NULL, trainer, TO_CHAR);
 	    return;
 	}
 
-	if (skill_table[sn].quest[ch->classid])
+	if (skill_table[sn].quest[ch->class])
 	{
 	    act("$N говорит тебе: {RК сожалению, я не могу научить тебя этому "
 		"умению. Попробуй поискать учителя получше.{x",
@@ -370,7 +372,7 @@ void do_gain(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	if (ch->train < skill_table[sn].rating[ch->classid] /* && IS_SET(ch->act, PLR_NEWYEAR) */)
+	if (ch->train < skill_table[sn].rating[ch->class] /* && IS_SET(ch->act, PLR_NEWYEAR) */)
 	{
 	    act("$N говорит тебе: {RТы еще не готов$t для этого умения.{x", ch, SEX_ENDING(ch), trainer, TO_CHAR);
 	    return;
@@ -388,7 +390,7 @@ void do_gain(CHAR_DATA *ch, char *argument)
 	/* add the skill */
 	ch->pcdata->learned[sn] = 1;
 	act("$N дает тебе начальные уроки в умении '$t'.", ch, get_skill_name(ch, sn, TRUE), trainer, TO_CHAR);
-    ch->train -= skill_table[sn].rating[ch->classid];
+    ch->train -= skill_table[sn].rating[ch->class];
 	return;
     }
 
@@ -448,9 +450,9 @@ void do_buy_add(CHAR_DATA *ch, char *argument)
 	    	if (group_table[gn].name == NULL)
 				break;
 
-	    	if (!ch->pcdata->group_known[gn] && group_table[gn].rating[ch->classid] > 0)
+	    	if (!ch->pcdata->group_known[gn] && group_table[gn].rating[ch->class] > 0)
 	    	{
-				sprintf(buf, "%-20s %-5d ", get_skill_name(ch, gn, FALSE), group_table[gn].rating[ch->classid]);
+				sprintf(buf, "%-20s %-5d ", get_skill_name(ch, gn, FALSE), group_table[gn].rating[ch->class]);
 				send_to_char(buf, ch);
 				if (++col % 3 == 0)
 		    		send_to_char("\n\r", ch);
@@ -473,13 +475,13 @@ void do_buy_add(CHAR_DATA *ch, char *argument)
 				break;
 
 	    	if (ch->pcdata->learned[sn] <= 0
-				&& skill_table[sn].rating[ch->classid] > 0
-				&& !skill_table[sn].quest[ch->classid]
+				&& skill_table[sn].rating[ch->class] > 0
+				&& !skill_table[sn].quest[ch->class]
 				&& skill_table[sn].spell_fun == spell_null
 				&& sn != gsn_recall)
 	    	{
 				sprintf(buf, "%-20s %-5d ", get_skill_name(ch, sn, TRUE),
-					skill_table[sn].rating[ch->classid]);
+					skill_table[sn].rating[ch->class]);
 				send_to_char(buf, ch);
 				if (++col % 3 == 0)
 		    		send_to_char("\n\r", ch);
@@ -537,13 +539,13 @@ void do_buy_add(CHAR_DATA *ch, char *argument)
 	    	return;
 		}
 
-		if (group_table[gn].rating[ch->classid] <= 0)
+		if (group_table[gn].rating[ch->class] <= 0)
 		{
 		    act("$N говорит: {RЭта группа умений тебе недоступна.{x", ch, NULL, trainer, TO_CHAR);
 		    return;
 		}
 
-		if (ch->exp < 51*exp_per_level(ch, (1 + (ch->pcdata->points + (int)(1.25*group_table[gn].rating[ch->classid])))))
+		if (ch->exp < 51*exp_per_level(ch, (1 + (ch->pcdata->points + (int)(1.25*group_table[gn].rating[ch->class])))))
 		{
 		    act("$N говорит тебе: {RУ тебя недостаточно опыта для данной покупки.{x",  ch, SEX_ENDING(ch), trainer, TO_CHAR);
 		    return;
@@ -553,7 +555,7 @@ void do_buy_add(CHAR_DATA *ch, char *argument)
 		gn_add(ch, gn);
 		act("$N дает тебе начальные уроки в группе умений '$t'.", ch, get_skill_name(ch, gn, FALSE), trainer, TO_CHAR);
 
-		ch->pcdata->points += (1 + (int)(1.25*group_table[gn].rating[ch->classid]));
+		ch->pcdata->points += (1 + (int)(1.25*group_table[gn].rating[ch->class]));
 		return;
     }
 
@@ -572,20 +574,20 @@ void do_buy_add(CHAR_DATA *ch, char *argument)
 		    return;
 		}
 
-		if (skill_table[sn].rating[ch->classid] <= 0)
+		if (skill_table[sn].rating[ch->class] <= 0)
 		{
 		    act("$N говорит тебе: {RЭто умение тебе недоступно.{x", ch, NULL, trainer, TO_CHAR);
 		    return;
 		}
 
-		if (skill_table[sn].quest[ch->classid])
+		if (skill_table[sn].quest[ch->class])
 		{
 		    act("$N говорит тебе: {RК сожалению, я не могу научить тебя этому умению. Попробуй поискать учителя получше.{x",
 				ch, NULL, trainer, TO_CHAR);
 		    return;
 		}
 
-		if (ch->exp < 51*exp_per_level(ch, (1 + (ch->pcdata->points + (int)(1.25*skill_table[sn].rating[ch->classid])))))
+		if (ch->exp < 51*exp_per_level(ch, (1 + (ch->pcdata->points + (int)(1.25*skill_table[sn].rating[ch->class])))))
 		{
 		    act("$N говорит тебе: {RУ тебя недостаточно опыта для данной покупки.{x",  ch, SEX_ENDING(ch), trainer, TO_CHAR);
 		    return;
@@ -603,7 +605,7 @@ void do_buy_add(CHAR_DATA *ch, char *argument)
 		/* add the skill */
 		ch->pcdata->learned[sn] = 1;
 		act("$N дает тебе начальные уроки в умении '$t'.", ch, get_skill_name(ch, sn, TRUE), trainer, TO_CHAR);
-		ch->pcdata->points += (1 + (int)(1.25*skill_table[sn].rating[ch->classid]));
+		ch->pcdata->points += (1 + (int)(1.25*skill_table[sn].rating[ch->class]));
 		return;
     }
 
@@ -809,7 +811,7 @@ void do_practice(CHAR_DATA *ch, char *argument)
 	    if (skill_table[sn].name == NULL)
 		break;
 
-	    if (ch->level < skill_table[sn].skill_level[ch->classid]
+	    if (ch->level < skill_table[sn].skill_level[ch->class]
 		|| ch->pcdata->learned[sn] < 1 /* skill is not known */)
 	    {
 		continue;
@@ -874,7 +876,7 @@ void do_practice(CHAR_DATA *ch, char *argument)
 	}
 
 
-	if ( (ch->level < skill_table[sn].skill_level[ch->classid]
+	if ( (ch->level < skill_table[sn].skill_level[ch->class]
 		|| ch->pcdata->learned[sn] < 1   /* skill is not known */
 		|| (sn == gsn_recall && ch->level > MAX_RECALL_LEVEL)
 		|| (rating = get_skill_rating(ch, sn)) <= 0))
@@ -883,7 +885,7 @@ void do_practice(CHAR_DATA *ch, char *argument)
 	    return;
 	}
 
-	adept = class_table[ch->classid].skill_adept;
+	adept = class_table[ch->class].skill_adept;
 
 	if (ch->pcdata->learned[sn] >= adept)
 	{
@@ -1028,7 +1030,7 @@ void show_spells(CHAR_DATA *ch, CHAR_DATA *victim, char *argument)
 	if (skill_table[sn].name == NULL)
 	    break;
 
-	if ((level = skill_table[sn].skill_level[victim->classid]) <= LEVEL_HERO
+	if ((level = skill_table[sn].skill_level[victim->class]) <= LEVEL_HERO
 	    &&  (fAll || level <= victim->level)
 	    &&  level >= min_lev && level <= max_lev
 	    &&  skill_table[sn].spell_fun != spell_null
@@ -1036,7 +1038,7 @@ void show_spells(CHAR_DATA *ch, CHAR_DATA *victim, char *argument)
 	    &&  (pn < 0 || (bs == '>' && get_skill(victim, sn) > pn) || (bs == '<' && get_skill(victim, sn) < pn)))
 	{
 	    found = TRUE;
-	    level = skill_table[sn].skill_level[victim->classid];
+	    level = skill_table[sn].skill_level[victim->class];
 	    if (victim->level < level)
 		sprintf(buf, "%-20s пока нет         ", get_skill_name(ch, sn, TRUE));
 	    else
@@ -1174,7 +1176,7 @@ void show_skills(CHAR_DATA *ch, CHAR_DATA *victim, char *argument)
 	if (IS_NULLSTR(skill_table[sn].name))
 	    break;
 
-	if ((level = skill_table[sn].skill_level[victim->classid]) <= LEVEL_HERO
+	if ((level = skill_table[sn].skill_level[victim->class]) <= LEVEL_HERO
 	    && (fAll || level <= victim->level)
 	    && level >= min_lev && level <= max_lev
 	    && skill_table[sn].spell_fun == spell_null
@@ -1184,7 +1186,7 @@ void show_skills(CHAR_DATA *ch, CHAR_DATA *victim, char *argument)
 	    char over[MIL];
 
 	    found = TRUE;
-	    level = skill_table[sn].skill_level[victim->classid];
+	    level = skill_table[sn].skill_level[victim->class];
 	    if (victim->level < level)
 		strcpy(b, "пока нет");
 	    else
@@ -1268,9 +1270,9 @@ void list_group_costs(CHAR_DATA *ch)
 
 	if (!ch->gen_data->group_chosen[gn]
 	    && !ch->pcdata->group_known[gn]
-	    && group_table[gn].rating[ch->classid] > 0)
+	    && group_table[gn].rating[ch->class] > 0)
 	{
-	    sprintf(buf, "%-20s %-5d ", get_skill_name(ch, gn, FALSE), group_table[gn].rating[ch->classid]);
+	    sprintf(buf, "%-20s %-5d ", get_skill_name(ch, gn, FALSE), group_table[gn].rating[ch->class]);
 	    send_to_char(buf, ch);
 	    if (++col % 3 == 0)
 		send_to_char("\n\r", ch);
@@ -1294,12 +1296,12 @@ void list_group_costs(CHAR_DATA *ch)
 	if (!ch->gen_data->skill_chosen[sn]
 	    && ch->pcdata->learned[sn] <= 0
 	    && skill_table[sn].spell_fun == spell_null
-	    && skill_table[sn].rating[ch->classid] > 0
-	    && !skill_table[sn].quest[ch->classid])
+	    && skill_table[sn].rating[ch->class] > 0
+	    && !skill_table[sn].quest[ch->class])
 	{
 	    sprintf(buf, "%-20s %-5d ",
 		    get_skill_name(ch, sn, TRUE),
-		    skill_table[sn].rating[ch->classid]);
+		    skill_table[sn].rating[ch->class]);
 	    send_to_char(buf, ch);
 	    if (++col % 3 == 0)
 		send_to_char("\n\r", ch);
@@ -1339,11 +1341,11 @@ void list_group_chosen(CHAR_DATA *ch)
 	    break;
 
 	if (ch->gen_data->group_chosen[gn]
-	    && group_table[gn].rating[ch->classid] > 0)
+	    && group_table[gn].rating[ch->class] > 0)
 	{
 	    sprintf(buf, "%-20s %-5d ",
 		    get_skill_name(ch, gn, FALSE),
-		    group_table[gn].rating[ch->classid]);
+		    group_table[gn].rating[ch->class]);
 	    send_to_char(buf, ch);
 	    if (++col % 3 == 0)
 		send_to_char("\n\r", ch);
@@ -1365,11 +1367,11 @@ void list_group_chosen(CHAR_DATA *ch)
 	    break;
 
 	if (ch->gen_data->skill_chosen[sn]
-	    && skill_table[sn].rating[ch->classid] > 0)
+	    && skill_table[sn].rating[ch->class] > 0)
 	{
 	    sprintf(buf, "%-20s %-5d ",
 		    get_skill_name(ch, sn, TRUE),
-		    skill_table[sn].rating[ch->classid]);
+		    skill_table[sn].rating[ch->class]);
 	    send_to_char(buf, ch);
 	    if (++col % 3 == 0)
 		send_to_char("\n\r", ch);
@@ -1397,17 +1399,17 @@ int exp_per_level(CHAR_DATA *ch, int points)
     expl = 1000;
     inc = 500;
 
-    if (pc_race_table[ch->race].class_mult[ch->classid] == 0)
+    if (pc_race_table[ch->race].class_mult[ch->class] == 0)
     {
 	bugf("%s - запрещенное сочетание: %s %s",
 	     ch->name,
 	     pc_race_table[ch->race].name,
-	     class_table[ch->classid].name);
+	     class_table[ch->class].name);
     }
 
     if (points < 40)
-	return 1000 * (pc_race_table[ch->race].class_mult[ch->classid]
-		       ? pc_race_table[ch->race].class_mult[ch->classid]/100 : 1);
+	return 1000 * (pc_race_table[ch->race].class_mult[ch->class]
+		       ? pc_race_table[ch->race].class_mult[ch->class]/100 : 1);
 
     /* processing */
     points -= 40;
@@ -1426,8 +1428,8 @@ int exp_per_level(CHAR_DATA *ch, int points)
 
     expl += points * inc / 10;
 
-    return expl * (pc_race_table[ch->race].class_mult[ch->classid]
-		   ? pc_race_table[ch->race].class_mult[ch->classid]/100 : 1);
+    return expl * (pc_race_table[ch->race].class_mult[ch->class]
+		   ? pc_race_table[ch->race].class_mult[ch->class]/100 : 1);
 }
 
 /* this procedure handles the input parsing for the skill generator */
@@ -1472,7 +1474,7 @@ bool parse_gen_groups(CHAR_DATA *ch, char *argument)
 		return TRUE;
 	    }
 
-	    if (group_table[gn].rating[ch->classid] < 1)
+	    if (group_table[gn].rating[ch->class] < 1)
 	    {
 		send_to_char("Эта группа умений тебе недоступна.\n\r", ch);
 		return TRUE;
@@ -1492,9 +1494,9 @@ bool parse_gen_groups(CHAR_DATA *ch, char *argument)
 		    get_skill_name(ch, gn, FALSE));
 	    send_to_char(buf, ch);
 	    ch->gen_data->group_chosen[gn] = TRUE;
-	    ch->gen_data->points_chosen += group_table[gn].rating[ch->classid];
+	    ch->gen_data->points_chosen += group_table[gn].rating[ch->class];
 	    gn_add(ch, gn);
-	    ch->pcdata->points += group_table[gn].rating[ch->classid];
+	    ch->pcdata->points += group_table[gn].rating[ch->class];
 	    return TRUE;
 	}
 
@@ -1508,9 +1510,9 @@ bool parse_gen_groups(CHAR_DATA *ch, char *argument)
 		return TRUE;
 	    }
 
-	    if (skill_table[sn].rating[ch->classid] < 1
+	    if (skill_table[sn].rating[ch->class] < 1
 		|| skill_table[sn].spell_fun != spell_null
-		|| skill_table[sn].quest[ch->classid])
+		|| skill_table[sn].quest[ch->class])
 	    {
 		send_to_char("Это умение тебе недоступно.\n\r", ch);
 		return TRUE;
@@ -1532,9 +1534,9 @@ bool parse_gen_groups(CHAR_DATA *ch, char *argument)
 		    get_skill_name(ch, sn, TRUE));
 	    send_to_char(buf, ch);
 	    ch->gen_data->skill_chosen[sn] = TRUE;
-	    ch->gen_data->points_chosen += skill_table[sn].rating[ch->classid];
+	    ch->gen_data->points_chosen += skill_table[sn].rating[ch->class];
 	    ch->pcdata->learned[sn] = 1;
-	    ch->pcdata->points += skill_table[sn].rating[ch->classid];
+	    ch->pcdata->points += skill_table[sn].rating[ch->class];
 	    return TRUE;
 	}
 
@@ -1555,18 +1557,18 @@ bool parse_gen_groups(CHAR_DATA *ch, char *argument)
 	{
 	    send_to_char("Группа умений сброшена.\n\r", ch);
 	    ch->gen_data->group_chosen[gn] = FALSE;
-	    ch->gen_data->points_chosen -= group_table[gn].rating[ch->classid];
+	    ch->gen_data->points_chosen -= group_table[gn].rating[ch->class];
 	    gn_remove(ch, gn);
 	    
             group_add(ch, "rom basics", FALSE);
-            group_add(ch, class_table[ch->classid].base_group, FALSE);
-	    group_add(ch, class_table[ch->classid].default_group, FALSE);
+            group_add(ch, class_table[ch->class].base_group, FALSE);
+	    group_add(ch, class_table[ch->class].default_group, FALSE);
 
 	    for (i = 0; i < max_groups; i++)
 		if (ch->gen_data->group_chosen[gn])
 		    gn_add(ch, gn);
 
-	    ch->pcdata->points -= group_table[gn].rating[ch->classid];
+	    ch->pcdata->points -= group_table[gn].rating[ch->class];
 	    return TRUE;
 	}
 
@@ -1593,9 +1595,9 @@ bool parse_gen_groups(CHAR_DATA *ch, char *argument)
 
 	    send_to_char("Умение сброшено.\n\r", ch);
 	    ch->gen_data->skill_chosen[sn] = FALSE;
-	    ch->gen_data->points_chosen -= skill_table[sn].rating[ch->classid];
+	    ch->gen_data->points_chosen -= skill_table[sn].rating[ch->class];
 	    ch->pcdata->learned[sn] = 0;
-	    ch->pcdata->points -= skill_table[sn].rating[ch->classid];
+	    ch->pcdata->points -= skill_table[sn].rating[ch->class];
 	    return TRUE;
 	}
 
@@ -1710,7 +1712,6 @@ void do_groups(CHAR_DATA *ch, char *argument)
 }
 
 /* checks for skill improvement */
-/* ПРОКАЧКА УМЕНИЙ И ЗАКЛИНАНИЙ*/
 void check_improve(CHAR_DATA *ch, CHAR_DATA *victim, int sn, bool success, int multiplier)
 {
     int chance, rating;
@@ -1722,30 +1723,32 @@ void check_improve(CHAR_DATA *ch, CHAR_DATA *victim, int sn, bool success, int m
     if (!ch || IS_NPC(ch) || ch == victim)
 	return;
 
-    //на арене скиллы не качаем, в безопасных местах, гильдиях, храмах, домах и кланах
+    //на арене скиллы не качаем
     if (ch->in_room != NULL && (IS_SET(ch->in_room->room_flags, ROOM_ARENA) 
 								|| IS_SET(ch->in_room->room_flags, ROOM_SAFE)
 								|| IS_SET(ch->in_room->room_flags, ROOM_GUILD)
 								|| IS_SET(ch->in_room->room_flags, ROOM_HOLY)
-								|| IS_SET(ch->in_room->room_flags, ROOM_HOUSE)
-								|| (ch->in_room->clan>0)
-							   ))
+								|| IS_SET(ch->in_room->room_flags, ROOM_HOUSE)))
 	return;
 
     //безопыта тоже скиллы не качаем
     if (IS_SET(ch->act, PLR_NOEXP))
 	return;
 
-    if (victim	&& IS_NPC(victim) && (IS_SET(victim->act, ACT_PET) || IS_SET(victim->act, ACT_NOEXP))){
-		return;  /* Ибо не хер на кошках умения качать. */
+    if (victim
+	&& IS_NPC(victim)
+	&& (IS_SET(victim->act, ACT_PET) || IS_SET(victim->act, ACT_NOEXP)))
+    {
+	return;  /* Ибо не хер на кошках умения качать. */
     }
 
-    if (victim && !IS_NPC(victim) && !IS_NPC(ch) && (ch->level + 3 < victim->level)){
-		return;  /* Ибо не хер на чарах хаях качать. */
+    if (victim && !IS_NPC(victim) && !IS_NPC(ch) && (ch->level + 10 < victim->level))
+    {
+	return;  /* Ибо не хер на чарах хаях качать. */
     }
 
 
-    if (ch->level < skill_table[sn].skill_level[ch->classid]
+    if (ch->level < skill_table[sn].skill_level[ch->class]
 	|| (rating = get_skill_rating(ch, sn)) == 0
 	|| ch->pcdata->learned[sn] <= 1
 	|| ch->pcdata->learned[sn] >= 100
@@ -1770,7 +1773,7 @@ void check_improve(CHAR_DATA *ch, CHAR_DATA *victim, int sn, bool success, int m
     else
 	lev_diff = ch->level;
 
-    over = (2 * chance / multiplier + lev_diff) / (2 * rating);
+    over = (2 * chance / multiplier + lev_diff) / (1.8 * rating);  //было 2
     if (over < 0)
 	over = 0;
 
@@ -1781,19 +1784,11 @@ void check_improve(CHAR_DATA *ch, CHAR_DATA *victim, int sn, bool success, int m
     else
 	over *= URANGE(5, ch->pcdata->learned[sn]/2, 25);
 
+    over *= 2; //было 1.3
 
 //делаем постоянные утроения
-/*    over *= 2.75;*/
-    over *= 9;
-
-    /*over *= immquest.double_skill;
-*/
-
-    if (immquest.is_quest){
-		over *= immquest.double_skill;
-		over = over*2/3;
-    }
-
+    over *= 2.75;
+    over *= immquest.double_skill;
 
     ch->pcdata->over_skill[sn] += over;
     if (ch->pcdata->over_skill[sn] >= MAX_SKILL_OVER)
@@ -1869,7 +1864,7 @@ void group_add(CHAR_DATA *ch, const char *name, bool deduct)
 	{
 	    ch->pcdata->learned[sn] = 1;
 	    if (deduct)
-		ch->pcdata->points += skill_table[sn].rating[ch->classid];
+		ch->pcdata->points += skill_table[sn].rating[ch->class];
 	}
 	return;
     }
@@ -1884,7 +1879,7 @@ void group_add(CHAR_DATA *ch, const char *name, bool deduct)
 	{
 	    ch->pcdata->group_known[gn] = TRUE;
 	    if (deduct)
-		ch->pcdata->points += group_table[gn].rating[ch->classid];
+		ch->pcdata->points += group_table[gn].rating[ch->class];
 	}
 	gn_add(ch, gn); /* make sure all skills in the group are known */
     }
@@ -1921,9 +1916,9 @@ int get_skill_rating(CHAR_DATA *ch, int skill)
 
     for (i = 0; i < 5 && pc_race_table[ch->race].skills[i] != NULL; i++)
 	if (skill_lookup(pc_race_table[ch->race].skills[i]) == skill)
-	    return (skill_table[skill].rating[ch->classid] > 0)
-		? skill_table[skill].rating[ch->classid] : number_bits(2) + 1;
+	    return (skill_table[skill].rating[ch->class] > 0)
+		? skill_table[skill].rating[ch->class] : number_bits(2) + 1;
 
-    return skill_table[skill].rating[ch->classid];
+    return skill_table[skill].rating[ch->class];
 }
 /* charset=cp1251 */

@@ -35,7 +35,8 @@
 #include "recycle.h"
 #include "interp.h"
 
-
+//static char const rcsid[] =
+   // "$Id: note.c,v 1.42.2.15 2009/04/11 12:34:37 key Exp $";
 
 /* globals from db.c for load_notes */
 extern int _filbuf(FILE *);
@@ -60,12 +61,9 @@ int count_spool(CHAR_DATA *ch, NOTE_DATA *spool)
     int count = 0;
     NOTE_DATA *pnote;
 
-    for (pnote = spool; pnote != NULL; pnote = pnote->next){
-        if (!hide_note(ch,pnote)) {
-            count++;
-        }
-    }
-
+    for (pnote = spool; pnote != NULL; pnote = pnote->next)
+	if (!hide_note(ch,pnote))
+	    count++;
 
     return count;
 }
@@ -300,12 +298,14 @@ void save_notes(int type)
 
 void load_notes(void)
 {
-    load_thread(NOTE_FILE,&note_list, NOTE_NOTE, 14*24*60*60);
-    load_thread(IDEA_FILE,&idea_list, NOTE_IDEA, 28*24*60*60);
+
+    load_thread(NOTE_FILE,&note_list, NOTE_NOTE, 30*24*60*60);
+    load_thread(IDEA_FILE,&idea_list, NOTE_IDEA, 60*24*60*60);
     load_thread(PENALTY_FILE,&penalty_list, NOTE_PENALTY, 0);
     load_thread(NEWS_FILE,&news_list, NOTE_NEWS, 0);
     load_thread(CHANGES_FILE,&changes_list,NOTE_CHANGES, 0);
-    load_thread(VOTES_FILE,&votes_list,NOTE_VOTES, 56*24*60*60);
+    load_thread(VOTES_FILE,&votes_list,NOTE_VOTES, 60*24*60*60);
+
 }
 
 void load_thread(char *name, NOTE_DATA **list, int type, time_t free_time)
@@ -323,8 +323,9 @@ void load_thread(char *name, NOTE_DATA **list, int type, time_t free_time)
 	char letter;
 	 
 	if (pnote != NULL && pnotelast != pnote)
+	{ 
 	    free_note(pnote);
-	
+	}
 	do
 	{
 	    letter = getc(fp);
@@ -411,6 +412,7 @@ void load_thread(char *name, NOTE_DATA **list, int type, time_t free_time)
 
         if (free_time && pnote->date_stamp < current_time - free_time)
         {
+		
 	    free_note(pnote);
 	    pnote = NULL;
             continue;
@@ -568,7 +570,7 @@ void note_attach(CHAR_DATA *ch, int type)
 
 
 
-void note_remove(CHAR_DATA *ch, NOTE_DATA *pnote, bool delete_flag)
+void note_remove(CHAR_DATA *ch, NOTE_DATA *pnote, bool delete)
 {
     char to_new[MAX_INPUT_LENGTH];
     char to_one[MAX_INPUT_LENGTH];
@@ -576,7 +578,7 @@ void note_remove(CHAR_DATA *ch, NOTE_DATA *pnote, bool delete_flag)
     NOTE_DATA **list;
     char *to_list;
 
-    if (!delete_flag)
+    if (!delete)
     {
 	/* make a new list */
         to_new[0]	= '\0';
@@ -1058,7 +1060,9 @@ void parse_note(CHAR_DATA *ch, char *argument, int type)
 
 	            	}
 	            	else
+					{
 	                	vts[0] = '\0';
+					}
 
 	  	    		printf_to_buffer(buffer, "  [%3d%s] %-40s : %-40s%s\n\r", vnum, hide_note(ch, pnote) ? " " : "N", tmp, pnote->subject, vts);
 	  	    		found = TRUE;
@@ -1151,8 +1155,9 @@ void parse_note(CHAR_DATA *ch, char *argument, int type)
 
 	            	}
 	            	else
-	                	vts[0] = '\0';
-
+	                {
+						vts[0] = '\0';
+					}
 	  	    		printf_to_buffer(buffer, "  [%3d%s] %-40s : %-40s%s\n\r", vnum, hide_note(ch, pnote) ? " " : "N", tmp, pnote->subject, vts);
 	  	    		found = TRUE;
 				}
@@ -1431,20 +1436,20 @@ void parse_note(CHAR_DATA *ch, char *argument, int type)
 		sprintf(buf, "%s %s", argument, clan_table[ch->clan].name);
         }
         else
-		{		
+ 		{		
         	if ((ch->pcdata->successed)
 			|| (!str_cmp(argument, "боги")
 	    	|| !str_cmp(argument, "богам")
 	    	|| !str_cmp(argument, "immortal")))
         	{
 			}
-			else
+			/*else
 			{
 				send_to_char("Пока ты не прошел одобрение, ты можешь писать лишь богам. Набери ? {yодобрение{x.\n\r", ch);
 				return;
-	    	}
+	    	}*/
 		    strcpy(buf, argument);
-		}
+		} 
 
 
 	free_string(ch->pnote->to_list);

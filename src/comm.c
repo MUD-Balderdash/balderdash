@@ -58,11 +58,13 @@
 /* This removes annoying warnings (FreeBSD) */
 #include <unistd.h>
 
-
+#ifndef WIN32
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#endif
 
-
+//static char const rcsid[] =
+  //  "$Id: comm.c,v 1.147.2.189 2014/01/27 19:31:21 mud Exp $";
 
 extern int reboot_time;
 
@@ -89,29 +91,29 @@ extern char *help_greeting;
  */
 
 #include <fcntl.h>
-
+#ifndef WIN32
 #include <netdb.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
-
+#endif
 #include "telnet.h"
-unsigned char			echo_off_str		[] = { IAC, WILL, TELOPT_ECHO, '\0' };
-unsigned char			echo_on_str			[] = { IAC, WONT, TELOPT_ECHO, '\0' };
-unsigned char			echo_do_str			[] = { IAC, DO_ , TELOPT_ECHO, '\0' };
-unsigned char			echo_dont_str		[] = { IAC, DONT, TELOPT_ECHO, '\0' };
+unsigned char	echo_off_str	[] = { IAC, WILL, TELOPT_ECHO, '\0' };
+unsigned char	echo_on_str	[] = { IAC, WONT, TELOPT_ECHO, '\0' };
+unsigned char	echo_do_str	[] = { IAC, DO_ , TELOPT_ECHO, '\0' };
+unsigned char	echo_dont_str	[] = { IAC, DONT, TELOPT_ECHO, '\0' };
 
-const unsigned char 	go_ahead_str		[] = { IAC, GA, '\0' };
-const unsigned char		telopt_binary		[] = { IAC, DO_,  TELOPT_BINARY, '\0' };
-const unsigned char     eor_on_str      	[] = { IAC, WILL, TELOPT_EOR, '\0' };
+const unsigned char 	go_ahead_str	[] = { IAC, GA, '\0' };
+const unsigned char	telopt_binary	[] = { IAC, DO_,  TELOPT_BINARY, '\0' };
+const unsigned char     eor_on_str      [] = { IAC, WILL, TELOPT_EOR, '\0' };
 
 /* mccp: compression negotiation strings */
-const unsigned char    	compress_will 		[] = { IAC, WILL, TELOPT_COMPRESS,  '\0'};
-const unsigned char    	compress_do   		[] = { IAC, DO_,  TELOPT_COMPRESS,  '\0'};
-const unsigned char    	compress_dont 		[] = { IAC, DONT, TELOPT_COMPRESS,  '\0'};
-const unsigned char    	compress_will2		[] = { IAC, WILL, TELOPT_COMPRESS2, '\0'};
-const unsigned char    	compress_do2  		[] = { IAC, DO_,  TELOPT_COMPRESS2, '\0'};
-const unsigned char    	compress_dont2		[] = { IAC, DONT, TELOPT_COMPRESS2, '\0'};
-const unsigned char    	compress_wont 		[] = { IAC, WONT, TELOPT_COMPRESS,  '\0'};
+const unsigned char    	compress_will [] = { IAC, WILL, TELOPT_COMPRESS,  '\0'};
+const unsigned char    	compress_do   [] = { IAC, DO_,  TELOPT_COMPRESS,  '\0'};
+const unsigned char    	compress_dont [] = { IAC, DONT, TELOPT_COMPRESS,  '\0'};
+const unsigned char    	compress_will2[] = { IAC, WILL, TELOPT_COMPRESS2, '\0'};
+const unsigned char    	compress_do2  [] = { IAC, DO_,  TELOPT_COMPRESS2, '\0'};
+const unsigned char    	compress_dont2[] = { IAC, DONT, TELOPT_COMPRESS2, '\0'};
+const unsigned char    	compress_wont [] = { IAC, WONT, TELOPT_COMPRESS,  '\0'};
 
 const unsigned char    	compress_wont2[] = { IAC, WONT, TELOPT_COMPRESS2, '\0'};
 
@@ -127,7 +129,9 @@ const unsigned char 	wont_mxp_str [] = { IAC, WONT, TELOPT_MXP, '\0' };
 
 /* Our headers was moved here due to conflicts in linux signal.h */
 #include "merc.h"
-
+#if defined(__CYGWIN32__)
+#include "cygwin.h"
+#endif
 #include "interp.h"
 #include "recycle.h"
 #include "olc.h"
@@ -160,21 +164,25 @@ bool	read_from_descriptor	args((DESCRIPTOR_DATA *d));
 /* bool	write_to_descriptor	args((DESCRIPTOR_DATA *d, char *txt, int length)); */
 
 bool	write_to_descriptor	args((DESCRIPTOR_DATA *d, char *txt, int length));
-
+#ifndef WIN32
 void	game_loop_unix		args((int control));
 bool	write_to_descriptor_2	args((int d, char *txt, int length));
 void	init_descriptor		args((int control));
 int	init_socket		args((int port));
+#else
+void	game_loop_unix		args((SOCKET control));
+bool	write_to_descriptor_2	args((SOCKET d, char *txt, int length));
+void	init_descriptor		args((SOCKET control));
+SOCKET	init_socket		args((int port));
+#endif
 
 
-
-
-
+#if !defined(__CYGWIN32__)
 extern          char                    last_command[MAX_STRING_LENGTH];
 void init_signals   args((void));
 sig_t  sig_bus, sig_term, sig_abrt, sig_segv;
 static int sig_counter = 0;
-
+#endif
 
 
 char 	*direct(unsigned char dir, bool go);
@@ -369,7 +377,7 @@ struct antitrigger_type		antitrigger	[]	= {
 };
 
 
-//void init_aspell();
+void init_aspell();
 /*
  * Other local functions (OS-independent).
  */
@@ -448,7 +456,11 @@ void turn_on_mxp (DESCRIPTOR_DATA *d)
 
 char *dns_gethostname(char *s)
 {
-    return gethostname_cached(s, 4, FALSE);
+#ifndef __CYGWIN32__
+    return gethostname_cached((unsigned char *)s, 4, FALSE);
+#else
+    return s;
+#endif
 }
 
 void usage(const char *name)
@@ -477,20 +489,27 @@ void init_str(); /* db.c */
 int main(int argc, char *argv[])
 {
     struct timeval now_time;
-
+#ifndef WIN32
     int control;
-
+#else
+    SOCKET control;
+#endif
     char buf[MAX_INPUT_LENGTH];
     struct mud_config conf;
     int ch;
     char *conf_file = NULL;
 
-#if !defined(ONEUSER)
     FILE	*fp = NULL;
+#if !defined(ONEUSER)
     extern 	int max_ever;
 #endif
 
-
+    /*
+     * Memory debugging if needed.
+     */
+#if defined(MALLOC_DEBUG)
+    malloc_debug(2);
+#endif
 
     setlocale(LC_ALL, "ru");
     /*
@@ -642,7 +661,7 @@ int main(int argc, char *argv[])
 	cfg.db_passwd = conf.db_passwd;
     }
 
-
+#if !defined(__CYGWIN32__)
 
     /* Signal handler initialization */
     init_signals();
@@ -658,11 +677,11 @@ int main(int argc, char *argv[])
 	fclose(fp);
     }
 
-    //init_aspell();
+    init_aspell();
 #ifndef linux
     rdns_cache_set_ttl(12*60*60);       // twelve hours is moooore than enough
 #endif /* linux */
-
+#endif /* __CYGWIN32__ */
 
 #if !defined(ONEUSER)
     if ((fp = fopen(MAX_EVER_FILE, "r")) == NULL)
@@ -680,21 +699,41 @@ int main(int argc, char *argv[])
 
 //    init_lua();
 
+#ifdef WIN32
+    {
+	unsigned short ws_vers = MAKEWORD(1, 1);
+	WSADATA wsadata;
+	int err;
 
+	if ((err = WSAStartup(ws_vers, &wsadata)) != 0)
+	{
+	    fprintf(stderr, "Can't init WinSocks\n");
+	    exit(1);
+	}
+    }
+#endif
 
     control = init_socket(cfg.port);
 
     boot_db();
 	boot_telegram();
 
-    auctions[0].valid = auctions[1].valid = auctions[2].valid = FALSE;
+    {
+	int i;
+	for (i = 0; i < MAX_AUCTION; i++)
+	    auctions[i].valid = FALSE;
+    }
+
     sprintf(buf, "Balderdash is ready to rock on port %d at %s.", cfg.port, ctime(&boot_time));
     log_string(buf);
 
     game_loop_unix(control);
-
+#ifndef WIN32
     close(control);
-
+#else
+    closesocket(control);
+    WSACleanup();
+#endif
 
     /*
      * That's all, folks.
@@ -704,17 +743,21 @@ int main(int argc, char *argv[])
     return 0;
 }
 
-
-
-int init_socket(int port)
+#ifdef WIN32
+SOCKET
+#else
+int
+#endif
+init_socket(int port)
 {
     static struct sockaddr_in sa_zero;
     struct sockaddr_in sa;
-
+#ifndef WIN32
     int x = 1;
     int fd;
-
-
+#else
+    SOCKET fd;
+#endif
 
     if ((fd = socket(AF_INET, SOCK_STREAM, 0)) < 0)
     {
@@ -722,7 +765,7 @@ int init_socket(int port)
 	exit(1);
     }
 
-
+#ifndef WIN32
     if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR,
 		   (char *) &x, sizeof(x)) < 0)
     {
@@ -730,9 +773,9 @@ int init_socket(int port)
 	close(fd);
 	exit(1);
     }
+#endif
 
-
-#if defined(SO_DONTLINGER) && !defined(SYSV)
+#if defined(SO_DONTLINGER) && !defined(SYSV) && !defined(WIN32)
     {
 	struct	linger	ld;
 
@@ -743,9 +786,11 @@ int init_socket(int port)
 		       (char *) &ld, sizeof(ld)) < 0)
 	{
 	    _perror("Init_socket: SO_DONTLINGER");
-
+#ifndef WIN32
 	    close(fd);
-
+#else
+	    closesocket(fd);
+#endif
 	    exit(1);
 	}
     }
@@ -758,8 +803,11 @@ int init_socket(int port)
     if (bind(fd, (struct sockaddr *) &sa, sizeof(sa)) < 0)
     {
 	_perror("Init socket: bind");
-
+#ifndef WIN32
 	close(fd);
+#else
+	closesocket(fd);
+#endif
 	exit(1);
     }
 
@@ -767,37 +815,54 @@ int init_socket(int port)
     if (listen(fd, 3) < 0)
     {
 	_perror("Init socket: listen");
-
+#ifndef WIN32
 	close(fd);
-
+#else
+	closesocket(fd);
+#endif
 	exit(1);
     }
 
     return fd;
 }
 
-
-void game_loop_unix(int control){
+#ifndef WIN32
+void game_loop_unix(int control)
+#else
+void game_loop_unix(SOCKET control)
+#endif
+{
     static struct timeval null_time;
     struct timeval last_time;
 
-    signal(SIGPIPE, SIG_IGN);
+#if !defined(NOLIMIT) && defined(ONEUSER)
+    int count_desc = 0;	   
+#endif
 
+#ifndef WIN32
+    signal(SIGPIPE, SIG_IGN);
+#endif
     gettimeofday(&last_time, NULL);
     current_time = (time_t) last_time.tv_sec;
 
     /* Main loop */
 
-    while (!merc_down){
+    while (!merc_down)
+    {
 	fd_set in_set;
 	fd_set out_set;
 	fd_set exc_set;
 	DESCRIPTOR_DATA *d, *d_next;
 	int maxdesc;
-
+#ifndef WIN32
 	int cp_state;
 	char buf[MSL];
+#endif
 
+#if defined(MALLOC_DEBUG)
+	if (malloc_verify() != 1)
+	    abort();
+#endif
 
 	/*
 	 * Poll all active descriptors.
@@ -861,7 +926,7 @@ void game_loop_unix(int control){
 		continue;
 	    }
 
-
+#if !defined(__CYGWIN32__)
 	    /*  Kick out players from anonymous proxy*/
 	    if ((cp_state = cp_get_state(inet_addr(d->ip))))
 	    {
@@ -895,7 +960,7 @@ void game_loop_unix(int control){
 		d->outtop	= 0;
 		close_socket(d);
 	    } 
-
+#endif
 	}
 
 	/*
@@ -1047,7 +1112,7 @@ void game_loop_unix(int control){
 
 	    if (secDelta > 0 || (secDelta == 0 && usecDelta > 0))
 	    {
-
+#ifndef WIN32
 		struct timeval stall_time;
 
 		stall_time.tv_usec = usecDelta;
@@ -1057,7 +1122,12 @@ void game_loop_unix(int control){
 		    _perror("Game_loop: select: stall");
 		    exit(1);
 		}
+#else
+		DWORD milli;
 
+		milli = secDelta * 1000 + usecDelta / 1000;
+		Sleep(milli);
+#endif
 	    }
 	}
 
@@ -1069,18 +1139,24 @@ void game_loop_unix(int control){
 }
 
 
-
+#ifndef WIN32
 void init_descriptor(int control)
-
+#else
+void init_descriptor(SOCKET control)
+#endif
 {
     DESCRIPTOR_DATA *dnew;
     struct sockaddr_in sock;
     /* #if defined(ONEUSER)
      struct hostent *from;
 #endif  */
-    int size;
-
+   unsigned int size;
+#ifdef WIN32
+    SOCKET desc;
+    u_long arg = 1;
+#else
     int desc;
+#endif
 
     size = sizeof(sock);
     getsockname(control, (struct sockaddr *) &sock, &size);
@@ -1095,9 +1171,11 @@ void init_descriptor(int control)
 #define FNDELAY O_NDELAY
 #endif
 
-
+#ifdef WIN32
+    if (ioctlsocket(desc, FIONBIO, &arg) == -1)
+#else
 	if (fcntl(desc, F_SETFL, FNDELAY) == -1)
-
+#endif
 	{
 	    _perror("New_descriptor: fcntl: FNDELAY");
 	    return;
@@ -1129,9 +1207,21 @@ void init_descriptor(int control)
     if (getpeername(desc, (struct sockaddr *) &sock, &size) < 0)
     {
 	_perror("New_descriptor: getpeername");
-
-	bzero(dnew->Host, sizeof(dnew->Host));
-
+    if (errno == ENOTCONN) {
+        bugf("Socket already disconnected, closing.");
+#ifndef WIN32
+		close(desc);
+#else
+		closesocket(desc);
+#endif
+		free_descriptor(dnew);
+        return;
+    }     
+#ifndef __CYGWIN32__
+	bzero(dnew->Host, strlen(dnew->Host));
+#else
+	dnew->Host = str_dup("(unknown)");
+#endif
 	dnew->ip   = str_dup("(unknown)");
 	dnew->sock = NULL;
     }
@@ -1147,7 +1237,33 @@ void init_descriptor(int control)
 //	char new_buf[MAX_STRING_LENGTH];
 
 	addr = ntohl(sock.sin_addr.s_addr);
+ /*
+	if ((addr < 1342177280 || addr > 3539992575) && (addr < 3556769792 || addr > 3590324223) && (addr < 1042350080 || addr > 1042415615) && (addr < 3644915712 || addr > 3644981247) && (addr < 3648389120 || addr > 3648454655) && (addr < 3641507840 || addr > 3641573375) && (addr < 3641180160 || addr > 3641245695) && (addr < 3645440000 || addr > 3645505535) && (addr < 3648323584 || addr > 3648389119) && (addr < 1299841024 || addr > 1299906559) && (addr < 3652124672 || addr > 3652190207) && (addr < 1299958272 || addr > 1299958527)  && (addr < 1294532608 || addr > 1294598143)  && (addr < 1306394624 || addr > 1306460159)  && (addr < 1052180480 || addr > 1052246015)  && (addr < 1333526528 || addr > 1333592063)  && (addr < 3644981248 || addr > 3645046783)  && (addr < 3645308928 || addr > 3645374463)  && (addr < 3641180160 || addr > 3641245695)  && (addr < 3650486272 || addr > 3650551807)  && (addr < 3642228736 || addr > 3642294271)  && (addr < 1047976704 || addr > 1047976959)  && (addr < 1310206208 || addr > 1311265535) && (addr < 1299958000 || addr > 1299958250) && (addr < 3650287104 || addr > 3650287359)  && (addr < 3653434100 || addr > 3653434370) && (addr <  1299959200|| addr >  1299959500) && (addr < 1333662000 || addr > 1333662300) && (addr < 1333667500 || addr > 1333668000) && (addr < 1314200000 || addr > 1314270435)  && (addr < 1299915000 || addr > 1299916000))
+	{
+		sprintf(new_buf, "Your site has been blocked. Please, tell immortal Key (icq:55959409), and say this code: %lu .\n\r", addr);
+		write_to_descriptor_2(desc, new_buf, 0);
+#ifndef WIN32
+		close(desc);
+#else
+		closesocket(desc);
+#endif
+		free_descriptor(dnew);
+		return;
+    }
 
+	if ((addr > 1536229376 && addr < 1536294911))
+	{
+		sprintf(new_buf, "Your site has been blocked. Please, tell immortal Key (icq:55959409), and say this code: %lu .\n\r", addr);
+		write_to_descriptor_2(desc, new_buf, 0);
+#ifndef WIN32
+		close(desc);
+#else
+		closesocket(desc);
+#endif
+		free_descriptor(dnew);
+		return;
+    }
+*/
 	sprintf(bfr, "%lu.%lu.%lu.%lu",
 		(addr >> 24) & 0xFF, (addr >> 16) & 0xFF,
 		(addr >>  8) & 0xFF, (addr      ) & 0xFF
@@ -1155,9 +1271,9 @@ void init_descriptor(int control)
 	sprintf(buf, "Sock.sinaddr:  %s", bfr);
 	log_string(buf);
 	
-#if !defined(NOTHREAD)
+#if !defined(__CYGWIN32__) && !defined(NOTHREAD)
 	memcpy(dnew->Host, &sock.sin_addr, sizeof(addr));
-	gethostname_cached(dnew->Host, 4, TRUE);
+	gethostname_cached((unsigned const char *)dnew->Host, 4, TRUE);
 	check_proxy(sock.sin_addr.s_addr);
 #else
 
@@ -1182,9 +1298,11 @@ void init_descriptor(int control)
     if (check_ban(dnew->ip, BAN_ALL))
     {
 	write_to_descriptor_2(desc, "Your site has been banned from this mud.\n\r", 0);
-
+#ifndef WIN32
 	close(desc);
-
+#else
+	closesocket(desc);
+#endif
 	free_descriptor(dnew);
 	return;
     }
@@ -1197,9 +1315,9 @@ void init_descriptor(int control)
 
     send(desc, telopt_binary, 3, 0);
 
-    write_to_buffer(dnew, will_mxp_str,  -1);
-    write_to_buffer(dnew, compress_will2, -1);
-    write_to_buffer(dnew, compress_will, -1);
+    write_to_buffer(dnew, (char *)will_mxp_str,  -1);
+    write_to_buffer(dnew, (char *)compress_will2, -1);
+    write_to_buffer(dnew, (char *)compress_will, -1);
 
     /*
      * Send the greeting.
@@ -1217,84 +1335,92 @@ void init_descriptor(int control)
 }
 
 
-void close_socket(DESCRIPTOR_DATA *dclose){
+void close_socket(DESCRIPTOR_DATA *dclose)
+{
     CHAR_DATA *ch;
 
     if (dclose->outtop > 0)
 	process_output(dclose, FALSE);
 
-    if (dclose->snoop_by != NULL){
-	    write_to_buffer(dclose->snoop_by, "Твоя цель вышла из игры.\n\r", 0);
+    if (dclose->snoop_by != NULL)
+    {
+	write_to_buffer(dclose->snoop_by, "Твоя цель вышла из игры.\n\r", 0);
     }
 
-
+    {
 	DESCRIPTOR_DATA *d;
 
-	SLIST_FOREACH(d, &descriptor_list, link){
+	SLIST_FOREACH(d, &descriptor_list, link)
+	{
 	    if (d->snoop_by == dclose)
 		d->snoop_by = NULL;
 	}
+    }
+
+    if ((ch = dclose->character) != NULL)
+    {
+	char bfr[MAX_INPUT_LENGTH];
 
 
-    if ((ch = dclose->character) != NULL){
-        char bfr[MAX_INPUT_LENGTH];
+	sprintf(bfr, "Closing link to %s.", ch->name);
+	log_string(bfr);
 
+	if (ch->pet && ch->pet->in_room == NULL)
+	{
+	    char_from_room(ch->pet);
+	    char_to_room(ch->pet, get_room_index(ROOM_VNUM_LIMBO), FALSE);
+	    extract_char(ch->pet, TRUE);
+	}
 
-        sprintf(bfr, "Closing link to %s.", ch->name);
-        log_string(bfr);
+	/* cut down on wiznet spam when rebooting */
 
-        if (ch->pet && ch->pet->in_room == NULL)
-        {
-            char_from_room(ch->pet);
-            char_to_room(ch->pet, get_room_index(ROOM_VNUM_LIMBO), FALSE);
-            extract_char(ch->pet, TRUE);
-        }
+	check_auctions(ch, NULL, "исчезновения владельца неизвестно куда");
 
-        /* cut down on wiznet spam when rebooting */
+	if (dclose->connected == CON_PLAYING && !merc_down)
+	{
+		if (!IS_IMMORTAL(ch))
+		{		    
+		    act("$n теряет сознание.", ch, NULL, NULL, TO_ROOM);
+		}
 
-        check_auctions(ch, NULL, "исчезновения владельца неизвестно куда");
+	    edit_done(ch);	/* Снимаем флаг редактирования */
 
-        if (dclose->connected == CON_PLAYING && !merc_down)
-        {
-            if (!IS_IMMORTAL(ch))
-            {
-                act("$n теряет сознание.", ch, NULL, NULL, TO_ROOM);
-            }
+	    sprintf(bfr, "$N@%s теряет связь.", dns_gethostname(dclose->Host));
+	    wiznet(bfr, ch, NULL, WIZ_LINKS, 0, get_trust(ch));
 
-            edit_done(ch);	/* Снимаем флаг редактирования */
+	    if (ch->desc && ch->desc->original && !ch->desc->original->in_room)
+		ch->desc->original->in_room = ch->in_room;
 
-            sprintf(bfr, "$N@%s теряет связь.", dns_gethostname(dclose->Host));
-            wiznet(bfr, ch, NULL, WIZ_LINKS, 0, get_trust(ch));
-
-            if (ch->desc && ch->desc->original && !ch->desc->original->in_room)
-            ch->desc->original->in_room = ch->in_room;
-
-            ch->desc = NULL;
-        }
-        else
-        {
-            free_char(CH(dclose));
-        }
+	    ch->desc = NULL;
+	}
+	else
+	{        
+	    free_char(CH(dclose));
+	}
     }
 
     SLIST_REMOVE(&descriptor_list, dclose, descriptor_data, link);
 
-    if (dclose->out_compress){
-        deflateEnd(dclose->out_compress);
-        free_mem(dclose->out_compress_buf, COMPRESS_BUF_SIZE);
-        free_mem(dclose->out_compress, sizeof(z_stream));
+    if (dclose->out_compress)
+    {
+	deflateEnd(dclose->out_compress);
+	free_mem(dclose->out_compress_buf, COMPRESS_BUF_SIZE);
+	free_mem(dclose->out_compress, sizeof(z_stream));
     }
 
-
+#ifndef WIN32
     close(dclose->descriptor);
-
+#else
+    closesocket(dclose->descriptor);
+#endif
     free_descriptor(dclose);
     return;
 }
 
 
 
-bool read_from_descriptor(DESCRIPTOR_DATA *d){
+bool read_from_descriptor(DESCRIPTOR_DATA *d)
+{
     int iStart;
 
 
@@ -1308,7 +1434,7 @@ bool read_from_descriptor(DESCRIPTOR_DATA *d){
     {
 	char bfr[MAX_STRING_LENGTH];
 
-	sprintf(bfr, "%s input overflow!", d->ip);
+	sprintf(bfr, "%s input overflow!", dns_gethostname(d->Host));
 	log_string(bfr);
 	write_to_buffer(d, "\n\r{R*** ЭТО СПАМ!!! ***{x\n\r", 0);
 	return FALSE;
@@ -1331,9 +1457,11 @@ bool read_from_descriptor(DESCRIPTOR_DATA *d){
 	    log_string("EOF encountered on read.");
 	    return FALSE;
 	}
-
+#ifndef WIN32
 	else if (errno == EWOULDBLOCK)
-
+#else
+	else if (WSAGetLastError() == WSAEWOULDBLOCK)
+#endif
 	    break;
 	else
 	{
@@ -1426,55 +1554,55 @@ void read_from_buffer(DESCRIPTOR_DATA *d)
 	{
 	    /*            log_string(d->ip);
 	     log_string(d->inbuf); */
-	    if (!memcmp(&d->inbuf[i], compress_do, strlen(compress_do)))
+	    if (!memcmp(&d->inbuf[i], compress_do, strlen((char *)compress_do)))
 	    {
 		compressStart(d, FALSE);
-		i += strlen(compress_do) - 1;
+		i += strlen((char *)compress_do) - 1;
 		continue;
 	    }
-	    if (!memcmp(&d->inbuf[i], compress_do2, strlen(compress_do2)))
+	    if (!memcmp(&d->inbuf[i], compress_do2, strlen((char *)compress_do2)))
 	    {
 		compressStart(d, TRUE);
-		i += strlen(compress_do2) - 1;
+		i += strlen((char *)compress_do2) - 1;
 		continue;
 	    }
-	    if (!memcmp(&d->inbuf[i], echo_do_str, strlen(echo_do_str)))
+	    if (!memcmp(&d->inbuf[i], echo_do_str, strlen((char *)echo_do_str)))
 	    {
-		i += strlen(echo_do_str) - 1;
+		i += strlen((char *)echo_do_str) - 1;
 		continue;
 	    }
-	    if (!memcmp(&d->inbuf[i], echo_dont_str, strlen(echo_dont_str)))
+	    if (!memcmp(&d->inbuf[i], echo_dont_str, strlen((char *)echo_dont_str)))
 	    {
-		i += strlen(echo_dont_str) - 1;
+		i += strlen((char *)echo_dont_str) - 1;
 		continue;
 	    }
-	    else if (!memcmp(&d->inbuf[i], compress_dont, strlen(compress_dont)))
+	    else if (!memcmp(&d->inbuf[i], compress_dont, strlen((char *)compress_dont)))
 	    {
 		if (d->mccp_version != 2)
 		    compressEnd(d);
-		i += strlen(compress_dont) - 1;
+		i += strlen((char *)compress_dont) - 1;
 		continue;
 	    }
 	    else if (!memcmp(&d->inbuf[i], compress_dont2,
-			     strlen(compress_dont2)))
+			     strlen((char *)compress_dont2)))
 	    {
 		if (d->mccp_version != 1)
 		    compressEnd(d);
 
-		i += strlen(compress_dont2) - 1;
+		i += strlen((char *)compress_dont2) - 1;
 		continue;
 	    }
-	    else if (!memcmp (&d->inbuf[i], do_mxp_str, strlen(do_mxp_str)))
+	    else if (!memcmp (&d->inbuf[i], do_mxp_str, strlen((char *)do_mxp_str)))
 	    {
 		turn_on_mxp (d);
 		/* remove string from input buffer */
-		i += strlen(do_mxp_str) - 1;
+		i += strlen((char *)do_mxp_str) - 1;
 		continue;
 	    } /* end of turning on MXP */
-	    else  if (!memcmp (&d->inbuf[i], dont_mxp_str, strlen(dont_mxp_str)))
+	    else  if (!memcmp (&d->inbuf[i], dont_mxp_str, strlen((char *)dont_mxp_str)))
 	    {
 		d->mxp = FALSE;
-		i += strlen(dont_mxp_str) - 1;
+		i += strlen((char *)dont_mxp_str) - 1;
 		continue;
 	    } /* end of turning off MXP */
 	    else if (d->codepage == 0)
@@ -1515,14 +1643,14 @@ void read_from_buffer(DESCRIPTOR_DATA *d)
 	{
 	    one_argument(d->incomm, bfr);
 
-	    if (++d->repeat >= 25 && d->character
+	    if (++d->repeat >= 1000 && d->character
 		&& d->connected == CON_PLAYING
 		&& !is_name(bfr, "север юг запад восток верх вверх низ north "
 			    "south east west up down новост news письм пись ново нов новости новос пис пи ид иде письмо"
 			    "note изменения changes идея ideas конец quit изм из изме измен измене изменен изменени")
 		&& !(IS_IMMORTAL(d->character)))
 	    {
-		sprintf(bfr, "%s input spamming!", d->ip);
+		sprintf(bfr, "%s input spamming!", dns_gethostname(d->Host));
 		log_string(bfr);
 		wiznet("$N замечен в спаме!", d->character, NULL,
 		       WIZ_SPAM, 0, get_trust(d->character));
@@ -1603,8 +1731,8 @@ void read_from_buffer(DESCRIPTOR_DATA *d)
 	    if (!str_infix(stoplist[i], d->incomm))
 	    {
 		write_to_buffer(d, "ВЫБИРАЙ ВЫРАЖЕНИЯ!\n\r\n\r", 0);
-		sprintf(bfr, "Нецензурщина: '%s' Host: %s",
-			d->incomm, d->ip);
+		sprintf(bfr, "Нецензурщина: '%s' Игрок: %s Host: %s",
+			d->incomm, CH(d)->name, dns_gethostname(d->Host));
 		log_string(bfr);
 		sprintf(d->incomm, "\n\r");
 		return;
@@ -1620,8 +1748,7 @@ void read_from_buffer(DESCRIPTOR_DATA *d)
 	char logname[50];
 
 	sprintf(logname, "%s%s.out", LOG_DIR, ch->name);
-	/*recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
-*/
+	recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
 
 	sprintf(bfr, " %s\n", d->incomm);
 
@@ -1748,7 +1875,7 @@ bool process_output(DESCRIPTOR_DATA *d, bool fPrompt)
 		    bust_a_prompt(d->character);
 
 	        if (IS_SET(ch->comm, COMM_TELNET_GA))
-		    write_to_buffer(d, go_ahead_str, -1);
+		    write_to_buffer(d, (char *)go_ahead_str, -1);
 	    }
 	}
     }
@@ -1778,8 +1905,7 @@ bool process_output(DESCRIPTOR_DATA *d, bool fPrompt)
 	int i, j;
 
 	sprintf(logname, "%s%s.out", LOG_DIR, ch->name);
-	/*recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
-*/
+	recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
 
 	for (i = 0, j = 0; i < d->outtop; i++)
 	    if (d->outbuf[i] != '\r')
@@ -1937,6 +2063,7 @@ void bust_a_prompt(CHAR_DATA *ch)
 	    i=pbuff;
 	    break;
 
+	case 'B' :
 	case 'b' :
 
 	    /*    this is the graphical battle damage prompt
@@ -1946,31 +2073,36 @@ void bust_a_prompt(CHAR_DATA *ch)
 
 	    if ((victim = ch->fighting) != NULL && can_see(ch, victim))
 	    {
-
 		percent = (victim->max_hit > 0) ? victim->hit * 100 / victim->max_hit : -1;
-
-		if (percent >= 100)
-		    sprintf(wound, "{c[{r###{Y###{g####{c]{x");
-		else if (percent >= 90)
-		    sprintf(wound, "{c[{r###{Y###{g### {c]{x");
-		else if (percent >= 80)
-		    sprintf(wound, "{c[{r###{Y###{g##  {c]{x");
-		else if (percent >= 70)
-		    sprintf(wound, "{c[{r###{Y###{g#   {c]{x");
-		else if (percent >= 58)
-		    sprintf(wound, "{c[{r###{Y###    {c]{x");
-		else if (percent >= 45)
-		    sprintf(wound, "{c[{r###{Y##     {c]{x");
-		else if (percent >= 30)
-		    sprintf(wound, "{c[{r###{Y#      {c]{x");
-		else if (percent >= 28)
-		    sprintf(wound, "{c[{r###{x       {c]{x");
-		else if (percent >= 15)
-		    sprintf(wound, "{c[{r##{x        {c]{x");
-		else if (percent >= 8)
-		    sprintf(wound, "{c[{r#{x         {c]{x");
+		if (*str == 'B')
+		{
+			sprintf(wound, "%d", percent); 
+		}
 		else
-		    sprintf(wound, "{c[          {c]{x");
+		{
+			if (percent >= 100)
+			    sprintf(wound, "{c[{r###{Y###{g####{c]{x");
+			else if (percent >= 90)
+			    sprintf(wound, "{c[{r###{Y###{g### {c]{x");
+			else if (percent >= 80)
+			    sprintf(wound, "{c[{r###{Y###{g##  {c]{x");
+			else if (percent >= 70)
+			    sprintf(wound, "{c[{r###{Y###{g#   {c]{x");
+			else if (percent >= 58)
+			    sprintf(wound, "{c[{r###{Y###    {c]{x");
+			else if (percent >= 45)
+			    sprintf(wound, "{c[{r###{Y##     {c]{x");
+			else if (percent >= 30)
+			    sprintf(wound, "{c[{r###{Y#      {c]{x");
+			else if (percent >= 28)
+			    sprintf(wound, "{c[{r###{x       {c]{x");
+			else if (percent >= 15)
+			    sprintf(wound, "{c[{r##{x        {c]{x");
+			else if (percent >= 8)
+			    sprintf(wound, "{c[{r#{x         {c]{x");
+			else
+			    sprintf(wound, "{c[          {c]{x");
+		}
 		i = wound;
 	    }
 	    else
@@ -2193,13 +2325,13 @@ void bust_a_prompt(CHAR_DATA *ch)
 		strcpy(buf2, " ");
 	    i = buf2; break;
 	case 'R' :
-	    if(IS_IMMORTAL(ch) && ch->in_room != NULL)
+	    if(/*IS_IMMORTAL(ch) && */ch->in_room != NULL)
 		sprintf(buf2, "%d", ch->in_room->vnum);
 	    else
 		strcpy(buf2, " ");
 	    i = buf2; break;
 	case 'z' :
-	    if(IS_IMMORTAL(ch) && ch->in_room != NULL)
+	    if(/*IS_IMMORTAL(ch) && */ch->in_room != NULL)/*показываем название зоны в промпт для всех */
 		sprintf(buf2, "%s", ch->in_room->area->name);
 	    else
 		sprintf(buf2, " ");
@@ -2282,6 +2414,21 @@ void bust_a_prompt(CHAR_DATA *ch)
 	    else
 		strcpy(buf2, " ");
 	    i = buf2; break;
+	case 'W' :
+	    {
+		int counter = 0;
+    		DESCRIPTOR_DATA *d;
+		CHAR_DATA *fch;
+
+    		SLIST_FOREACH(d, &descriptor_list, link)
+			if (d->connected == CON_PLAYING
+			    && (fch = CH(d)) != NULL)
+	    			if (can_see(ch, d->character))
+				    counter++;
+		sprintf(buf2, "%d", counter);
+		i = buf2;
+		break;
+	    }
 	}
 	++str;
 	while ((*point = *i) != '\0')
@@ -2467,27 +2614,7 @@ void convert_mxp_tags (const int bMXP, char * dest, const char *src, int length)
 		} /* end of inner switch */
 	    }
 	    else
-		*pd++ = c;  /* not MXP - just copy character */ /* КРЕШАЕТ МИР НА pload Гриэль; стат моб Гриэль; immdamage Гриэль; punload Гриэль*/
-			/* В
-			354 ==10804== Process terminating with default action of signal 11 (SIGSEGV): dumping core
-			355 ==10804==  Access not within mapped region at address 0xFF362904
-			356 ==10804==    at 0x80D78F2: convert_mxp_tags (comm.c:2577)
-			357 ==10804==    by 0x80D7BD3: write_to_buffer (comm.c:2682)
-			358 ==10804==    by 0x80DDA67: send_to_char (comm.c:9027)
-			359 ==10804==    by 0x8125F4E: equip_char (handler.c:2507)
-			360 ==10804==    by 0x816DC1C: fread_obj (save.c:2398)
-			361 ==10804==    by 0x8167224: load_char_obj (save.c:1143)
-			362 ==10804==    by 0x80CBD8C: do_pload (act_wiz.c:8497)
-			363 ==10804==    by 0x812DF43: interpret (interp.c:1428)
-			364 ==10804==    by 0x80D0B7D: substitute_alias (alias.c:162)
-			365 ==10804==    by 0x80D3673: game_loop_unix (comm.c:1025)
-			366 ==10804==    by 0x80D2CDA: main (comm.c:724)
-			367 ==10804==  If you believe this happened as a result of a stack
-			368 ==10804==  overflow in your program's main thread (unlikely but
-			369 ==10804==  possible), you can try to increase the size of the
-			370 ==10804==  main thread stack using the --main-stacksize= flag.
-			371 ==10804==  The main thread stack size used in this run was 8388608.
-			 */
+		*pd++ = c;  /* not MXP - just copy character */
 	    break;
 
 	} /* end of switch on character */
@@ -2606,9 +2733,11 @@ void write_to_buffer(DESCRIPTOR_DATA *d, const char *txt, int length)
  *   try lowering the max block size.
  */
 /*bool write_to_descriptor(DESCRIPTOR_DATA *d, char *txt, int length) */
-
+#ifndef WIN32
 bool write_to_descriptor_2(int d, char *txt, int length)
-
+#else
+bool write_to_descriptor_2(SOCKET d, char *txt, int length)
+#endif
 {
     int iStart;
     int nWrite;
@@ -2642,8 +2771,8 @@ bool write_to_descriptor(DESCRIPTOR_DATA *d, char *txt, int length)
     if (length <= 0)
 	length = strlen(txt);
 
-    strncpy(buf, txt, length);
-    buf[length]='\0';
+    strncpy(buf, txt, 2*OUTBUF_SIZE);
+    buf[2*OUTBUF_SIZE-1]='\0';
 
     if (flag && d->codepage > 0)
     {
@@ -2680,7 +2809,7 @@ bool write_to_descriptor(DESCRIPTOR_DATA *d, char *txt, int length)
 
 int get_valid_align(CHAR_DATA *ch)
 {
-    return pc_race_table[ch->race].valid_align & class_table[ch->classid].valid_align;
+    return pc_race_table[ch->race].valid_align & class_table[ch->class].valid_align;
 }
 
 
@@ -2790,7 +2919,7 @@ bool check_case(CHAR_DATA *ch, char *cs, int c)
     {
 	char buf[MSL];
 
-	sprintf(buf, "\n\r{WНеправильный падеж (%s)!{x Нажмите просто <Enter>, если согласны с падежом по-умолчанию [%s].{x\n\r",
+	snprintf(buf, MAX_STRING_LENGTH, "\n\r{WНеправильный падеж (%s)!{x Нажмите просто <Enter>, если согласны с падежом по умолчанию [%s].{x\n\r",
 		cs, cases(ch->name, c));
 	send_to_char(buf, ch);
 	return FALSE;
@@ -2801,9 +2930,9 @@ bool check_case(CHAR_DATA *ch, char *cs, int c)
 
 
 
-static int compensation_race[4524][7] =
+/* static int compensation_race[4524][7] =
 {
-	/*race,		class,     level,hp,mana,mv,pract*/
+	race,		class,     level,hp,mana,mv,pract
 	{RACE_VAMPIRE,CLASS_VAMPIRE,0,0,0,0,0},
 	{RACE_VAMPIRE,CLASS_VAMPIRE,1,0,0,0,0},
 	{RACE_VAMPIRE,CLASS_VAMPIRE,2,0,0,0,0},
@@ -7328,7 +7457,7 @@ static int compensation_race[4524][7] =
 	{RACE_HOBBIT,CLASS_PALADIN,49,0,5,0,0},
 	{RACE_HOBBIT,CLASS_PALADIN,50,0,5,0,0},
 	{RACE_HOBBIT,CLASS_PALADIN,51,0,5,0,0}
-};
+}; */
 
 
 
@@ -7337,7 +7466,8 @@ static int compensation_race[4524][7] =
 /*
  * Deal with sockets that haven't logged in yet.
  */
-void nanny(DESCRIPTOR_DATA *d, char *argument){
+void nanny(DESCRIPTOR_DATA *d, char *argument)
+{
     DESCRIPTOR_DATA *d_old, *d_next;
     char buf[MAX_STRING_LENGTH];
     char arg[MAX_INPUT_LENGTH];
@@ -7345,1202 +7475,1381 @@ void nanny(DESCRIPTOR_DATA *d, char *argument){
     int iClass, race, i, weapon;
     bool fOld;
 
-    while (IS_SPACE(*argument)){
-		argument++;
-    }
-
+    while (IS_SPACE(*argument))
+	argument++;
 
     ch = d->character;
 
-    if (d->codepage == CODEPAGE_TRANS){
-        switch(d->connected){
-        case CON_GET_OLD_PASSWORD:
-        case CON_GET_NUM_REGANSWER:
-        case CON_GET_NEW_PASSWORD:
-        case CON_CONFIRM_NEW_PASSWORD:
-        case CON_GET_EMAIL:
-            break;
-        default:
-            recode_trans(argument, FALSE);
-            break;
-        }
+    if (d->codepage == CODEPAGE_TRANS)
+    {
+	switch(d->connected)
+	{
+	case CON_GET_OLD_PASSWORD:
+	case CON_GET_NUM_REGANSWER:
+	case CON_GET_NEW_PASSWORD:
+	case CON_CONFIRM_NEW_PASSWORD:
+	case CON_GET_EMAIL:
+	    break;
+	default:
+	    recode_trans(argument, FALSE);
+	    break;
+	}
     }
 
-    switch (d->connected) {
-        default:
-            bugf("Nanny: bad d->connected %d.", d->connected);
-            close_socket(d);
-            return;
-
-            /*ВЫБОР КОДИРОВКИ*/
-        case CON_GET_CODEPAGE:
-            bugf("select codepage. %s.", d->ip);
-            switch (argument[0]) {
-                case '1':
-                case '\0':
-                    d->codepage = CODEPAGE_WIN;
-                    break;
-                case '2':
-                    d->codepage = CODEPAGE_KOI;
-                    break;
-                case '3':
-                    d->codepage = CODEPAGE_ALT;
-                    break;
-                case '4':
-                    d->codepage = CODEPAGE_WINIAC;
-                    break;
-                case '5':
-                    d->codepage = CODEPAGE_MAC;
-                    break;
-                case '6':
-                    d->codepage = CODEPAGE_TRANS;
-                    break;
-                default:
-                    write_to_buffer(d, "Please, 1, 2, 3, 4, 5 or 6?", 0);
-                    return;
-            }
-
-            write_to_buffer(d, "Под каким именем ты здесь будешь?", 0);
-            d->connected = CON_GET_NAME;
-            break;
-
-            /*****************************
-            * ВВОД ИМЕНИ
-            *****************************/
-        case CON_GET_NAME:
-            if (argument[0] == '\0') {
-                close_socket(d);
-                return;
-            }
-
-            bugf("Get name %s. ip: %s", argument, d->ip);
-            if (!check_parse_name(argument)) {
-                write_to_buffer(d, "Неправильное имя, выберите другое.\n\r"
-                        "(Имя должно состоять из 3-10 русских букв и не совпадать с существующими)\n\r"
-                        "Имя: ", 0);
-                return;
-            }
-
-            convert_name(argument);
-
-            fOld = load_char_obj(d, argument, FALSE, FALSE);
-            ch = d->character;
-
-            if (IS_SET(ch->act, PLR_DENY)) {
-                sprintf(buf, "Denying access to %s@%s.", argument, d->ip);
-                log_string(buf);
-                write_to_buffer(d, "У Вас нет доступа.\n\r", 0);
-                close_socket(d);
-                return;
-            }
-
-            if (check_ban(d->ip, BAN_PERMIT) && !IS_SET(ch->act, PLR_PERMIT)) {
-                write_to_buffer(d, "Ваш хост был заблокирован в этом мире.\n\r", 0);
-                close_socket(d);
-                return;
-            }
-
-            if (check_ban(d->ip, BAN_NEWBIES) && ch->level <= 5) {
-                write_to_buffer(d, "Игра новыми персонажами с вашего хоста "
-                        "ЗАПРЕЩЕНА!\n\r", 0);
-                close_socket(d);
-                return;
-            }
-
-            if (ch->pcdata->ips) {
-                NAME_LIST *ip;
-
-                for (ip = ch->pcdata->ips; ip; ip = ip->next)
-                    if (!str_prefix(ip->name, d->ip))
-                        break;
-
-                if (!ip) {
-                    write_to_buffer(d, "\n\rЭтому персонажу запрещено играть с такого IP-адреса.\n\r", 0);
-                    close_socket(d);
-                    return;
-                }
-            }
-
-            if (check_reconnect(d, argument, FALSE)) {
-                fOld = TRUE;
-            } else {
-                if (cfg.wizlock && !IS_IMMORTAL(ch))
-                    //	    if (!IS_IMMORTAL(ch))
-                {
-                    write_to_buffer(d, "Игра закрыта богами. Попробуйте через "
-                            "несколько минут.\n\r", 0);
-                    close_socket(d);
-                    return;
-                }
-            }
-
-
-            if (fOld) {
-                /* Old player */
-                write_to_descriptor(d, echo_off_str, -1);
-                write_to_buffer(d, "Пароль: ", 0);
-                d->connected = CON_GET_OLD_PASSWORD;
-                return;
-            } else {
-                bugf("create new player. %s %s", argument, d->ip);
-                /* New player */
-                if (cfg.newlock) {
-                    write_to_buffer(d, "Игра закрыта для новых игроков.\n\r", 0);
-                    close_socket(d);
-                    return;
-                }
-
-                if (check_ban(d->ip, BAN_NEWBIES)) {
-                    write_to_buffer(d, "С Вашего хоста запрещены новые игроки.\n\r",
-                                    0);
-                    close_socket(d);
-                    return;
-                }
-
-                do_function(d->character, &do_help, "имя");
-
-                sprintf(buf, "%s, это правильно (Да/Нет)? ", argument);
-                write_to_buffer(d, buf, 0);
-                d->connected = CON_CONFIRM_NEW_NAME;
-                return;
-            }
-            break;
-
-        case CON_GET_OLD_PASSWORD:
-
-            write_to_buffer(d, "\n\r", 2);
-
-            if (!ch->pcdata || strcmp(argument, ch->pcdata->pwd)) {
-                bugf("CON GET OLD PWD: not correct pass: %s ip: %s pass: %s", ch->name, d->ip, argument);
-
-                write_to_buffer(d, "Неправильный пароль.\n\r", 0);
-                write_to_buffer(d,
-                                "Неправильный пароль может быть следствием автоматической смены пароля, если вашего персонажа\n\r",
-                                0);
-                write_to_buffer(d,
-                                "пытались взломать (ввели подряд 3 раза неверный ответ на запрос контрольной буквы).\n\r",
-                                0);
-                write_to_buffer(d,
-                                "В этом случае пароль высылается на почту, указанную при регистрации. Проверьте свою почту.\n\r",
-                                0);
-                close_socket(d);
-                return;
-            }
-
-
-            if (ch->pcdata->reg_answer != NULL && (strlen(ch->pcdata->reg_answer) > 0)) {
-                write_to_descriptor(d, echo_on_str, -1);
-                ch->pcdata->num_char = number_range(1, strlen(ch->pcdata->reg_answer));
-                sprintf(buf,
-                        "Введите %d-ю букву вашего ответа на регистрационный вопрос (девичья фамилия вашей мамы): ",
-                        ch->pcdata->num_char);
-                write_to_buffer(d, "Запрос контрольной буквы:\n\r", 0);
-                write_to_buffer(d, buf, 0);
-
-                d->connected = CON_GET_NUM_REGANSWER;
-            } else {
-                if (IS_IMMORTAL(ch)) {
-                    do_function(ch, &do_help, "imotd");
-                    d->connected = CON_READ_IMOTD;
-                } else {
-                    do_function(ch, &do_help, "motd");
-                    d->connected = CON_READ_MOTD;
-                }
-            }
-            break;
-
-            /* RT code for breaking link */
-
-        case CON_GET_NUM_REGANSWER:
-            write_to_buffer(d, "\n\r", 2);
-
-            if (IS_NULLSTR(argument)) {
-                write_to_buffer(d, "Вы не ввели контрольную букву. Попробуйте еще раз.\n\r", 0);
-                return;
-            }
-
-            if (!ch->pcdata || (LOWER(argument[0]) != LOWER(ch->pcdata->reg_answer[ch->pcdata->num_char - 1]))) {
-                bugf("Not correct reganswer:%s ch:%s ip:%s", argument, ch->name, d->ip);
-                write_to_buffer(d, "Неправильный ответ.\n\r", 0);
-                ch->pcdata->count_entries_errors++;
-
-                if (ch->pcdata->count_entries_errors > 2) {
-                    bugf("3x Not correct reganswer:%s ch:%s ip:%s", argument, ch->name, d->ip);
-
-                    /*	free_string(ch->pcdata->pwd);
-            */
-                    generate_character_password(ch);
-                    do_email_pass(NULL, ch->name);
-                }
-                save_char_obj(ch, FALSE);
-                close_socket(d);
-                return;
-            }
-
-            write_to_descriptor(d, echo_on_str, -1);
-
-            if (check_playing(d, ch->name))
-                return;
-
-            if (check_reconnect(d, ch->name, TRUE))
-                return;
-
-            if (IS_IMMORTAL(ch)) {
-                do_function(ch, &do_help, "imotd");
-                d->connected = CON_READ_IMOTD;
-            } else {
-                do_function(ch, &do_help, "motd");
-                d->connected = CON_READ_MOTD;
-            }
-            break;
-
-        case CON_BREAK_CONNECT:
-
-            switch (*argument) {
-                case 'y' :
-                case 'Y':
-                case 'д' :
-                case 'Д':
-                    SLIST_FOREACH_SAFE(d_old, &descriptor_list, link, d_next) {
-                        if (d_old == d || d_old->character == NULL)
-                            continue;
-
-                        if (str_cmp(ch->name, CH(d_old)->name))
-                            continue;
-
-                        close_socket(d_old);
-                    }
-
-                    if (check_reconnect(d, ch->name, TRUE))
-                        return;
-
-                    write_to_buffer(d, "Не удалось переподключиться.\n\rИмя: ", 0);
-                    if (d->character != NULL) {
-                        free_char(d->character);
-                        d->character = NULL;
-                    }
-                    d->connected = CON_GET_NAME;
-                    break;
-
-                case 'n' :
-                case 'N':
-                case 'н' :
-                case 'Н':
-                    write_to_buffer(d, "Имя: ", 0);
-                    if (d->character != NULL) {
-                        free_char(d->character);
-                        d->character = NULL;
-                    }
-                    d->connected = CON_GET_NAME;
-                    break;
-
-                default:
-                    write_to_buffer(d, "Пожалуйста, Да или Нет? ", 0);
-                    break;
-            }
-            break;
-
-        case CON_CONFIRM_NEW_NAME:
-            switch (*argument) {
-                case 'y':
-                case 'Y':
-                case 'д':
-                case 'Д':
-                    /*
-                     * check names of people playing. Yes, this is necessary for multiple
-                     * newbies with the same name (thanks Saro)
-                     */
-                    if (!SLIST_EMPTY(&descriptor_list)) {
-                        DESCRIPTOR_DATA *dc, *d_next;
-                        int count = 0;
-                        char name[MIL];
-
-                        strlcpy(name, ch->name, MIL);
-
-                        SLIST_FOREACH_SAFE(dc, &descriptor_list, link, d_next) {
-                            if (d != dc && dc->character && !IS_NULLSTR(dc->character->name)
-                                && !str_cmp(dc->character->name, name)
-                                && dc->connected != CON_PLAYING) {
-                                count++;
-                                write_to_buffer(d, "В этот момент кто-то еще создает персонажа с таким же именем!\n\r",
-                                                0);
-                                close_socket(d);
-                            }
-                        }
-                        if (count) {
-                            char bfr[MAX_INPUT_LENGTH];
-
-                            sprintf(bfr, "Double newbie alert (%s)", name);
-                            wiznet(bfr, NULL, NULL, WIZ_LOGINS, 0, 0);
-                            return;
-                        }
-                    }
-
-                    sprintf(buf, "\n\rНовый персонаж.\n\r\n\r"
-                            "Введите Ваш пароль для %s: ", ch->name);
-                    write_to_buffer(d, buf, 0);
-                    write_to_descriptor(d, echo_off_str, -1);
-                    d->connected = CON_GET_NEW_PASSWORD;
-                    break;
-
-                case 'n':
-                case 'N':
-                case 'н':
-                case 'Н':
-                    write_to_buffer(d, "Ok, что дальше? ", 0);
-                    free_char(d->character);
-                    d->character = NULL;
-                    d->connected = CON_GET_NAME;
-                    break;
-
-                default:
-                    write_to_buffer(d, "Пожалуйста, Да или Нет? ", 0);
-                    break;
-            }
-            break;
-
-        case CON_GET_NEW_PASSWORD:
-            write_to_buffer(d, "\n\r", 2);
-
-            if (!check_password(d, argument)) {
-                write_to_buffer(d, "Пароль: ", 0);
-                return;
-            }
-
-            free_string(ch->pcdata->pwd);
-            ch->pcdata->pwd = str_dup(argument);
-            write_to_buffer(d, "Повторите пароль: ", 0);
-            d->connected = CON_CONFIRM_NEW_PASSWORD;
-            break;
-
-        case CON_CONFIRM_NEW_PASSWORD:
-            write_to_buffer(d, "\n\r", 2);
-            if (strcmp(argument, ch->pcdata->pwd)) {
-                write_to_buffer(d, "Пароли не совпадают.\n\rПароль: ",
-                                0);
-                d->connected = CON_GET_NEW_PASSWORD;
-                return;
-            }
-
-            write_to_descriptor(d, echo_on_str, -1);
-            write_to_buffer(d, "Будете ли Вы использовать цвета (Да/Нет)? ", 0);
-            d->connected = CON_GET_COLOR;
-            break;
-
-        case CON_GET_COLOR:
-            switch (argument[0]) {
-                case 'Y':
-                case 'y':
-                case 'Д':
-                case 'д': {
-                    write_to_buffer(d, "\n\r", 2);
-                    do_function(ch, &do_colour, "noprint");
-                    /*     	    write_to_buffer(d, "\n\r", 2); */
-                    break;
-                }
-                case 'N':
-                case 'n':
-                case 'Н':
-                case 'н':
-                    break;
-                default: {
-                    write_to_buffer(d, "Пожалуйста, Да или Нет? ", 0);
-                    return;
-                }
-            }
-            /*       	write_to_buffer(d, echo_on_str, 0); */
-
-            write_to_buffer(d, "Выберите свой пол [ (М)ужской/(Ж)енский ]: ", 0);
-            d->connected = CON_GET_NEW_SEX;
-            break;
-
-
-        case CON_GET_NEW_RACE:
-            one_argument(argument, arg);
-
-            if (!str_prefix(arg, "help")
-                || !str_prefix(arg, "помощь")
-                || !str_cmp(arg, "?")) {
-                write_to_buffer(d, "\n\r", 0);
-                argument = one_argument(argument, arg);
-                if (argument[0] == '\0')
-                    do_function(ch, &do_help, "race help");
-                else
-                    do_function(ch, &do_help, argument);
-
-                write_to_buffer(d, "\n\rВыберите расу ('помощь' для информации):",
-                                0);
-                break;
-            }
-
-            race = race_lookup(argument);
-            //findme
-            if (race == -1 || !race_table[race].pc_race) {
-                write_to_buffer(d, "Такой расы в этом мире нет.\n\r", 0);
-                write_to_buffer(d, "Доступны следующие расы:\n\r  [ ", 0);
-                for (race = 1; race < MAX_PC_RACE; race++) {
-                    write_to_buffer(d, race_table[race].rname, 0);
-                    write_to_buffer(d, " ", 1);
-                }
-                write_to_buffer(d, "]\n\r", 0);
-                write_to_buffer(d, "\n\rВаша раса ('помощь' для информации): ", 0);
-                break;
-            }
-
-            ch->race = race;
-            /* initialize stats */
-            for (i = 0; i < MAX_STATS; i++)
-                ch->perm_stat[i] = pc_race_table[race].stats[i];
-
-            ch->affected_by = ch->affected_by | race_table[race].aff;
-            ch->form = race_table[race].form;
-            ch->parts = race_table[race].parts;
-            for (i = 0; i < DAM_MAX; i++){
-                ch->resists[i] = race_table[race].resists[i];
-            }
-        /* ХЗ ЗАЧЕМ РАНЬШЕ ВЕШАЛИ РЕЗИЗСТ К МАГИИ НА ГЕНЕРИРУЕМОГО ЧАРА*/
-        //ch->resists[DAM_MAGIC] = 10;
-
-        /* ДАДИМ НЕМНОГО ЗОЛОТА В НАЧАЛЕ*/
-        ch->gold += 100;
-        ch->pcdata->quest_curr += 1000;
-        ch->pcdata->quest_accum += 1000;
-
-        /* add skills */
-        for (i = 0; i < 5; i++)
-        {
-            if (pc_race_table[race].skills[i] == NULL)
-            break;
-            group_add(ch, pc_race_table[race].skills[i], FALSE);
-        }
-        /* add cost */
-        ch->pcdata->points = pc_race_table[race].points;
-        ch->size = pc_race_table[race].size;
-
-        strcpy(buf, "\n\rВам доступны следующие профессии:\n\r  [");
-
-        for (iClass = 0; iClass < MAX_CLASS; iClass++)
-        {
-            if (pc_race_table[ch->race].class_mult[iClass] == 0
-            || (pc_race_table[ch->race].valid_align
-                & class_table[iClass].valid_align) == 0)
-            {
-            continue;
-            }
-
-            strcat(buf, " ");
-            strcat(buf, class_table[iClass].name);
-        }
-        strcat(buf, " ] ");
-        write_to_buffer(d, buf, 0);
-        d->connected = CON_GET_NEW_CLASS;
-        break;
-
-
-        case CON_GET_NEW_SEX:
-        switch (argument[0])
-        {
-        case 'м':
-        case 'М':
-        case 'm':
-        case 'M':
-            ch->sex = SEX_MALE;
-            ch->pcdata->true_sex = SEX_MALE;
-            break;
-
-        case 'ж':
-        case 'Ж':
-        case 'f':
-        case 'F':
-            ch->sex = SEX_FEMALE;
-            ch->pcdata->true_sex = SEX_FEMALE;
-            break;
-
-        default:
-            write_to_buffer(d, "\n\rНеправильный пол.\n\rВаш пол? ", 0);
-            return;
-        }
-
-        write_to_buffer(d, "\n\rДоступны следующие расы:\n\r  [ ", 0);
-
-        for (race = 1; race < MAX_PC_RACE; race++)
-        {
-            if (!race_table[race].pc_race)
-            break;
-            write_to_buffer(d, race_table[race].rname, 0);
-            write_to_buffer(d, " ", 1);
-        }
-
-        write_to_buffer(d, "]\n\r", 0);
-        write_to_buffer(d, "Выберите свою расу (для подробной информации наберите помощь): ", 0);
-        d->connected = CON_GET_NEW_RACE;
-        break;
-
-        case CON_GET_NEW_CLASS:
-        iClass = class_lookup(argument);
-
-    /* класс алхимиков при генерации нельзя выбрать findme */
-        if (iClass == -1)
-        {
-            write_to_buffer(d,	"\n\rТакой профессии нет.\n\rВаша профессия? ", 0);
-            return;
-        }
-
-        if (pc_race_table[ch->race].class_mult[iClass] == 0
-            || (pc_race_table[ch->race].valid_align
-            & class_table[iClass].valid_align) == 0)
-        {
-            write_to_buffer(d,	"\n\rЭта профессия Вам недоступна.\n\rВаша профессия? ", 0);
-            return;
-        }
-
-        ch->classid = iClass;
-
-        sprintf(buf, "%s@%s new player.", ch->name, d->ip);
-        log_string(buf);
-        wiznet("Новый игрок - $N !", ch, NULL, WIZ_NEWBIE, 0, 0);
-        wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
-
-        write_to_buffer(d, "\n\r", 2);
-
-        show_valid_align(ch);
-
-        d->connected = CON_GET_ALIGNMENT;
-        break;
-
-        case CON_GET_ALIGNMENT:
-
-        if (((argument[0] == 'g' || argument[0] == 'G' || argument[0] == 'д' || argument[0] == 'Д')
-             && IS_SET(get_valid_align(ch), ALIGN_GOOD)) || is_only_align(ch) == ALIGN_GOOD)
-            ch->alignment = 750;
-        else
-            if (((argument[0] == 'n' || argument[0] == 'N' || argument[0] == 'н' || argument[0] == 'Н')
-             && IS_SET(get_valid_align(ch), ALIGN_NEUTRAL)) || is_only_align(ch) == ALIGN_NEUTRAL)
-            ch->alignment = 0;
-            else
-            if (((argument[0] == 'e' || argument[0] == 'E' || argument[0] == 'з' || argument[0] == 'З')
-                 && IS_SET(get_valid_align(ch), ALIGN_EVIL)) || is_only_align(ch) == ALIGN_EVIL)
-                ch->alignment = -750;
-            else
-            {
-                write_to_buffer(d, "Неправильный выбор.\n\r", 0);
-                show_valid_align(ch);
-                return;
-            }
-
-        ch->pcdata->orig_align = ch->alignment;
-
-        write_to_buffer(d, "\n\r", 0);
-
-        group_add(ch, "rom basics", FALSE);
-        group_add(ch, class_table[ch->classid].base_group, FALSE);
-        ch->pcdata->learned[gsn_recall] = 50;
-        write_to_buffer(d, "Вы хотите дополнительно настроить своего персонажа?\n\r", 0);
-        write_to_buffer(d, "Это займет некоторое время, но позволит добавить дополнительные умения и возможности.\n\r", 0);
-        write_to_buffer(d, "Настроить (Да/Нет)? ", 0);
-        d->connected = CON_DEFAULT_CHOICE;
-        break;
-
-        case CON_DEFAULT_CHOICE:
-        write_to_buffer(d, "\n\r", 2);
-        switch (argument[0])
-        {
-        case 'y': case 'Y': case 'д': case 'Д':
-            ch->gen_data = new_gen_data();
-            group_add(ch, class_table[ch->classid].default_group, TRUE);
-            ch->gen_data->points_chosen = ch->pcdata->points;
-            /*	    do_function(ch, &do_help, "group header"); */
-            list_group_costs(ch);
-            write_to_buffer(d, "У Вас уже есть следующие умения:\n\r", 0);
-            do_function(ch, &do_skills, "");
-            write_to_buffer(d, "\n\r", 0);
-            do_function(ch, &do_help, "menu choice");
-            d->connected = CON_GEN_GROUPS;
-            break;
-        case 'n': case 'N':  case 'н': case 'Н':
-            group_add(ch, class_table[ch->classid].default_group, TRUE);
-            write_to_buffer(d, "\n\rВыберите оружие из списка:\n\r    ", 0);
-            buf[0] = '\0';
-            for (i = 0; weapon_table[i].rname != NULL; i++)
-            if (weapon_table[i].can_select && ch->pcdata->learned[*weapon_table[i].gsn] > 0)
-            {
-                strcat(buf, weapon_table[i].rname);
-                strcat(buf, " ");
-            }
-            strcat(buf, "\n\rВаш выбор? ");
-            write_to_buffer(d, buf, 0);
-            d->connected = CON_PICK_WEAPON;
-            break;
-        default:
-            write_to_buffer(d, "Пожалуйста, Да или Нет? ", 0);
-            return;
-        }
-        break;
-
-        case CON_PICK_WEAPON:
-        write_to_buffer(d, "\n\r", 2);
-        weapon = weapon_lookup(argument);
-        if (weapon == -1
-            || ch->pcdata->learned[*weapon_table[weapon].gsn] <= 0
-            || !weapon_table[weapon].can_select)
-        {
-            write_to_buffer(d,
-                    "Выбрано неправильное оружие. Выберите из списка:\n\r    ", 0);
-            buf[0] = '\0';
-            for (i = 0; weapon_table[i].rname != NULL; i++)
-            if (weapon_table[i].can_select && ch->pcdata->learned[*weapon_table[i].gsn] > 0)
-            {
-                strcat(buf, weapon_table[i].rname);
-                strcat(buf, " ");
-            }
-            strcat(buf, "\n\rВаш выбор? ");
-            write_to_buffer(d, buf, 0);
-            return;
-        }
-
-        ch->pcdata->learned[*weapon_table[weapon].gsn] = 40;
-        write_to_buffer(d, "Введите девичью фамилию вашей матери (необходимо на случай кражи чара/утери пароля):\n\r", 0);
-        d->connected = CON_GET_QUESTION;
-
-        break;
-
-
-        case CON_GET_QUESTION:
-        if (IS_NULLSTR(argument))
-        {
-            write_to_buffer(d, "Введите, пожалуйста, девичью фамилию вашей матери.\n\r", 0);
-            return;
-        }
-
-        free_string(ch->pcdata->reg_answer);
-        smash_tilde(argument);
-        ch->pcdata->reg_answer = str_dup(argument);
-
-        write_to_buffer(d, "Выберите, как будет склоняться Ваше имя:\n\r", 0);
-        sprintf(buf, "Родительный падеж (вещь кого?)    : [%s]", capitalize(cases(ch->name, 1)));
-        write_to_buffer(d, buf, 0);
-        d->connected = CON_GET_CASES_1;
-
-        break;
-
-
-        case CON_GET_CASES_1:
-        sprintf(buf, "%s", capitalize(IS_NULLSTR(argument) ? cases(ch->name, 1) : argument));
-
-        if (!check_case(ch, buf, 1))
-            break;
-
-        free_string(ch->pcdata->cases[0]);
-        smash_tilde(buf);
-        strip_colors(buf);
-        ch->pcdata->cases[0] = str_dup(buf);
-        sprintf(buf, "Дательный падеж (дать кому?)      : [%s]", capitalize(cases(ch->name, 2)));
-        write_to_buffer(d, buf, 0);
-        d->connected = CON_GET_CASES_2;
-        break;
-
-        case CON_GET_CASES_2:
-        sprintf(buf, "%s", capitalize(IS_NULLSTR(argument) ? cases(ch->name, 2) : argument));
-
-        if (!check_case(ch, buf, 2))
-            break;
-
-        free_string(ch->pcdata->cases[1]);
-        smash_tilde(buf);
-        strip_colors(buf);
-        ch->pcdata->cases[1] = str_dup(buf);
-
-        sprintf(buf, "Винительный падеж (ударить кого?) : [%s]", capitalize(cases(ch->name, 3)));
-        write_to_buffer(d, buf, 0);
-        d->connected = CON_GET_CASES_3;
-        break;
-
-        case CON_GET_CASES_3:
-        sprintf(buf, "%s", capitalize(IS_NULLSTR(argument) ? cases(ch->name, 3) : argument));
-
-        if (!check_case(ch, buf, 3))
-            break;
-
-        free_string(ch->pcdata->cases[2]);
-        smash_tilde(buf);
-        strip_colors(buf);
-        ch->pcdata->cases[2] = str_dup(buf);
-        sprintf(buf, "Творительный падеж (сделано кем?) : [%s]", capitalize(cases(ch->name, 4)));
-        write_to_buffer(d, buf, 0);
-        d->connected = CON_GET_CASES_4;
-        break;
-
-        case CON_GET_CASES_4:
-        sprintf(buf, "%s", capitalize(IS_NULLSTR(argument) ? cases(ch->name, 4) : argument));
-
-        if (!check_case(ch, buf, 4))
-            break;
-
-        free_string(ch->pcdata->cases[3]);
-        smash_tilde(buf);
-        strip_colors(buf);
-        ch->pcdata->cases[3] = str_dup(buf);
-        sprintf(buf, "Предложный падеж (говорить о ком?): [%s]", capitalize(cases(ch->name, 5)));
-        write_to_buffer(d, buf, 0);
-        d->connected = CON_GET_CASES_5;
-        break;
-
-        case CON_GET_CASES_5:
-        sprintf(buf, "%s", capitalize(IS_NULLSTR(argument) ? cases(ch->name, 5) : argument));
-
-        if (!check_case(ch, buf, 5))
-            break;
-
-        free_string(ch->pcdata->cases[4]);
-        smash_tilde(buf);
-        strip_colors(buf);
-        ch->pcdata->cases[4] = str_dup(buf);
-        write_to_buffer(d, "\n\r\n\rВведите Ваш адрес электронной почты. Он нужен только для технических целей, как то: восстановление пароля, сообщение различной технической информации и т.п. Поэтому не советуем Вам сообщать ерунду 'ради галочки'. Это нужно не столько нам, сколько Вам! И еще - этот адрес не будет использован для спама!\n\rВаш E-mail:\n\r", 0);
-        d->connected = CON_GET_EMAIL;
-        break;
-
-        case CON_GET_EMAIL:
-
-        if (!IS_NULLSTR(argument) && !CHECK_EMAIL(argument))
-        {
-            write_to_buffer(d, "Таких адресов не бывает... Попробуй еще.\n\r", 0);
-            return;
-        }
-
-        if (IS_NULLSTR(argument))
-        {
-            write_to_buffer(d, "Введите адрес e-mail.\n\r", 0);
-            return;
-        }
-
-        free_string(ch->pcdata->email);
-        ch->pcdata->email = str_dup(argument);
-        d->connected = CON_GET_ATHEIST;
-        write_to_buffer(d, "\n\r\n\rВы будете атеистом? Наберите ? для получения информации. Внимание: для новичков крайне рекомендуется выбрать НЕТ. [Д/Н] (по умолчанию НЕТ): \n\r", 0);
-        break;
-
-        case CON_GET_ATHEIST:
-        switch(argument[0])
-        {
-            case 'Y': case 'y': case 'Д': case 'д':
-                {
-                write_to_buffer(d, "\n\r", 2);
-                ch->pcdata->atheist = 1; //yes
-                break;
-                }
-            case 'N': case 'n': case 'Н': case 'н':
-            {
-                break;
-            }
-            default:
-            {
-                break;
-            }
-            case '?':
-                {
-                write_to_buffer(d, "Атеисты - существа, не верящие в богов. Они живут также, как все остальные,\n\r", 0);
-                write_to_buffer(d, "но Боги не даруют им ни возможности совершать возврат в свой храм, ни\n\r", 0);
-                write_to_buffer(d, "жертвовать им что-либо, ни воскрешать после смерти.\n\r", 0);
-                write_to_buffer(d, "Иными словами - для атеиста первая смерть - последняя.\n\r", 0);
-                return;
-                }
-
-        }
-
-        d->connected = CON_READ_MOTD;
-        write_to_buffer(d, "\n\r\n\r", 4);
-        do_function(ch, &do_help, "motd");
-        break;
-
-        case CON_GEN_GROUPS:
-        send_to_char("\n\r", ch);
-
-        if (!str_cmp(argument, "done") || !str_cmp(argument, "готово"))
-        {
-            if (ch->pcdata->points == pc_race_table[ch->race].points)
-            {
-            send_to_char("Вы ничего не выбрали.\n\r", ch);
-            break;
-            }
-
-            if (ch->pcdata->points < 40 + pc_race_table[ch->race].points)
-            {
-            sprintf(buf, "Вы должны набрать минимум %d %s.\n\r",
-                40 + pc_race_table[ch->race].points,
-                hours(40 + pc_race_table[ch->race].points, TYPE_POINTS));
-            send_to_char(buf, ch);
-            break;
-            }
-
-            sprintf(buf, "Пункты генерации: %d\n\r", ch->pcdata->points);
-            send_to_char(buf, ch);
-            sprintf(buf, "Количество очков на уровень: %d\n\r\n\r",
-                exp_per_level(ch, ch->gen_data->points_chosen));
-            if (ch->pcdata->points < 40)
-            ch->train = (40 - ch->pcdata->points + 1) / 2;
-            free_gen_data(ch->gen_data);
-            ch->gen_data = NULL;
-            send_to_char(buf, ch);
-            write_to_buffer(d, "\n\rВыберите оружие из списка:\n\r    ", 0);
-            buf[0] = '\0';
-            for (i = 0; weapon_table[i].rname != NULL; i++)
-            if (weapon_table[i].can_select && ch->pcdata->learned[*weapon_table[i].gsn] > 0)
-            {
-                strcat(buf, weapon_table[i].rname);
-                strcat(buf, " ");
-            }
-            strcat(buf, "\n\rВаш выбор? ");
-            write_to_buffer(d, buf, 0);
-            d->connected = CON_PICK_WEAPON;
-            break;
-        }
-
-        if (!parse_gen_groups(ch, argument))
-        {
-            send_to_char("Доступные команды:\n\r"
-                 "список, приобретенные, добавить, сбросить, "
-                 "инфо, помощь, и готово.\n\r", ch);
-        }
-
-        write_to_buffer(d, "\n\r", 0);
-        do_function(ch, &do_help, "menu choice");
-        break;
-
-        case CON_READ_IMOTD:
-        write_to_buffer(d, "\n\r", 2);
-        do_function(ch, &do_help, "motd");
-        d->connected = CON_READ_MOTD;
-        break;
-
-        case CON_READ_MOTD:
-
-        if (ch->pcdata == NULL || ch->pcdata->pwd[0] == '\0'){
-            write_to_buffer(d, "Внимание! Пустой пароль!\n\r", 0);
-            write_to_buffer(d, "Сообщите старый пароль командой 'глюк'.\n\r", 0);
-            write_to_buffer(d, "Для исправления наберите 'password null <новый пароль>'.\n\r", 0);
-        }
-
-        write_to_buffer(d, "\n\r===========================================================================", 0);
-        write_to_buffer(d, "\n\rДобро пожаловать в БАЛДЕРДАШ. Пожалуйста, не кормите и не пугайте мобов :-)", 0);
-        write_to_buffer(d, "\n\r===========================================================================\n\r\n\r", 0);
-
-        if (IS_IMMORTAL(ch))
-            write_to_buffer(d, COMPILE_TIME, 0);
-
-        if (reboot_time > 0 && reboot_time < 60){
-            if (reboot_time == 1)
-            sprintf(buf, "{gДо запланированной перезагрузки осталось менее минуты!{x\n\r\n\r");
-            else
-            sprintf(buf, "{gДо запланированной перезагрузки осталось %d %s.{x\n\r\n\r",
-                reboot_time, hours(reboot_time, TYPE_MINUTES));
-            send_to_char(buf, ch);
-        }
-
-
-
-        if (ch->level == 0){
-            OBJ_INDEX_DATA *pIndex;
-
-            LIST_INSERT_HEAD(&char_list, ch, link);
-            reset_char(ch);
-
-            ch->perm_stat[class_table[ch->classid].attr_prime] += 2;
-            ch->perm_stat[class_table[ch->classid].attr_secondary] += 1;
-
-
-            ch->level	= 1;
-            ch->pcdata->max_level = 1;
-            ch->exp	= exp_per_level(ch, ch->pcdata->points);
-            ch->hit	= ch->max_hit;
-            ch->mana	= ch->max_mana;
-            ch->move	= ch->max_move;
-            ch->pcdata->last_level	= 0;
-            ch->pcdata->vnum_house = 0;
-
-            ch->train	 = 3;
-            ch->practice = 5;
-
-
-            set_title(ch, title_table[ch->classid][ch->level][ch->sex == SEX_FEMALE ? 1 : 0]);
-            do_function (ch, &do_outfit, "");
-
-            if ((pIndex = get_obj_index(pc_race_table[ch->race].map_vnum)) != NULL)
-            obj_to_char(create_object(pIndex, 0), ch);
-
-            char_to_room(ch, get_room_index(ROOM_VNUM_SCHOOL), FALSE);
-            send_to_char("\n\r", ch);
-            do_function(ch, &do_help, "newbie info");
-            send_to_char("\n\r", ch);
-            SET_BIT(ch->act, PLR_AUTOTITLE);
-            SET_BIT(ch->act, PLR_AUTOMONEY);
-            SET_BIT(ch->comm, COMM_HELPER);
-            SET_BIT(ch->act, PLR_AUTOATTACK);
-
-            ch->pcdata->genip = str_dup(d->ip);
-        } else {
-            if (ch->pcdata){
-                sprintf(buf, "Последний раз ты заходил%s в этот мир %sХост     %s\n\rIP адрес %s\n\r\n\r",
-                        SEX_ENDING(ch),
-                        ctime(&ch->pcdata->lastlogof),
-                        ch->pcdata->lasthost,
-                        ch->pcdata->lastip);
-                write_to_buffer(d, buf, 0);
-            }
-
-            if (ch->pcdata && ch->pcdata->count_entries_errors){
-                send_to_char("{RС момента твоего последнего входа в игру твоим персонажем пытались зайти,\n\r", ch);
-                sprintf(buf, "{Rно неверно вводили букву регистрационного ответа, %d раз(а).{x\n\r", ch->pcdata->count_entries_errors);
-                send_to_char(buf, ch);
-                send_to_char("{RСРОЧНО смени пароль от персонажа. И разберись, почему твой пароль кто-то знает.{x\n\r\n\r", ch);
-                ch->pcdata->count_entries_errors = 0;
-                save_char_obj(ch, FALSE);
-            }
-
-            strcpy(buf, ch->name);
-
-            extract_char_for_quit(ch, FALSE);
-
-            if (!load_char_obj(d, buf, TRUE, TRUE)){
+    switch (d->connected)
+    {
+    default:
+	bugf("Nanny: bad d->connected %d.", d->connected);
+	close_socket(d);
+	return;
+
+    case CON_GET_CODEPAGE:
+	bugf("select codepage. %s.", d->ip);
+	switch(argument[0])
+	{
+	case '1':
+	case '\0':
+	    d->codepage=CODEPAGE_WIN;
+	    break;
+	case '2':
+	    d->codepage=CODEPAGE_KOI;
+	    break;
+	case '3':
+	    d->codepage=CODEPAGE_ALT;
+	    break;
+	/*case '4':
+	    d->codepage=CODEPAGE_WINIAC;
+	    break;*/
+	case '4':
+	    d->codepage=CODEPAGE_MAC;
+	    break;
+	case '5':
+	    d->codepage=CODEPAGE_TRANS;
+	    break;
+	default:
+	    write_to_buffer(d, "Please, 1, 2, 3, 4 or 5?", 0);
+	    return;
+	}
+	write_to_buffer(d, "Под каким именем ты здесь будешь?", 0);
+	d->connected = CON_GET_NAME;
+
+	break;
+
+    case CON_GET_NAME:
+	if (argument[0] == '\0')
+	{
+	    close_socket(d);
+	    return;
+	}
+
+	bugf("Get name %s. ip: %s", argument, d->ip);
+
+
+	if (!check_parse_name(argument))
+	{
+	    write_to_buffer(d, "Неправильное имя, выберите другое.\n\r"
+			    "(Имя должно состоять из 3-10 русских букв и "
+			    "не совпадать с существующими)\n\r"
+			    "Имя: ", 0);
+	    return;
+	}
+
+	convert_name(argument);
+
+	fOld = load_char_obj(d, argument, FALSE, FALSE);
+	ch   = d->character;
+
+	if (IS_SET(ch->act, PLR_DENY))
+	{
+	    sprintf(buf, "Denying access to %s@%s.", argument, dns_gethostname(d->Host));
+	    log_string(buf);
+	    write_to_buffer(d, "У Вас нет доступа.\n\r", 0);
+	    close_socket(d);
+	    return;
+	}
+
+	if (check_ban(d->ip, BAN_PERMIT) && !IS_SET(ch->act, PLR_PERMIT))
+	{
+	    write_to_buffer(d, "Ваш хост был заблокирован в этом мире.\n\r", 0);
+	    close_socket(d);
+	    return;
+	}
+
+	if (check_ban(d->ip, BAN_NEWBIES) && ch->level <= 5)
+	{
+	    write_to_buffer(d, "Игра новыми персонажами с вашего хоста "
+			    "ЗАПРЕЩЕНА!\n\r", 0);
+	    close_socket(d);
+	    return;
+	}
+
+	if (ch->pcdata->ips)
+	{
+	    NAME_LIST *ip;
+
+	    for (ip = ch->pcdata->ips; ip; ip = ip->next)
+		if (!str_prefix(ip->name, d->ip))
+		    break;
+
+	    if (!ip)
+	    {
+		write_to_buffer(d, "\n\rЭтому персонажу запрещено играть с такого IP-адреса.\n\r", 0);
+		close_socket(d);
+		return;
+	    }
+	}
+
+	if (check_reconnect(d, argument, FALSE))
+	{
+	    fOld = TRUE;
+	}
+	else
+	{
+	    if (cfg.wizlock && !IS_IMMORTAL(ch))
+//	    if (!IS_IMMORTAL(ch))
+	    {
+		write_to_buffer(d, "Игра закрыта богами. Попробуйте через "
+				"несколько минут.\n\r", 0);
+		close_socket(d);
+		return;
+	    }
+	}
+
+
+
+	if (fOld)
+	{
+	    /* Old player */
+	    write_to_descriptor(d, (char *)echo_off_str, -1);
+	    write_to_buffer(d, "Пароль: ", 0);
+	    d->connected = CON_GET_OLD_PASSWORD;
+	    return;
+	}
+	else
+	{
+		bugf("create new player. %s %s", argument, d->ip);
+	    /* New player */
+	    if (cfg.newlock)
+	    {
+		write_to_buffer(d, "Игра закрыта для новых игроков.\n\r", 0);
+		close_socket(d);
+		return;
+	    }
+
+	    if (check_ban(d->ip, BAN_NEWBIES))
+	    {
+		write_to_buffer(d, "С Вашего хоста запрещены новые игроки.\n\r",
+				0);
+		close_socket(d);
+		return;
+	    }
+
+	    do_function(d->character, &do_help, "имя");
+
+	    sprintf(buf, "%s, это правильно (Да/Нет)? ", argument);
+	    write_to_buffer(d, buf, 0);
+	    d->connected = CON_CONFIRM_NEW_NAME;
+	    return;
+	}
+	break;
+
+    case CON_GET_OLD_PASSWORD:
+
+	write_to_buffer(d, "\n\r", 2);
+
+	if (!ch->pcdata || strcmp(argument, ch->pcdata->pwd))
+	{
+		bugf("CON GET OLD PWD: not correct pass: %s ip: %s pass: %s", ch->name, d->ip, argument);
+		
+	    write_to_buffer(d, "Неправильный пароль.\n\r", 0);
+	    write_to_buffer(d, "Неправильный пароль может быть следствием автоматической смены пароля, если вашего персонажа\n\r", 0);
+	    write_to_buffer(d, "пытались взломать (ввели подряд 3 раза неверный ответ на запрос контрольной буквы).\n\r", 0);
+	    write_to_buffer(d, "В этом случае пароль высылается на почту, указанную при регистрации. Проверьте свою почту.\n\r", 0);
+	    close_socket(d);
+	    return;
+	}
+
+
+	if (ch->pcdata->reg_answer != NULL && (strlen(ch->pcdata->reg_answer) > 0))
+	{
+		write_to_descriptor(d, (char *)echo_on_str, -1);
+		ch->pcdata->num_char = number_range(1, strlen(ch->pcdata->reg_answer));
+		sprintf(buf, "Введите %d-ю букву вашего ответа на регистрационный вопрос (девичья фамилия вашей мамы): ", ch->pcdata->num_char);
+		write_to_buffer(d, "Запрос контрольной буквы:\n\r", 0);
+		write_to_buffer(d, buf, 0);
+		
+		d->connected = CON_GET_NUM_REGANSWER;
+	}
+	else
+	{
+		if (IS_IMMORTAL(ch))
+		{
+	    	do_function(ch, &do_help, "imotd");
+	    	d->connected = CON_READ_IMOTD;
+		}
+		else
+		{	
+			do_function(ch, &do_help, "motd");
+	    	d->connected = CON_READ_MOTD;
+		}
+	}			   
+	break;
+
+	/* RT code for breaking link */
+
+    case CON_GET_NUM_REGANSWER:
+	write_to_buffer(d, "\n\r", 2);
+
+	if (IS_NULLSTR(argument))
+	{
+	    write_to_buffer(d, "Вы не ввели контрольную букву. Попробуйте еще раз.\n\r", 0);
+	    return;
+	}
+
+	if (!ch->pcdata || (LOWER(argument[0]) !=  LOWER(ch->pcdata->reg_answer[ch->pcdata->num_char - 1])))
+	{
+		bugf("Not correct reganswer:%s ch:%s ip:%s", argument, ch->name, d->ip);
+	    write_to_buffer(d, "Неправильный ответ.\n\r", 0);
+		ch->pcdata->count_entries_errors++;
+		
+		if (ch->pcdata->count_entries_errors > 2)
+		{
+/* 			bugf("3x Not correct reganswer:%s ch:%s ip:%s", argument, ch->name, d->ip);			
+		    free_string(ch->pcdata->pwd);
+			generate_character_password(ch);
+ 			do_email_pass(NULL, ch->name); */
+		}
+ 		save_char_obj(ch, FALSE);
+	    close_socket(d);
+	    return;
+	}
+
+	write_to_descriptor(d, (char *)echo_on_str, -1);
+
+	if (check_playing(d, ch->name))
+	    return;
+	
+	if (check_reconnect(d, ch->name, TRUE))
+	    return;
+
+	if (IS_IMMORTAL(ch))
+	{
+	    do_function(ch, &do_help, "imotd");
+	    d->connected = CON_READ_IMOTD;
+	}
+	else
+	{	
+		do_function(ch, &do_help, "motd");
+	    d->connected = CON_READ_MOTD;
+	}
+	break;
+
+    case CON_BREAK_CONNECT:
+
+	switch(*argument)
+	{
+	case 'y' : case 'Y': case 'д' : case 'Д':
+	    SLIST_FOREACH_SAFE(d_old, &descriptor_list, link, d_next)
+	    {
+		if (d_old == d || d_old->character == NULL)
+		    continue;
+
+		if (str_cmp(ch->name, CH(d_old)->name))
+		    continue;
+
+		close_socket(d_old);
+	    }
+
+	    if (check_reconnect(d, ch->name, TRUE))
+		return;
+
+	    write_to_buffer(d, "Не удалось переподключиться.\n\rИмя: ", 0);
+	    if (d->character != NULL)
+	    {
+		free_char(d->character);
+		d->character = NULL;
+	    }
+	    d->connected = CON_GET_NAME;
+	    break;
+
+	case 'n' : case 'N': case 'н' : case 'Н':
+	    write_to_buffer(d, "Имя: ", 0);
+	    if (d->character != NULL)
+	    {
+		free_char(d->character);
+		d->character = NULL;
+	    }
+	    d->connected = CON_GET_NAME;
+	    break;
+
+	default:
+	    write_to_buffer(d, "Пожалуйста, Да или Нет? ", 0);
+	    break;
+	}
+	break;
+
+    case CON_CONFIRM_NEW_NAME:
+	switch (*argument)
+	{
+	case 'y': case 'Y': case 'д': case 'Д':
+	    /*
+	     * check names of people playing. Yes, this is necessary for multiple
+	     * newbies with the same name (thanks Saro)
+	     */
+	    if (!SLIST_EMPTY(&descriptor_list))
+	    {
+		DESCRIPTOR_DATA *dc, *d_next;
+		int count = 0;
+		char name[MIL];
+
+		strlcpy(name, ch->name, MIL);
+
+		SLIST_FOREACH_SAFE(dc, &descriptor_list, link, d_next)
+		{
+		    if (d != dc && dc->character && !IS_NULLSTR(dc->character->name)
+			&& !str_cmp(dc->character->name, name)
+			&& dc->connected != CON_PLAYING)
+		    {
+				count++;
+				write_to_buffer(d, "В этот момент кто-то еще создает персонажа с таким же именем!\n\r", 0);
 				close_socket(d);
-				return;
-            }
+		    }
+		}
+		if (count)
+		{
+		    char bfr[MAX_INPUT_LENGTH];
+
+		    snprintf(bfr, MAX_INPUT_LENGTH, "Double newbie alert (%s)", name);
+		    wiznet(bfr, NULL, NULL, WIZ_LOGINS, 0, 0);
+		    return;
+		}
+	    } 
+
+	    sprintf(buf, "\n\rНовый персонаж.\n\r\n\r"
+		    "Введите Ваш пароль для %s: ", ch->name);
+	    write_to_buffer(d, buf, 0);
+	    write_to_descriptor(d, (char *)echo_off_str, -1);
+	    d->connected = CON_GET_NEW_PASSWORD;
+	    break;
+
+	case 'n': case 'N': case 'н': case 'Н':
+	    write_to_buffer(d, "Ok, что дальше? ", 0);
+	    free_char(d->character);
+	    d->character = NULL;
+	    d->connected = CON_GET_NAME;
+	    break;
+
+	default:
+	    write_to_buffer(d, "Пожалуйста, Да или Нет? ", 0);
+	    break;
+	}
+	break;
+
+    case CON_GET_NEW_PASSWORD:
+	write_to_buffer(d, "\n\r", 2);
+
+	if (!check_password(d, argument))
+	{
+	    write_to_buffer(d,	"Пароль: ", 0);
+	    return;
+	}
+
+	free_string(ch->pcdata->pwd);
+	ch->pcdata->pwd	= str_dup(argument);
+	write_to_buffer(d, "Повторите пароль: ", 0);
+	d->connected = CON_CONFIRM_NEW_PASSWORD;
+	break;
+
+    case CON_CONFIRM_NEW_PASSWORD:
+	write_to_buffer(d, "\n\r", 2);
+	if (strcmp(argument, ch->pcdata->pwd))
+	{
+	    write_to_buffer(d, "Пароли не совпадают.\n\rПароль: ",
+			    0);
+	    d->connected = CON_GET_NEW_PASSWORD;
+	    return;
+	}
+
+	write_to_descriptor(d, (char *)echo_on_str, -1);
+	write_to_buffer(d, "Будете ли Вы использовать цвета (Да/Нет)? ", 0);
+	d->connected = CON_GET_COLOR;
+	break;
+
+    case CON_GET_COLOR:
+	switch(argument[0])
+	{
+	case 'Y': case 'y': case 'Д': case 'д':
+	    {
+		write_to_buffer(d, "\n\r", 2);
+		do_function(ch, &do_colour, "noprint");
+		/*     	    write_to_buffer(d, "\n\r", 2); */
+		break;
+	    }
+	case 'N': case 'n': case 'Н': case 'н': break;
+	default:
+						{
+						    write_to_buffer(d, "Пожалуйста, Да или Нет? ", 0);
+						    return;
+						}
+	}
+	/*       	write_to_buffer(d, echo_on_str, 0); */
+
+	write_to_buffer(d, "Выберите свой пол [ (М)ужской/(Ж)енский ]: ", 0);
+	d->connected = CON_GET_NEW_SEX;
+	break;
 
 
-            ch = d->character;
+    case CON_GET_NEW_RACE:
+	one_argument(argument, arg);
 
-            sprintf(buf, "Loading %s.", ch->name);
-            log_string(buf);
+	if (!str_prefix(arg, "help")
+	    || !str_prefix(arg, "помощь")
+	    || !str_cmp(arg, "?"))
+	{
+	    write_to_buffer(d, "\n\r", 0);
+	    argument = one_argument(argument, arg);
+	    if (argument[0] == '\0')
+		do_function(ch, &do_help, "race help");
+	    else
+		do_function(ch, &do_help, argument);
 
-            LIST_INSERT_HEAD(&char_list, ch, link);
-            reset_char(ch);
+	    write_to_buffer(d, "\n\rВыберите расу ('помощь' для информации):",
+			    0);
+	    break;
+	}
+
+	race = race_lookup(argument);
+//findme
+	if (race == -1 || !race_table[race].pc_race) 
+	{
+	    write_to_buffer(d, "Такой расы в этом мире нет.\n\r", 0);
+	    write_to_buffer(d, "Доступны следующие расы:\n\r  [ ", 0);
+	    for (race = 1; race < MAX_PC_RACE; race++)
+	    {
+		write_to_buffer(d, race_table[race].rname, 0);
+		write_to_buffer(d, " ", 1);
+	    }
+	    write_to_buffer(d, "]\n\r", 0);
+	    write_to_buffer(d, "\n\rВаша раса ('помощь' для информации): ", 0);
+	    break;
+	}
+
+	ch->race = race;
+	/* initialize stats */
+	for (i = 0; i < MAX_STATS; i++)
+	    ch->perm_stat[i] = pc_race_table[race].stats[i];
+
+	ch->affected_by = ch->affected_by|race_table[race].aff;
+	ch->form	= race_table[race].form;
+	ch->parts	= race_table[race].parts;
+	for (i = 0; i < DAM_MAX; i++)
+	{
+	    ch->resists[i] = race_table[race].resists[i];
+	}
+
+	    ch->resists[DAM_MAGIC] = 10;
 
 
-            if (IS_NULLSTR(ch->pcdata->email))
-            send_to_char("{RУ тебя не введен адрес электронной почты!{x\n\rСоветуем сделать это (команда 'почта сменить <твой email>'), иначе в случае утери пароля ты не сможешь его восстановить.\n\r\n\r", ch);
+	/* add skills */
+	for (i = 0; i < 5; i++)
+	{
+	    if (pc_race_table[race].skills[i] == NULL)
+		break;
+	    group_add(ch, pc_race_table[race].skills[i], FALSE);
+	}
+	/* add cost */
+	ch->pcdata->points = pc_race_table[race].points;
+	ch->size = pc_race_table[race].size;
 
-            if (IS_NULLSTR(ch->pcdata->reg_answer))
-            send_to_char("{RУ тебя не введен ответ на регистрационный вопрос!{x\n\rОБЯЗАТЕЛЬНО сделай это (команда 'регвопрос').\n\r\n\r", ch);
+	strcpy(buf, "\n\rВам доступны следующие профессии:\n\r  [");
 
-            if (ch->level >= MAX_NOCLAN_LEVEL && !IS_IMMORTAL(ch) && !is_clan(ch)){
-                ch->clan = clan_lookup(CLAN_INDEPEND);
-                clan_table[ch->clan].count++;
-                printf_to_char("Вай-вай-вай... Неужели ты все еще не в клане?\n\r"
-                    "Ты присоединяешься к клану %s.\n\r",
-                    ch, clan_table[ch->clan].short_descr);
-            }
+	for (iClass = 0; iClass < MAX_CLASS; iClass++)	
+	{
+	    if (pc_race_table[ch->race].class_mult[iClass] == 0
+		|| (pc_race_table[ch->race].valid_align
+		    & class_table[iClass].valid_align) == 0)
+	    {
+		continue;
+	    }
 
-
-            if (ch->in_room != NULL){
-				char_to_room(ch, ch->in_room, FALSE);
-            } else if (IS_IMMORTAL(ch)) {
-            	char_to_room(ch, get_room_index(ROOM_VNUM_CHAT), FALSE);
-			} else {
-				char_to_room(ch, get_room_index(ROOM_VNUM_TEMPLE), FALSE);
-            }
-
-
-            //если чар входит в мир в чужом доме, то кидаю его в реколл.
-            if (ch->in_room != NULL && !is_room_owner(ch, ch->in_room)) {
-				ROOM_INDEX_DATA *location;
-
-				if ((location = get_recall(ch)) == NULL)
-					send_to_char("Ты окончательно потерялся...\n\r", ch);
-
-					char_from_room(ch);
-					char_to_room(ch, location, TRUE);
-            }
+	    strcat(buf, " ");
+	    strcat(buf, class_table[iClass].name);
+	}
+	strcat(buf, " ] ");
+	write_to_buffer(d, buf, 0);
+	d->connected = CON_GET_NEW_CLASS;
+	break;
 
 
+    case CON_GET_NEW_SEX:
+	switch (argument[0])
+	{
+	case 'м':
+	case 'М':
+	case 'm':
+	case 'M':
+	    ch->sex = SEX_MALE;
+	    ch->pcdata->true_sex = SEX_MALE;
+	    break;
+
+	case 'ж':
+	case 'Ж':
+	case 'f':
+	case 'F':
+	    ch->sex = SEX_FEMALE;
+	    ch->pcdata->true_sex = SEX_FEMALE;
+	    break;
+
+	default:
+	    write_to_buffer(d, "\n\rНеправильный пол.\n\rВаш пол? ", 0);
+	    return;
+	}
+
+	write_to_buffer(d, "\n\rДоступны следующие расы:\n\r  [ ", 0);
+
+	for (race = 1; race < MAX_PC_RACE; race++)
+	{
+	    if (!race_table[race].pc_race)
+		break;
+	    write_to_buffer(d, race_table[race].rname, 0);
+	    write_to_buffer(d, " ", 1);
+	}
+
+	write_to_buffer(d, "]\n\r", 0);
+	write_to_buffer(d, "Выберите свою расу (для подробной информации наберите помощь): ", 0);
+	d->connected = CON_GET_NEW_RACE;
+	break;
+
+    case CON_GET_NEW_CLASS:
+	iClass = class_lookup(argument);
+
+/*класс алхимиков при генерации нельзя выбрать findme */
+	if (iClass == -1)
+	{
+	    write_to_buffer(d,	"\n\rТакой профессии нет.\n\rВаша профессия? ", 0);
+	    return;
+	}
+
+	if (pc_race_table[ch->race].class_mult[iClass] == 0
+	    || (pc_race_table[ch->race].valid_align
+		& class_table[iClass].valid_align) == 0)
+	{
+	    write_to_buffer(d,	"\n\rЭта профессия Вам недоступна.\n\rВаша профессия? ", 0);
+	    return;
+	}
+
+	ch->class = iClass;
+
+	sprintf(buf, "%s@%s new player.", ch->name, dns_gethostname(d->Host));
+	log_string(buf);
+	wiznet("Новый игрок - $N !", ch, NULL, WIZ_NEWBIE, 0, 0);
+	wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
+
+	write_to_buffer(d, "\n\r", 2);
+
+	show_valid_align(ch);
+
+	d->connected = CON_GET_ALIGNMENT;
+	break;
+
+    case CON_GET_ALIGNMENT:
+
+	if (((argument[0] == 'g' || argument[0] == 'G' || argument[0] == 'д' || argument[0] == 'Д')
+	     && IS_SET(get_valid_align(ch), ALIGN_GOOD)) || is_only_align(ch) == ALIGN_GOOD)
+	    ch->alignment = 750;
+	else
+	    if (((argument[0] == 'n' || argument[0] == 'N' || argument[0] == 'н' || argument[0] == 'Н')
+		 && IS_SET(get_valid_align(ch), ALIGN_NEUTRAL)) || is_only_align(ch) == ALIGN_NEUTRAL)
+		ch->alignment = 0;
+	    else
+		if (((argument[0] == 'e' || argument[0] == 'E' || argument[0] == 'з' || argument[0] == 'З')
+		     && IS_SET(get_valid_align(ch), ALIGN_EVIL)) || is_only_align(ch) == ALIGN_EVIL)
+		    ch->alignment = -750;
+		else
+		{
+		    write_to_buffer(d, "Неправильный выбор.\n\r", 0);
+		    show_valid_align(ch);
+		    return;
+		}
+
+	ch->pcdata->orig_align = ch->alignment;
+
+	write_to_buffer(d, "\n\r", 0);
+
+	group_add(ch, "rom basics", FALSE);
+	group_add(ch, class_table[ch->class].base_group, FALSE);
+	ch->pcdata->learned[gsn_recall] = 100;
+	write_to_buffer(d, "Вы хотите дополнительно настроить своего персонажа?\n\r", 0);
+	write_to_buffer(d, "Это займет некоторое время, но позволит добавить дополнительные умения и возможности.\n\r", 0);
+	write_to_buffer(d, "Настроить (Да/Нет)? ", 0);
+	d->connected = CON_DEFAULT_CHOICE;
+	break;
+
+    case CON_DEFAULT_CHOICE:
+	write_to_buffer(d, "\n\r", 2);
+	switch (argument[0])
+	{
+	case 'y': case 'Y': case 'д': case 'Д':
+	    ch->gen_data = new_gen_data();
+	    group_add(ch, class_table[ch->class].default_group, TRUE);
+	    ch->gen_data->points_chosen = ch->pcdata->points;
+	    /*	    do_function(ch, &do_help, "group header"); */
+	    list_group_costs(ch);
+	    write_to_buffer(d, "У Вас уже есть следующие умения:\n\r", 0);
+	    do_function(ch, &do_skills, "");
+	    write_to_buffer(d, "\n\r", 0);
+	    do_function(ch, &do_help, "menu choice");
+	    d->connected = CON_GEN_GROUPS;
+	    break;
+	case 'n': case 'N':  case 'н': case 'Н':
+	    group_add(ch, class_table[ch->class].default_group, TRUE);
+	    write_to_buffer(d, "\n\rВыберите оружие из списка:\n\r    ", 0);
+	    buf[0] = '\0';
+	    for (i = 0; weapon_table[i].rname != NULL; i++)
+		if (weapon_table[i].can_select && ch->pcdata->learned[*weapon_table[i].gsn] > 0)
+		{
+		    strcat(buf, weapon_table[i].rname);
+		    strcat(buf, " ");
+		}
+	    strcat(buf, "\n\rВаш выбор? ");
+	    write_to_buffer(d, buf, 0);
+	    d->connected = CON_PICK_WEAPON;
+	    break;
+	default:
+	    write_to_buffer(d, "Пожалуйста, Да или Нет? ", 0);
+	    return;
+	}
+	break;
+
+    case CON_PICK_WEAPON:
+	write_to_buffer(d, "\n\r", 2);
+	weapon = weapon_lookup(argument);
+	if (weapon == -1
+	    || ch->pcdata->learned[*weapon_table[weapon].gsn] <= 0
+	    || !weapon_table[weapon].can_select)
+	{
+	    write_to_buffer(d,
+			    "Выбрано неправильное оружие. Выберите из списка:\n\r    ", 0);
+	    buf[0] = '\0';
+	    for (i = 0; weapon_table[i].rname != NULL; i++)
+		if (weapon_table[i].can_select && ch->pcdata->learned[*weapon_table[i].gsn] > 0)
+		{
+		    strcat(buf, weapon_table[i].rname);
+		    strcat(buf, " ");
+		}
+	    strcat(buf, "\n\rВаш выбор? ");
+	    write_to_buffer(d, buf, 0);
+	    return;
+	}
+
+	ch->pcdata->learned[*weapon_table[weapon].gsn] = 40;
+	write_to_buffer(d, "Введите девичью фамилию вашей матери (необходимо на случай кражи чара/утери пароля):\n\r", 0);
+	d->connected = CON_GET_QUESTION;
+
+	break;
+
+
+    case CON_GET_QUESTION:
+	if (IS_NULLSTR(argument))
+	{
+	    write_to_buffer(d, "Введите, пожалуйста, девичью фамилию вашей матери.\n\r", 0);
+	    return;
+	}
+
+	free_string(ch->pcdata->reg_answer);
+	smash_tilde(argument);
+	ch->pcdata->reg_answer = str_dup(argument);
+
+	write_to_buffer(d, "Выберите, как будет склоняться Ваше имя:\n\r", 0);
+	sprintf(buf, "Родительный падеж (вещь кого?)    : [%s]", capitalize(cases(ch->name, 1)));
+	write_to_buffer(d, buf, 0);
+	d->connected = CON_GET_CASES_1;
+
+	break;
+
+
+    case CON_GET_CASES_1:
+	sprintf(buf, "%s", capitalize(IS_NULLSTR(argument) ? cases(ch->name, 1) : argument));
+	
+	if (!check_case(ch, buf, 1))
+	    break;
+
+	free_string(ch->pcdata->cases[0]);
+	smash_tilde(buf);
+	strip_colors(buf);
+	ch->pcdata->cases[0] = str_dup(buf);
+	sprintf(buf, "Дательный падеж (дать кому?)      : [%s]", capitalize(cases(ch->name, 2)));
+	write_to_buffer(d, buf, 0);
+	d->connected = CON_GET_CASES_2;
+	break;
+
+    case CON_GET_CASES_2:
+	sprintf(buf, "%s", capitalize(IS_NULLSTR(argument) ? cases(ch->name, 2) : argument));
+
+	if (!check_case(ch, buf, 2))
+	    break;
+
+	free_string(ch->pcdata->cases[1]);
+	smash_tilde(buf);
+	strip_colors(buf);
+	ch->pcdata->cases[1] = str_dup(buf);
+
+	sprintf(buf, "Винительный падеж (ударить кого?) : [%s]", capitalize(cases(ch->name, 3)));
+	write_to_buffer(d, buf, 0);
+	d->connected = CON_GET_CASES_3;
+	break;
+
+    case CON_GET_CASES_3:
+	sprintf(buf, "%s", capitalize(IS_NULLSTR(argument) ? cases(ch->name, 3) : argument));
+
+	if (!check_case(ch, buf, 3))
+	    break;
+
+	free_string(ch->pcdata->cases[2]);
+	smash_tilde(buf);
+	strip_colors(buf);
+	ch->pcdata->cases[2] = str_dup(buf);
+	sprintf(buf, "Творительный падеж (сделано кем?) : [%s]", capitalize(cases(ch->name, 4)));
+	write_to_buffer(d, buf, 0);
+	d->connected = CON_GET_CASES_4;
+	break;
+
+    case CON_GET_CASES_4:
+	sprintf(buf, "%s", capitalize(IS_NULLSTR(argument) ? cases(ch->name, 4) : argument));
+
+	if (!check_case(ch, buf, 4))
+	    break;
+
+	free_string(ch->pcdata->cases[3]);
+	smash_tilde(buf);
+	strip_colors(buf);
+	ch->pcdata->cases[3] = str_dup(buf);
+	sprintf(buf, "Предложный падеж (говорить о ком?): [%s]", capitalize(cases(ch->name, 5)));
+	write_to_buffer(d, buf, 0);
+	d->connected = CON_GET_CASES_5;
+	break;
+
+    case CON_GET_CASES_5:
+	sprintf(buf, "%s", capitalize(IS_NULLSTR(argument) ? cases(ch->name, 5) : argument));
+
+	if (!check_case(ch, buf, 5))
+	    break;
+
+	free_string(ch->pcdata->cases[4]);
+	smash_tilde(buf);
+	strip_colors(buf);
+	ch->pcdata->cases[4] = str_dup(buf);
+	write_to_buffer(d, "\n\r\n\rВведите Ваш адрес электронной почты. Он нужен только для технических целей, как то: восстановление пароля, сообщение различной технической информации и т.п. Поэтому не советуем Вам сообщать ерунду 'ради галочки'. Это нужно не столько нам, сколько Вам! И еще - этот адрес не будет использован для спама!\n\rВаш E-mail:\n\r", 0);
+	d->connected = CON_GET_EMAIL;
+	break;
+
+    case CON_GET_EMAIL:
+
+	if (!IS_NULLSTR(argument) && !CHECK_EMAIL(argument))
+	{
+	    write_to_buffer(d, "Таких адресов не бывает... Попробуй еще.\n\r", 0);
+	    return;
+	}
+	
+	if (IS_NULLSTR(argument))
+	{
+	 	write_to_buffer(d, "Введите адрес e-mail.\n\r", 0);
+	 	return;
+	}
+
+	free_string(ch->pcdata->email);
+	ch->pcdata->email = str_dup(argument);
+	/*d->connected = CON_GET_ATHEIST;
+	write_to_buffer(d, "\n\r\n\rВы будете атеистом? Наберите ? для получения информации. Внимание: для новичков крайне рекомендуется выбрать НЕТ. [Д/Н] (по умолчанию НЕТ): \n\r", 0);	
+	break;
+
+     case CON_GET_ATHEIST:
+	switch(argument[0])
+	{
+		case 'Y': case 'y': case 'Д': case 'д':
+	    	{
+			write_to_buffer(d, "\n\r", 2);
+			ch->pcdata->atheist = 1; //yes
+			break;
+	    	}
+		case 'N': case 'n': case 'Н': case 'н': 
+		{
+			break;
+		}
+		default:
+		{
+			break;
+		}
+		case '?':
+	    	{
+			write_to_buffer(d, "Атеисты - существа, не верящие в богов. Они живут также, как все остальные,\n\r", 0);
+			write_to_buffer(d, "но Боги не даруют им ни возможности совершать возврат в свой храм, ни\n\r", 0);
+			write_to_buffer(d, "жертвовать им что-либо, ни воскрешать после смерти.\n\r", 0);
+			write_to_buffer(d, "Иными словами - для атеиста первая смерть - последняя.\n\r", 0);
+			return;
+	    	}
+
+	} */
+	
+	d->connected = CON_READ_MOTD;
+	write_to_buffer(d, "\n\r\n\r", 4);
+	do_function(ch, &do_help, "motd");
+	break;
+
+    case CON_GEN_GROUPS:
+	send_to_char("\n\r", ch);
+
+	if (!str_cmp(argument, "done") || !str_cmp(argument, "готово"))
+	{
+	    if (ch->pcdata->points == pc_race_table[ch->race].points)
+	    {
+		send_to_char("Вы ничего не выбрали.\n\r", ch);
+		break;
+	    }
+
+	    if (ch->pcdata->points < 40 + pc_race_table[ch->race].points)
+	    {
+		sprintf(buf, "Вы должны набрать минимум %d %s.\n\r",
+			40 + pc_race_table[ch->race].points,
+			hours(40 + pc_race_table[ch->race].points, TYPE_POINTS));
+		send_to_char(buf, ch);
+		break;
+	    }
+
+	    sprintf(buf, "Пункты генерации: %d\n\r", ch->pcdata->points);
+	    send_to_char(buf, ch);
+	    sprintf(buf, "Количество очков на уровень: %d\n\r\n\r",
+		    exp_per_level(ch, ch->gen_data->points_chosen));
+	    if (ch->pcdata->points < 40)
+		ch->train = (40 - ch->pcdata->points + 1) / 2;
+	    free_gen_data(ch->gen_data);
+	    ch->gen_data = NULL;
+	    send_to_char(buf, ch);
+	    write_to_buffer(d, "\n\rВыберите оружие из списка:\n\r    ", 0);
+	    buf[0] = '\0';
+	    for (i = 0; weapon_table[i].rname != NULL; i++)
+		if (weapon_table[i].can_select && ch->pcdata->learned[*weapon_table[i].gsn] > 0)
+		{
+		    strcat(buf, weapon_table[i].rname);
+		    strcat(buf, " ");
+		}
+	    strcat(buf, "\n\rВаш выбор? ");
+	    write_to_buffer(d, buf, 0);
+	    d->connected = CON_PICK_WEAPON;
+	    break;
+	}
+
+	if (!parse_gen_groups(ch, argument))
+	{
+	    send_to_char("Доступные команды:\n\r"
+			 "список, приобретенные, добавить, сбросить, "
+			 "инфо, помощь, и готово.\n\r", ch);
+	}
+
+	write_to_buffer(d, "\n\r", 0);
+	do_function(ch, &do_help, "menu choice");
+	break;
+
+    case CON_READ_IMOTD:
+	write_to_buffer(d, "\n\r", 2);
+	do_function(ch, &do_help, "motd");
+	d->connected = CON_READ_MOTD;
+	break;
+
+    case CON_READ_MOTD:
+
+	if (ch->pcdata == NULL || ch->pcdata->pwd[0] == '\0')
+	{
+	    write_to_buffer(d, "Внимание! Пустой пароль!\n\r", 0);
+	    write_to_buffer(d, "Сообщите старый пароль командой 'глюк'.\n\r", 0);
+	    write_to_buffer(d, "Для исправления наберите 'password null <новый пароль>'.\n\r", 0);
+	}
+
+	write_to_buffer(d, "\n\r===========================================================================", 0);
+	write_to_buffer(d, "\n\rДобро пожаловать в БАЛДЕРДАШ. Пожалуйста, не кормите и не пугайте мобов :-)", 0);
+	write_to_buffer(d, "\n\r===========================================================================\n\r\n\r", 0);
+
+	if (IS_IMMORTAL(ch))
+	    write_to_buffer(d, COMPILE_TIME, 0);
+
+	if (reboot_time > 0 && reboot_time < 60)
+	{
+	    if (reboot_time == 1)
+		sprintf(buf, "{gДо запланированной перезагрузки осталось менее минуты!{x\n\r\n\r");
+	    else
+		sprintf(buf, "{gДо запланированной перезагрузки осталось %d %s.{x\n\r\n\r",
+			reboot_time, hours(reboot_time, TYPE_MINUTES));
+	    send_to_char(buf, ch);
+	}
+
+	if (ch->level == 0)
+	{
+	    OBJ_INDEX_DATA *pIndex;
+
+	    LIST_INSERT_HEAD(&char_list, ch, link);
+	    reset_char(ch);
+
+	    ch->perm_stat[class_table[ch->class].attr_prime] += 2;
+	    ch->perm_stat[class_table[ch->class].attr_secondary] += 1;
+
+
+	    ch->level	= 1;
+	    ch->pcdata->max_level = 1;
+	    ch->exp	= exp_per_level(ch, ch->pcdata->points);
+	    ch->hit	= ch->max_hit;
+	    ch->mana	= ch->max_mana;
+	    ch->move	= ch->max_move;
+	    ch->pcdata->last_level	= 0;
+	    ch->pcdata->vnum_house = 0;
+
+	    ch->train	 = 3;
+	    ch->practice = 5;
+	    ch->gold	 = 10;
+		
+
+	    /*	    if (IS_VAMPIRE(ch))
+	     {
+	     AFFECT_DATA af;
+	     af.where = TO_AFFECTS;
+	     af.type = gsn_bite;
+	     af.level = 1;
+	     af.duration = 180;
+	     af.location = APPLY_NONE;
+	     af.modifier = 0;
+	     af.bitvector = AFF_SATIETY;
+	     affect_to_char(ch, &af);
+	     } */
+	    set_title(ch, title_table[ch->class][ch->level][ch->sex == SEX_FEMALE ? 1 : 0]);
+	    do_function (ch, &do_outfit, "");
+
+	    if ((pIndex = get_obj_index(pc_race_table[ch->race].map_vnum)) != NULL)
+		obj_to_char(create_object(pIndex, 0), ch);
+
+	    char_to_room(ch, get_room_index(ROOM_VNUM_SCHOOL), FALSE);
+	    send_to_char("\n\r", ch);
+	    do_function(ch, &do_help, "newbie info");
+	    send_to_char("\n\r", ch);
+	    SET_BIT(ch->act, PLR_AUTOTITLE);
+		SET_BIT(ch->act, PLR_AUTOEXIT);
+		SET_BIT(ch->act, PLR_MAPEXIT);
+	    SET_BIT(ch->act, PLR_AUTOMONEY);
+	    SET_BIT(ch->comm, COMM_HELPER);
+	    SET_BIT(ch->act, PLR_AUTOATTACK);
+
+	    ch->pcdata->genip = str_dup(d->ip);
+	}
+	else
+	{
+	    if (ch->pcdata)
+	    {
+			sprintf(buf, "Последний раз ты заходил%s в этот мир %sХост     %s\n\rIP адрес %s\n\r\n\r", SEX_ENDING(ch), ctime(&ch->pcdata->lastlogof), ch->pcdata->lasthost, ch->pcdata->lastip);
+			write_to_buffer(d, buf, 0);
+	    }
+
+	    if (ch->pcdata && ch->pcdata->count_entries_errors)
+	    {
+			send_to_char("{RС момента твоего последнего входа в игру твоим персонажем пытались зайти,\n\r", ch);
+			sprintf(buf, "{Rно неверно вводили букву регистрационного ответа, %d раз(а).{x\n\r", ch->pcdata->count_entries_errors);
+			send_to_char(buf, ch);
+			send_to_char("{RСРОЧНО смени пароль от персонажа. И разберись, почему твой пароль кто-то знает.{x\n\r\n\r", ch);
+			ch->pcdata->count_entries_errors = 0;
+			save_char_obj(ch, FALSE);
+	    }
+
+	    strcpy(buf, ch->name);
+	
+	    extract_char_for_quit(ch, FALSE);
+
+		if (!load_char_obj(d, buf, TRUE, TRUE))
+	    {
+		close_socket(d);
+		return;
+	    }
+
+
+	    ch = d->character;
+
+	    sprintf(buf, "Loading %s.", ch->name);
+	    log_string(buf);
+
+	    LIST_INSERT_HEAD(&char_list, ch, link);
+	    reset_char(ch);
+
+
+	    if (IS_NULLSTR(ch->pcdata->email))
+		send_to_char("{RУ тебя не введен адрес электронной почты!{x\n\rСоветуем сделать это (команда 'почта сменить <твой email>'), иначе в случае утери пароля ты не сможешь его восстановить.\n\r\n\r", ch);
+
+	    if (IS_NULLSTR(ch->pcdata->reg_answer))
+		{
+		send_to_char("{RУ тебя не введен ответ на регистрационный вопрос!{x\n\rОБЯЗАТЕЛЬНО сделай это (команда 'регвопрос').\n\r\n\r", ch);
+		}
+
+		if (ch->level >= MAX_NOCLAN_LEVEL && !IS_IMMORTAL(ch) && !is_clan(ch))
+		{
+			ch->clan = clan_lookup(CLAN_INDEPEND);
+			clan_table[ch->clan].count++;
+			printf_to_char("Вай-вай-вай... Неужели ты все еще не в клане?\n\r"
+				"Ты присоединяешься к клану %s.\n\r",
+				ch, clan_table[ch->clan].short_descr);
+		}
+
+
+	    if (ch->in_room != NULL)
+		char_to_room(ch, ch->in_room, FALSE);
+	    else if (IS_IMMORTAL(ch))
+		char_to_room(ch, get_room_index(ROOM_VNUM_CHAT), FALSE);
+	    else
+		char_to_room(ch, get_room_index(ROOM_VNUM_TEMPLE), FALSE);
+
+	    //если чар входит в мир в чужом доме, то кидаю его в реколл.
+	    if (ch->in_room != NULL && !is_room_owner(ch, ch->in_room))
+	    {
+		ROOM_INDEX_DATA *location;
+
+		if ((location = get_recall(ch)) == NULL)
+		    send_to_char("Ты окончательно потерялся...\n\r", ch);
+
+		char_from_room(ch);
+		char_to_room(ch, location, TRUE);
+	    }
+
+/*-----------------11.04.2009 12:45-----------------
+  new year 
+    
+	if (!IS_SET(ch->act, PLR_NEWYEAR_2009))
+    {
+		if (ch->level > 20)
+		{
+			ch->pcdata->bronze += 1000;
+			send_to_char("{RПоздравляем! Ты получаешь 1000 бронзы в подарок на НГ!{x\n\r", ch);
+		}
+		SET_BIT(ch->act, PLR_NEWYEAR_2009);
+	}
+	
+    if (!IS_SET(ch->act, PLR_COMPENSATION))
+    {
+		if (ch->level > 20)
+		{
+			ch->train += 5;
+			send_to_char("{RПоздравляем! Ты получаешь 5 тренировок в качестве компенсации.{x\n\r", ch);
+		}
+		SET_BIT(ch->act, PLR_COMPENSATION);
+	}
+ * --------------------------------------------------*/
+
+/*снимаем старые флаги*/
+	/* if (IS_SET(ch->act, PLR_OLD_COMPENSATION))
+	{
+		REMOVE_BIT(ch->act, PLR_OLD_COMPENSATION);
+	}
+	if (IS_SET(ch->act, PLR_OLD_COMPENSATION2))
+	{
+		REMOVE_BIT(ch->act, PLR_OLD_COMPENSATION2);
+	}
+	if (IS_SET(ch->act, PLR_OLD_COMPENSATION3))
+	{
+		REMOVE_BIT(ch->act, PLR_OLD_COMPENSATION3);
+	}
 
 
 
-			if (ch->pcdata == NULL || ch->pcdata->pwd[0] == '\0'){
-				write_to_buffer(d, "Внимание! Пустой пароль!\n\r", 0);
-				write_to_buffer(d, "Сообщите старый пароль командой 'глюк'.\n\r", 0);
-				write_to_buffer(d, "Для исправления наберите 'password null <новый пароль>'.\n\r", 0);
+	if (ch->race == RACE_VAMPIRE)
+	{
+		if (!IS_SET(ch->act, PLR_COMPENSATION))
+		{
+
+			send_to_char("{RТы вампир, поэтому тебе полагается особая компенсация.{x\n\r", ch);
+
+			if ((ch->id > 1334595318) || (ch->level < 11) || (ch->level > 51))
+			{
+				send_to_char("{RТебе не полагается компенсация, потому что ты был создан после введения изменений по вампирам.{x\n\r", ch);
+				send_to_char("{RИли же ты меньше 11го уровня, и тебе следует создаться и прокачаться заново.{x\n\r", ch);
+				SET_BIT(ch->act, PLR_COMPENSATION);
 			}
-        }
+			else
+			{
+				send_to_char("{RТебе полагается компенсация.{x\n\r", ch);
+				int i_comp=0;
+
+				for (i_comp=0; i_comp<4524; i_comp++)
+				{
+					char buf_comp[MAX_STRING_LENGTH];
+					
+					if ((compensation_race[i_comp][0] == ch->race) 
+						&& (compensation_race[i_comp][1] == ch->class)
+						&& (compensation_race[i_comp][2] == ch->level))
+					{
+						SET_BIT(ch->act, PLR_COMPENSATION);
+
+						sprintf(buf_comp, "{YТебе полагается: %d hp.{x\n\r", compensation_race[i_comp][3]);
+						send_to_char(buf_comp, ch);
+
+						ch->pcdata->perm_hit += compensation_race[i_comp][3];
+						ch->max_hit += compensation_race[i_comp][3];
+						ch->hit += compensation_race[i_comp][3];
+						ch->pcdata->train_hit += compensation_race[i_comp][3];
+
+						ch->pcdata->bronze += 1000;
+						send_to_char("{RПоздравляем! Ты получаешь 1000 бронзы за ожидание и неудобства :-){x\n\r", ch);
+						
+						break;
+					}
+
+				}
+			}
+		}
+		else
+		{
+			send_to_char("{RТы либо уже получил компенсацию, либо она тебе НЕ полагается.{x\n\r", ch);
+		}
 
 
+	}
+	else
+	{
+		if (!IS_SET(ch->act, PLR_COMPENSATION))
+		{
+			if ((ch->id > 1329820000) || (ch->level < 11) || (ch->level > 51))
+			{
+				send_to_char("{RТебе не полагается компенсация, потому что ты был создан после введения изменений по статсам.{x\n\r", ch);
+				send_to_char("{RИли же ты меньше 11го уровня, и тебе следует создаться и прокачаться заново.{x\n\r", ch);
+				SET_BIT(ch->act, PLR_COMPENSATION);
+			}
+			else
+			{
+				send_to_char("{RТебе полагается компенсация.{x\n\r", ch);
+				int i_comp=0;
+
+				for (i_comp=0; i_comp<4524; i_comp++)
+				{
+					char buf_comp[MAX_STRING_LENGTH];
+					
+					if ((compensation_race[i_comp][0] == ch->race) 
+						&& (compensation_race[i_comp][1] == ch->class)
+						&& (compensation_race[i_comp][2] == ch->level))
+					{
+						SET_BIT(ch->act, PLR_COMPENSATION);
+
+						sprintf(buf_comp, "{YТебе полагается: %d train %d hp, %d mana, %d mv, %d pract.{x\n\r",
+							(ch->race == RACE_TIGGUAN) ? 4 : 5, compensation_race[i_comp][3], compensation_race[i_comp][4], 
+							compensation_race[i_comp][5], compensation_race[i_comp][6]);
+						send_to_char(buf_comp, ch);
+
+						ch->train += ch->race == RACE_TIGGUAN ? 4 : 5;
+						ch->practice += compensation_race[i_comp][6];
+
+						ch->pcdata->perm_hit += compensation_race[i_comp][3];
+						ch->max_hit += compensation_race[i_comp][3];
+						ch->hit += compensation_race[i_comp][3];
+						ch->pcdata->train_hit += compensation_race[i_comp][3];
+
+						ch->pcdata->perm_mana += compensation_race[i_comp][4];
+						ch->max_mana += compensation_race[i_comp][4];
+						ch->mana += compensation_race[i_comp][4];
+						ch->pcdata->train_mana += compensation_race[i_comp][4];
+
+						ch->pcdata->bronze += 1000;
+						send_to_char("{RПоздравляем! Ты получаешь 1000 бронзы за ожидание и неудобства :-){x\n\r", ch);
+						
+						break;
+					}
+
+				}
+			}
+		}
+		else
+		{
+			send_to_char("{RТы либо уже получил компенсацию, либо она тебе НЕ полагается.{x\n\r", ch);
+		}
+	} */
 
 
-        d->connected	= CON_PLAYING;
-        SET_BIT(ch->act, PLR_LOG);
-        free_string(ch->pcdata->lasthost);
-        free_string(ch->pcdata->lastip);
+			   
+	if (ch->pcdata == NULL || ch->pcdata->pwd[0] == '\0')
+	{
+	    write_to_buffer(d, "Внимание! Пустой пароль!\n\r", 0);
+	    write_to_buffer(d, "Сообщите старый пароль командой 'глюк'.\n\r", 0);
+	    write_to_buffer(d, "Для исправления наберите 'password null <новый пароль>'.\n\r", 0);
+	}
+	}
 
-        ch->pcdata->lasthost = str_dup(d->ip);
-        ch->pcdata->lastip = str_dup(d->ip);
+/*
+	if (is_affected(ch, gsn_timeout))
+    	{
+		affect_strip(ch, gsn_timeout);
+	}
+	AFFECT_DATA af;
+	af.duration = 5;
+	af.where = TO_AFFECTS;
+    	af.level = ch->level;
+    	af.type = gsn_timeout;
+    	af.location = APPLY_NONE;
+    	af.bitvector = 0;
+    	af.modifier = 0;
+    	af.caster_id = get_id(ch);
+    	affect_to_char(ch, &af);	    
+*/
 
 
-        smash_tilde(ch->pcdata->lasthost);
+	d->connected	= CON_PLAYING;
+	SET_BIT(ch->act, PLR_LOG);
+	free_string(ch->pcdata->lasthost);
+	free_string(ch->pcdata->lastip);
 
-        act("$n входит в этот мир.", ch, NULL, NULL, TO_ROOM);
-        do_function(ch, &do_look, "auto");
+	ch->pcdata->lasthost = str_dup(dns_gethostname(d->Host));
+	ch->pcdata->lastip = str_dup(d->ip);
 
-        wiznet("$N входит в этот мир.", ch, NULL,	WIZ_LOGINS, WIZ_SITES, get_trust(ch));
+	smash_tilde(ch->pcdata->lasthost);
 
+	act("$n входит в этот мир.", ch, NULL, NULL, TO_ROOM);
+	do_function(ch, &do_look, "auto");
 
-    /* Отладка Бага с камуфляжем при входе друля */
-        /*
-        if (IS_AFFECTED(ch, AFF_CAMOUFLAGE)){
-            bugf("Камуфляж есть");
-            wiznet("$N Камуфляж есть", ch, NULL,	WIZ_LOGINS, WIZ_SITES, get_trust(ch));
-            } else{
-            wiznet("$N Камуфляж нет", ch, NULL,	WIZ_LOGINS, WIZ_SITES, get_trust(ch));
-            bugf("Камуфляжа нет");
-        }
+	sprintf(buf, "[R: %d] %s@%s входит в игру.",
+	    ch->in_room ? ch->in_room->vnum : 0,
+	    ch->name,
+	    d != NULL ? dns_gethostname((char *)d->Host) : "unknown");
+	wiznet(buf, ch, NULL,	WIZ_LOGINS, 0, get_trust(ch));
+//	wiznet("$N входит в игру.", ch, NULL,	WIZ_LOGINS, 0, get_trust(ch));
 
-            if (IS_IN_WILD(ch)){
-            wiznet("$N Природа в комнате: есть", ch, NULL,	WIZ_LOGINS, WIZ_SITES, get_trust(ch));
-            bugf("Природа есть");
-        }else{
-            wiznet("$N Природа в комнате: нет", ch, NULL,	WIZ_LOGINS, WIZ_SITES, get_trust(ch));
-                bugf("Природы нет");
-            }
-    */
+	if (ch->pet != NULL)
+	{
+	    char_to_room(ch->pet, ch->in_room, TRUE);
+	    act("$n входит в этот мир.", ch->pet, NULL, NULL, TO_ROOM);
+	}
 
-        if (ch->pet != NULL)
-        {
-            char_to_room(ch->pet, ch->in_room, TRUE);
-            act("$n входит в этот мир.", ch->pet, NULL, NULL, TO_ROOM);
-        }
+	if (ch->mount != NULL)
+	{
+	    char_to_room(ch->mount, ch->in_room, TRUE);
+	    act("$n входит в игру.", ch->mount, NULL, NULL, TO_ROOM);
 
-        if (ch->mount != NULL)
-        {
-            char_to_room(ch->mount, ch->in_room, TRUE);
-            act("$n входит в игру.", ch->mount, NULL, NULL, TO_ROOM);
+	    if (IS_AWAKE(ch))
+		do_mount(ch, "");
+	}
 
-            if (IS_AWAKE(ch))
-            do_mount(ch, "");
-        }
+	sprintf(buf, "[R: %d] %s@%s логин%s.", ch->in_room != NULL ? ch->in_room->vnum : 0, ch->name, dns_gethostname(d->Host),
+		check_ban(d->ip, BAN_NEWBIES) && ch->level < 5 ? " ({rBAN_NEWBIES ALERT!{g)" : "");
 
-        sprintf(buf, "[R:%5d] %s@%s входит в игру%s.",
-        		ch->in_room != NULL ? ch->in_room->vnum : 0,
-        		ch->name,
-        		d->ip,
-        		check_ban(d->ip, BAN_NEWBIES) && ch->level < 5 ? " ({rBAN_NEWBIES ALERT!{g)" : ""
-          		 );
+	log_string(buf);
+	convert_dollars(buf);
+	wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
 
-        log_string(buf);
-        convert_dollars(buf);
-        wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
+// выпилено 20211025 как неактуальное
+/*	if (ch->pcdata->bank > 10000)
+	{
+		sprintf(buf, "[R:%5d] %s имеет на счету %ld. (больше 10 000)", ch->in_room != NULL ? ch->in_room->vnum : 0, ch->name, ch->pcdata->bank);
+		log_string(buf);
+		convert_dollars(buf);
+		wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
+	}
+*/
 
-        if (ch->pcdata->bank > 10000)
-        {
-            sprintf(buf, "[R:%5d] %s имеет на счету %ld. (больше 10 000)", ch->in_room != NULL ? ch->in_room->vnum : 0, ch->name, ch->pcdata->bank);
-            log_string(buf);
-            convert_dollars(buf);
-            wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
-        }
+	SLIST_FOREACH(d_old, &descriptor_list, link)
+	{
+	    if (d_old->connected == CON_PLAYING)
+	    {
+		wch = CH(d_old);
 
-        SLIST_FOREACH(d_old, &descriptor_list, link)
-        {
-            if (d_old->connected == CON_PLAYING)
-            {
-            wch = CH(d_old);
+		if (wch && !strcmp(d->ip, d_old->ip) && d->character != wch)
+		{
+		    sprintf(buf, "[R: %d] %s и %s вошли в игру с одного IP-адреса %s.",
+			    wch->in_room != NULL ? wch->in_room->vnum : 0,
+			    wch->name, ch->name, d->ip);
+		    log_string(buf);
+		    wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
 
-            if (wch && !strcmp(d->ip, d_old->ip) && d->character != wch)
-            {
-                sprintf(buf, "[R:%5d] %s и %s вошли в игру c одного IP-адреса %s.",
-                    wch->in_room != NULL ? wch->in_room->vnum : 0,
-                    wch->name, ch->name, d->ip);
-                log_string(buf);
-                wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
+		    if (IS_SET(wch->act, PLR_FREEZE) || IS_SET(d->character->act, PLR_FREEZE))
+			continue;
 
-                if (IS_SET(wch->act, PLR_FREEZE) || IS_SET(d->character->act, PLR_FREEZE))
-                continue;
+		    if (!strcmp(wch->pcdata->pwd, d->character->pcdata->pwd))
+		    {
+			sprintf(buf, "[R: %d] %s и %s имеют одинаковый пароль!",
+				wch->in_room != NULL ? wch->in_room->vnum : 0,
+				wch->name, ch->name);
+			log_string(buf);
+			wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
+		    }
+		    if (!IS_NULLSTR(wch->pcdata->email)
+			&& !IS_NULLSTR(d->character->pcdata->email)
+			&& !str_cmp(wch->pcdata->email, d->character->pcdata->email))
+		    {
+			sprintf(buf, "[R: %d] %s и %s имеют одинаковый e-mail!",
+				wch->in_room != NULL ? wch->in_room->vnum : 0,
+				wch->name, ch->name);
+			log_string(buf);
+			convert_dollars(buf);
+			wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
+		    }
+		    if (!IS_NULLSTR(wch->pcdata->reg_answer)
+			&& !IS_NULLSTR(d->character->pcdata->reg_answer)
+			&& !str_cmp(wch->pcdata->reg_answer, d->character->pcdata->reg_answer))
+		    {
+			sprintf(buf, "[R: %d] %s и %s имеют одинаковый регистрационный ответ!",
+				wch->in_room != NULL ? wch->in_room->vnum : 0,
+				wch->name, ch->name);
+			log_string(buf);
+			convert_dollars(buf);
+			wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
+		    }
 
-                if (!strcmp(wch->pcdata->pwd, d->character->pcdata->pwd))
-                {
-                sprintf(buf, "[R:%5d] %s и %s имеют одинаковый пароль!",
-                    wch->in_room != NULL ? wch->in_room->vnum : 0,
-                    wch->name, ch->name);
-                log_string(buf);
-                wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
-                }
-                if (!IS_NULLSTR(wch->pcdata->email)
-                && !IS_NULLSTR(d->character->pcdata->email)
-                && !str_cmp(wch->pcdata->email, d->character->pcdata->email))
-                {
-                sprintf(buf, "[R:%5d] %s и %s имеют одинаковый e-mail!",
-                    wch->in_room != NULL ? wch->in_room->vnum : 0,
-                    wch->name, ch->name);
-                log_string(buf);
-                convert_dollars(buf);
-                wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
-                }
-                if (!IS_NULLSTR(wch->pcdata->reg_answer)
-                && !IS_NULLSTR(d->character->pcdata->reg_answer)
-                && !str_cmp(wch->pcdata->reg_answer, d->character->pcdata->reg_answer))
-                {
-                sprintf(buf, "[R:%5d] %s и %s имеют одинаковый регистрационный ответ!",
-                    wch->in_room != NULL ? wch->in_room->vnum : 0,
-                    wch->name, ch->name);
-                log_string(buf);
-                convert_dollars(buf);
-                wiznet(buf, NULL, NULL, WIZ_SITES, 0, get_trust(ch));
-                }
+		}
+	    }
+	}
 
-            }
-            }
-        }
+	do_function(ch, &do_unread, "entering");
 
-        do_function(ch, &do_unread, "entering");
+	if (!IS_NULLSTR(ch->pcdata->filter[0].ch))
+	{
+	    send_to_char("\n\r", ch);
+	    do_filter(ch, "");
+	    send_to_char("\n\r", ch);
+	}
 
-        if (!IS_NULLSTR(ch->pcdata->filter[0].ch))
-        {
-            send_to_char("\n\r", ch);
-            do_filter(ch, "");
-            send_to_char("\n\r", ch);
-        }
+	if (check_channels(ch))
+	{
+	    sprintf(buf, "У тебя отобрали каналы до: %s", (char *) c_time(&ch->pcdata->nochan));
+	    send_to_char(buf, ch);
+	}
 
-        if (check_channels(ch))
-        {
-            sprintf(buf, "У тебя отобрали каналы до: %s", (char *) c_time(&ch->pcdata->nochan));
-            send_to_char(buf, ch);
-        }
+	if (IS_SET(ch->comm, COMM_NONOTES) && ch->pcdata->nonotes > 0)
+	{
+	    sprintf(buf, "Тебе запрещено писать письма до: %s", (char *) c_time(&ch->pcdata->nonotes));
+	    send_to_char(buf, ch);
+	}
 
-        if (IS_SET(ch->comm, COMM_NONOTES) && ch->pcdata->nonotes > 0)
-        {
-            sprintf(buf, "Тебе запрещено писать письма до: %s", (char *) c_time(&ch->pcdata->nonotes));
-            send_to_char(buf, ch);
-        }
+	if (IS_SET(ch->comm, COMM_NOTITLE) && ch->pcdata->notitle > 0)
+	{
+	    sprintf(buf, "Тебе запрещено менять титул до: %s", (char *) c_time(&ch->pcdata->notitle));
+	    send_to_char(buf, ch);
+	}
 
-        if (IS_SET(ch->comm, COMM_NOTITLE) && ch->pcdata->notitle > 0)
-        {
-            sprintf(buf, "Тебе запрещено менять титул до: %s", (char *) c_time(&ch->pcdata->notitle));
-            send_to_char(buf, ch);
-        }
+	if (room_is_private(ch->in_room, MOUNTED(ch)))
+	{
+	    ROOM_INDEX_DATA *to_room;
+	    int i;
+	    EXIT_DATA *pexit;
 
-        if (room_is_private(ch->in_room, MOUNTED(ch)))
-        {
-            ROOM_INDEX_DATA *to_room;
-            int i;
-            EXIT_DATA *pexit;
+	    for (i = 0; i < MAX_DIR;i++)
+		if ((pexit = ch->in_room->exit[i]) != NULL
+		    && (to_room = pexit->u1.to_room) != NULL
+		    && can_see_room(ch, to_room))
+		{
+		    act("$n уходит $t.", ch, direct(i, TRUE), NULL, TO_ROOM);
+		    act("$N приходит $t.", LIST_FIRST(&to_room->people), direct(i, FALSE), ch, TO_ALL);
+		    char_from_room(ch);
+		    char_to_room(ch, to_room, TRUE);
+		    break;
+		}
+	}
 
-            for (i = 0; i < MAX_DIR;i++)
-            if ((pexit = ch->in_room->exit[i]) != NULL
-                && (to_room = pexit->u1.to_room) != NULL
-                && can_see_room(ch, to_room))
-            {
-                act("$n уходит $t.", ch, direct(i, TRUE), NULL, TO_ROOM);
-                act("$N приходит $t.", LIST_FIRST(&to_room->people), direct(i, FALSE), ch, TO_ALL);
-                char_from_room(ch);
-                char_to_room(ch, to_room, TRUE);
-                break;
-            }
-        }
+	if (ch->level >= MAX_NOCLAN_LEVEL && !IS_IMMORTAL(ch) && !is_clan(ch))
+	{
+	    ch->clan = clan_lookup(CLAN_INDEPEND);
+	    clan_table[ch->clan].count++;
+	}
 
-        if (ch->level >= MAX_NOCLAN_LEVEL && !IS_IMMORTAL(ch) && !is_clan(ch))
-        {
-            ch->clan = clan_lookup(CLAN_INDEPEND);
-            clan_table[ch->clan].count++;
-        }
-
-        ch->pcdata->old_age = get_age(ch);
-        do_count(ch, "count");
-        break;
+	ch->pcdata->old_age = get_age(ch);
+	do_count(ch, "count");
+	break;
     }
 
     return;
@@ -8657,10 +8966,10 @@ bool check_reconnect(DESCRIPTOR_DATA *d, char *name, bool fConn)
 			act("$n возвращается в сознание.", ch, NULL, NULL, TO_ROOM);
 		}
 
-		sprintf(bfr, "%s@%s reconnected.", ch->name, d->ip);
+		sprintf(bfr, "%s@%s reconnected.", ch->name, dns_gethostname(d->Host));
 		log_string(bfr);
 
-		sprintf(bfr, "$N@%s восстанавливает связь.", d->ip);
+		sprintf(bfr, "$N@%s восстанавливает связь.", dns_gethostname(d->Host));
 		wiznet(bfr, ch, NULL, WIZ_LINKS, 0, get_trust(ch));
 		d->connected = CON_PLAYING;
 	    }
@@ -8736,10 +9045,6 @@ void send_to_char(const char *txt, CHAR_DATA *ch)
 
     if (!ch || !Show_output)
 	return;
-
-	// if (!ch->desc || ch->desc->connected == 0) {
-	//     return;
-	// }
 
     buf[0] = '\0';
     point2 = buf;
@@ -8934,7 +9239,7 @@ void show_string(DESCRIPTOR_DATA *d, char *input)
 
 	    write_to_buffer(d, buffer, 0);
 
-	    for (chk = d->showstr_point; IS_SPACE(*chk); chk++);
+	    for (chk = d->showstr_point; IS_SPACE(*chk); chk++){};
 	    {
 		if (!*chk)
 		{
@@ -8985,7 +9290,7 @@ void act_new(const char *format, CHAR_DATA *ch, void *arg1,
     char *pbuff;
     char buffer[MAX_STRING_LENGTH * 2];
     char buf[MAX_STRING_LENGTH];
-    bool fColour = FALSE;
+    //bool fColour = FALSE;
 
 
     /*
@@ -9073,7 +9378,7 @@ void act_new(const char *format, CHAR_DATA *ch, void *arg1,
 
 	    bfr[0] = '\0';
 
-	    fColour = TRUE;
+	    //fColour = TRUE;
 	    ++str;
 	    i = " <@@@> ";
 
@@ -9179,6 +9484,44 @@ void act_new(const char *format, CHAR_DATA *ch, void *arg1,
 			else
 			{
 			    strcpy(bfr, "кому-то");
+			}
+		    }
+
+		    i = bfr;
+		    break;
+
+		case 'u':
+		    if (ch)
+		    {
+			if (can_see(to, ch))
+			{
+			    if (cs == 1)
+				strcat(bfr, "н");
+
+			    strcat(bfr, hisself_herself[URANGE(0, ch->sex, GET_MAX_SEX(ch))]);
+			}
+			else
+			{
+			    strcpy(bfr, "сам");
+			}
+		    }
+
+		    i = bfr;
+		    break;
+
+		case 'v':
+		    if (ch)
+		    {
+			if (can_see(to, ch))
+			{
+			    if (cs == 1)
+				strcat(bfr, "н");
+
+			    strcat(bfr, SEX_ENDING(ch));
+			}
+			else
+			{
+			    strcpy(bfr, "o");
 			}
 		    }
 
@@ -10440,7 +10783,7 @@ void safe_exit(int flag)
     exit(flag);
 }
 
-/*AUTO SHUTDOWN*/
+#if !defined(__CYGWIN32__)
 void do_auto_shutdown()
 {
     /*This allows for a shutdown without somebody in-game actually calling it.
@@ -10467,8 +10810,11 @@ void do_auto_shutdown()
     return;
 }
 
+CHAR_DATA *debugch1;
+
 void sig_handler(int sig)
 {
+    bugf("Current executing char/mob: %s", debugch1->name);
     if (++sig_counter > 2)
     {
 	bugf("Too many sig_handler's calls!");
@@ -10484,18 +10830,18 @@ void sig_handler(int sig)
 	break;
     case SIGTERM:
 	bugf("Sig handler SIGTERM.");
-	do_auto_shutdown();
-	signal(SIGTERM, sig_term);
+	//do_auto_shutdown();
+	//signal(SIGTERM, sig_term);
 	break;
     case SIGABRT:
 	bugf("Sig handler SIGABRT");
-	do_auto_shutdown();
-	signal(SIGABRT, sig_abrt);
+	//do_auto_shutdown();
+	//signal(SIGABRT, sig_abrt);
 	break;
     case SIGSEGV:
 	bugf("Sig handler SIGSEGV");
-	do_auto_shutdown();
-	signal(SIGSEGV, sig_segv);
+/* 	do_auto_shutdown();
+	signal(SIGSEGV, sig_segv); */
 	break;
     }
 
@@ -10510,7 +10856,7 @@ void init_signals()
     sig_abrt = signal(SIGABRT, sig_handler);
     sig_segv = signal(SIGSEGV, sig_handler);
 }
-/* AUTO SHUTDOWN*/
+#endif
 
 void do_host(CHAR_DATA *ch, char *argument)
 {
@@ -10534,10 +10880,50 @@ void do_host(CHAR_DATA *ch, char *argument)
 	send_to_char("Victim's descriptor is NULL!\n\r", ch);
 	return;
     }
+#ifdef __CYGWIN32__
+    if (strcmp(victim->desc->Host, victim->desc->ip))
+    {
+	send_to_char(victim->desc->Host, ch);
+	send_to_char("\n\r", ch);
+	return;
+    }
 
+    if (victim->desc->sock != NULL)
+    {
+	struct hostent *from;
+	struct sockaddr_in sock;
+	DESCRIPTOR_DATA *d;
+
+	/*    sock = *victim->desc->sock; */
+
+	from = gethostbyaddr(victim->desc->sock,
+			     sizeof(sock.sin_addr), AF_INET);
+
+	if (from == NULL)
+	{
+	    send_to_char("Не удалось выяснить хост.\n\rСтарое значение хоста: ",
+			 ch);
+	    send_to_char(victim->desc->Host, ch);
+	}
+	else
+	{
+	    SLIST_FOREACH(d, &descriptor_list, link)
+		if (!strcmp(d->ip, victim->desc->ip))
+		{
+		    free_string(d->Host);
+		    d->Host = str_dup(from->h_name);
+		}
+	    send_to_char(victim->desc->Host, ch);
+	}
+	send_to_char("\n\r", ch);
+	return;
+    }
+
+    send_to_char("Неизвестен.\n\r", ch);
+#else
     send_to_char(dns_gethostname(victim->desc->Host), ch);
     send_to_char("\n\r", ch);
-
+#endif
     return;
 }
 
@@ -10627,7 +11013,7 @@ void p_openw(char *command, char *argument)
 
 void do_gdb(CHAR_DATA *ch, char *argument)
 {
-
+#if !defined __CYGWIN__ && !defined __CYGWIN32__ && !defined WIN32
     char buf[MAX_INPUT_LENGTH + 20];
 
     buf[0] = '\0';
@@ -10637,7 +11023,9 @@ void do_gdb(CHAR_DATA *ch, char *argument)
 
     strcat(buf, "gdb rom rom.core");
     p_open(ch, buf);
-
+#else
+    send_to_char("Под win32 данная команда недоступна.\n\r", ch);
+#endif
     return;
 }
 
@@ -10706,8 +11094,11 @@ void do_email_pass(CHAR_DATA *ch, char *argument)
 
 void do_ident(CHAR_DATA *ch, char *argument)
 {
+#if !defined __CYGWIN__ && !defined __CYGWIN32__ && !defined WIN32
     p_open(ch, "ident rom");
-
+#else
+    send_to_char("Под win32 данная команда недоступна.\n\r", ch);
+#endif
     return;
 }
 
@@ -10893,7 +11284,7 @@ void tagline_to_char(const char *text, CHAR_DATA *ch, CHAR_DATA *looker)
 	    }
 	    else if (!IS_NPC(ch) && !str_cmp(arg, "class"))
 	    {
-		if (class_lookup(arg2) == ch->classid)
+		if (class_lookup(arg2) == ch->class)
 		    bGo = TRUE;
 	    }
 	    else if (!str_cmp(arg, "carries"))
@@ -10994,7 +11385,7 @@ void tagline_to_char(const char *text, CHAR_DATA *ch, CHAR_DATA *looker)
 	    }
 	    else if (!str_cmp(arg, "noclass"))
 	    {
-		if (class_lookup(arg2) != ch->classid)
+		if (class_lookup(arg2) != ch->class)
 		    bGo = TRUE;
 	    }
 	    else if (!str_cmp(arg, "norace"))
@@ -11119,7 +11510,7 @@ void generate_character_password(CHAR_DATA *ch)
 	
 	buf[i] = '\0';
 
-	free_string(ch->pcdata->pwd);
+    free_string(ch->pcdata->pwd);
 	ch->pcdata->pwd = str_dup(buf);
 	save_char_obj(ch, FALSE);
 
@@ -11132,7 +11523,7 @@ void mailing(char *to, char *subj, char *body)
 	char buf[MAX_STRING_LENGTH];
 			
 	sprintf(buf, 	"To: %s\n"
-			"From: brullek@yandex.ru\n"
+			"From: mud@balderdash.fun\n"
 			"Content-Type: text/plain; charset=Windows-1251\n"
 			"Subject: %s\n\n%s",
 			to, subj, body);

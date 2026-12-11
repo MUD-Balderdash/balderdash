@@ -31,6 +31,8 @@
 /* Alexey V. Antipovsky aka Kemm aka Ssart                        */
 /* Victor N. Kachulin aka Vicus                                   */
 
+//static char const rcsid[] =
+//    "$Id: arena.c,v 1.6.2.2 2006/12/15 08:51:35 Shagrad Exp $";
 
 #include <stdio.h>
 #include <sys/time.h>

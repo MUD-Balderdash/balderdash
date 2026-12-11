@@ -31,6 +31,9 @@
 #include "merc.h"
 #include "interp.h"
 
+//static char const rcsid[] =
+//    "$Id: alias.c,v 1.13 2006/01/31 16:07:48 kemm Exp $";
+
 
 extern	const struct	cmd_type	cmd_table	[];
 /*

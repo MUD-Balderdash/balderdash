@@ -11,8 +11,8 @@
 #include "interp.h"
 #include "recycle.h"
 
-struct clan_type  clan_table[MAX_CLAN];
-
+//static char const rcsid[] =
+//    "$Id: clan.c,v 1.40.2.38 2009/06/29 18:59:18 mud Exp $";
 
 extern int errfunc(const char *path, int err);
 bool clan_war_enabled = TRUE;
@@ -54,8 +54,8 @@ static struct clan_cmds clan_commands[] =
 {
     { "accept",		do_clan_accept	},
     { "alliance",	do_clan_ally	},
-    { "align",		do_clan_align	},
-    { "command",	do_clan_command	},
+	{ "align",		do_clan_align	},
+	{ "command",	do_clan_command	},
     { "clanmaster",	do_clan_master	},
     { "description",	do_clan_descr	},
     { "delete",		do_clan_delete	},
@@ -68,13 +68,13 @@ static struct clan_cmds clan_commands[] =
     { "members",	do_clan_members	},
     { "peace",		do_clan_peace	},
     { "races",		do_clan_races	},
-    { "recall",		do_clan_recall	},
-    { "short",		do_clan_short	},
+	{ "recall",		do_clan_recall	},
+	{ "short",		do_clan_short	},
     { "talk",		do_clan_talk	},
     { "utalk",		do_clan_talk_union	},
     { "war",		do_clan_war		},
-    { "вступить",	do_clan_enter	},
-    { "выгнать",	do_clan_expel	},
+	{ "вступить",	do_clan_enter	},
+    { "исключить",	do_clan_expel	},
     { "война",		do_clan_war		},
     { "говорить",	do_clan_talk	},
     { "гсоюз",		do_clan_talk_union	},
@@ -84,8 +84,8 @@ static struct clan_cmds clan_commands[] =
     { "команда",	do_clan_command	},
     { "короткое",	do_clan_short	},
     { "кланмастер",	do_clan_master	},
-    { "натура",		do_clan_align	},
-    { "замкланмастер",	do_clan_master2	},
+	{ "натура",		do_clan_align	},
+	{ "замкланмастер",	do_clan_master2	},
     { "мир",		do_clan_peace	},
     { "нет",		do_clan_expel	},
     { "описание",	do_clan_descr	},
@@ -288,7 +288,7 @@ static bool correct_clan_command(CHAR_DATA *ch, char *argument)
 	}
 
 	if ((sn != -1) 
-	    && ( sn != gsn_power_kill && sn != gsn_earthmaw)
+	    && ( sn != gsn_power_word_kill && sn != gsn_earthmaw)
 	    && (skill_table[sn].target == TAR_CHAR_OFFENSIVE || skill_table[sn].target == TAR_OBJ_CHAR_OFF)
 	    && ch->pcdata->learned[sn] > 0)
 	{	    
@@ -360,11 +360,12 @@ void save_clans(void)
 
 static bool is_clans_in_war(int c1, int c2)
 {
-    int i;
+//    int i;
 
     if (clan_table[c1].clan_war[c2] || clan_table[c2].clan_war[c1])
 	return TRUE;
 
+/* Врагов союзников не считаем за своих врагов. 20211226
     for (i = 0; i < MAX_CLAN; i++)
 	if ((clan_table[i].clan_war[c1]
 	     && clan_table[c2].clan_alliance[i]
@@ -375,6 +376,7 @@ static bool is_clans_in_war(int c1, int c2)
 	{
 	    return TRUE;
 	}
+*/
 
     return FALSE;
 }
@@ -434,7 +436,8 @@ void check_clan_war(CHAR_DATA *ch)
     {    
 	if (!IS_NPC(fch) && !IS_AFFECTED(fch, AFF_CHARM) && is_in_war(ch, fch))
 	{
-	    if (fch->position > POS_SLEEPING && can_see(fch, ch) && fch->wait == 0 
+	    if (!is_nopk(fch)
+		&& fch->position > POS_SLEEPING && can_see(fch, ch) && fch->wait == 0 
 		&& !is_affected(ch, gsn_timeout) && !is_affected(fch, gsn_timeout)
 		&& SUPPRESS_OUTPUT(!is_safe(fch, ch)) && !fch->fighting
 		&& (number_percent() > 50 || !can_see(ch, fch) || ch->wait > 0 
@@ -444,7 +447,8 @@ void check_clan_war(CHAR_DATA *ch)
 		clan_command(fch, ch);
 		return;
 	    }
-	    else if (ch->position > POS_SLEEPING && !is_affected(ch, gsn_timeout) && !is_affected(fch, gsn_timeout) 
+	    else if (!is_nopk(ch)
+			&& ch->position > POS_SLEEPING && !is_affected(ch, gsn_timeout) && !is_affected(fch, gsn_timeout) 
 			&& can_see(ch, fch) && ch->wait == 0 && SUPPRESS_OUTPUT(!is_safe(ch, fch)) && !ch->fighting 
 			&& !is_affected(fch, gsn_sleep))
 	    {
@@ -555,7 +559,7 @@ static void do_clan_accept(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (!clan_table[clan].classes[victim->classid])
+    if (!clan_table[clan].classes[victim->class])
     {
 	send_to_char("Профессия этого игрока не соответствует характеру клана.\n\r", ch);
 	return;
@@ -642,7 +646,7 @@ static void do_clan_command(CHAR_DATA *ch, char *argument)
 		else
 			send_to_char("Твоя клан-команда выключена.\n\r", ch);
 			
-		if (!IS_NULLSTR(ch->war_command) && ch->war_command != '\0')
+		if (!IS_NULLSTR(ch->war_command) && ch->war_command[0] != '\0')
 		{
 			send_to_char("Твоя клан-команда: ", ch);
 			send_to_char(ch->war_command, ch);
@@ -1006,7 +1010,7 @@ static void do_clan_expel(CHAR_DATA *ch, char *argument)
 
     if (arg1[0] == '\0')
     {
-	send_to_char("Синтаксис: клан выгнать <игрок>\n\r", ch);
+	send_to_char("Синтаксис: клан исключить <игрок>\n\r", ch);
 	return;
     }
 
@@ -1029,25 +1033,22 @@ static void do_clan_expel(CHAR_DATA *ch, char *argument)
 
     if (is_clanmaster(victim))
     {
-	send_to_char("Игрок является кланмастером этого клана. Кого ты хочешь выгнать?\n\r", ch);
+	send_to_char("Игрок является кланмастером этого клана. Кого ты хочешь исключить?\n\r", ch);
 	return;
     }
 
     if (!is_clan(victim))
 	send_to_char("Этот игрок не в клане!\n\r", ch);
-    else if (victim == ch)
-	send_to_char("Гмм... Самого себя ты выгнать не сможешь.\n\r", ch);
+    else if (!IS_IMMORTAL(ch) && victim == ch)
+	send_to_char("Гмм... Самого себя ты исключить не сможешь.\n\r", ch);
     else if (!IS_IMMORTAL(ch) && ch->clan != victim->clan)
-	send_to_char("Не трогай этого игрока - он не в твоем клане.\n\r",
-		     ch);
+	send_to_char("Не трогай этого игрока - он не в твоем клане.\n\r", ch);
     else
     {
-	send_to_char("Теперь это игрок не участвует в делах клана.\n\r",
-		     ch);
+	send_to_char("Теперь это игрок не участвует в делах клана.\n\r", ch);
 
 	if (!fFree)
-	    send_to_char("Ты теперь не являешься членом клана!\n\r",
-			 victim);
+	    send_to_char("Ты теперь не являешься членом клана!\n\r", victim);
 
 	clan_table[victim->clan].count--;
 	if (!IS_INDEPEND(victim))
@@ -1281,7 +1282,7 @@ static void do_clan_races(CHAR_DATA *ch, char *argument)
 static void do_clan_classes(CHAR_DATA *ch, char *argument)
 {
     char arg1[MAX_INPUT_LENGTH];
-    int classid;
+    int class;
     int i;
 
     if (!IS_IMMORTAL(ch))  
@@ -1300,13 +1301,13 @@ static void do_clan_classes(CHAR_DATA *ch, char *argument)
 
     argument = one_argument(argument, arg1);
 
-    if ((classid = class_lookup(arg1)) == -1)
+    if ((class = class_lookup(arg1)) == -1)
     {
 	send_to_char("Таких классов нет в этом мире.\n\r", ch);
 	return;
     }
 
-    clan_table[i].classes[classid] = !clan_table[i].classes[classid];
+    clan_table[i].classes[class] = !clan_table[i].classes[class];
     send_to_char("Ok.\n\r", ch);
     save_clans();
     return;

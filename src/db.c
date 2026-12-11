@@ -26,9 +26,9 @@
 
 #include <sys/types.h>
 #include <sys/time.h>
-
+#ifndef WIN32
 #include <sys/resource.h>
-
+#endif
 #include <ctype.h>
 #include <errno.h>
 #include <stdio.h>
@@ -37,6 +37,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <stdint.h>
 #define	IN_DB_C
 #include "merc.h"
 #include "db.h"
@@ -46,7 +47,8 @@
 
 #include "config.h"
 
-
+//static char const rcsid[] =
+//    "$Id: db.c,v 1.98.2.38 2012/05/24 15:51:38 mud Exp $";
 
 
 extern	int	_filbuf		args((FILE *));
@@ -54,13 +56,16 @@ extern	int	_filbuf		args((FILE *));
 #if !defined(OLD_RAND)
 
 #if !defined(linux)
-
+#if !defined(__CYGWIN32__)
 long random();
-
 #endif
 #endif
+#endif
 
-
+#ifdef WIN32
+#define srandom(a) srand(a)
+#define random(a) rand(a)
+#endif
 
 /* Lua */
 //void load_lua(void);
@@ -89,6 +94,8 @@ HELP_AREA *		had_list;
 SHOP_DATA *		shop_first;
 SHOP_DATA *		shop_last;
 
+NOTE_DATA *		note_free;
+
 PROG_CODE *		mprog_list;
 PROG_CODE *             oprog_list;
 PROG_CODE *             rprog_list;
@@ -100,19 +107,12 @@ ROOM_INDEX_DATA *	room_list;
 char *			help_greeting = NULL;
 
 KILL_DATA		kill_table	[MAX_LEVEL];
+NOTE_DATA *		note_list;
 OBJ_DATA *		object_list;
 TIME_INFO_DATA		time_info;
 WEATHER_DATA		weather_info;
 EXCEPT_DATA		*exceptions;
 int			limits[MAX_LIMITS];
-
-char *dream_table[MAX_DREAMS];
-char *quote_table[MAX_QUOTES];
-char *stoplist[MAX_STOP_WORDS];
-char *badnames[MAX_BAD_NAMES];
-char *whiteip[MAX_WHOIS_ENTRIES];
-char *whitedomains[MAX_WHOIS_ENTRIES];
-
 
 /*
  * Locals.
@@ -644,16 +644,24 @@ void boot_db(void)
      * Reset all areas once.
      * Load up the songs, notes and ban files.
      */
-
     load_notes();
+    log_string("Loading load_bans.");
     load_bans();
+    log_string("load_songs.");
     load_songs();
+    log_string("load_exceptions.");
     load_exceptions();
+    log_string("load_dreams.");
     load_dreams();
+    log_string("load_quotes.");
     load_quotes();
-   // load_arenastats();
+    log_string("load_arenastats.");
+    load_arenastats();
+    log_string("load_stoplist.");
     load_stoplist();
+    log_string("load_badnames.");
     load_badnames();
+    log_string("load_whois.");
     load_whois();
     log_string("Loading recipes.");
     load_recipes();
@@ -745,7 +753,7 @@ void load_area(FILE *fp)
     if (!str_cmp(word, literal))\
 {                           \
     field  = value;         \
-    fMatch = TRUE;          \
+              \
     break;                  \
 }
 
@@ -754,7 +762,7 @@ void load_area(FILE *fp)
 {                            \
     free_string(field);      \
     field = fread_string(fp);\
-    fMatch = TRUE;           \
+               \
     /*          if (!strcmp(string, "Name")) log_string(field); */		    \
     break;                   \
 }
@@ -774,7 +782,7 @@ void new_load_area(FILE *fp)
 {
     AREA_DATA *pArea;
     char      *word;
-    bool      fMatch;
+    //bool      fMatch;
     int i;
 
     pArea               = alloc_perm(sizeof(*pArea));
@@ -797,7 +805,7 @@ void new_load_area(FILE *fp)
     for (; ;)
     {
 	word   = feof(fp) ? "End" : fread_word(fp);
-	fMatch = FALSE;
+	//fMatch = FALSE;
 
 	switch (UPPER(word[0]))
 	{
@@ -821,7 +829,7 @@ void new_load_area(FILE *fp)
 	case 'E':
 	    if (!str_cmp(word, "End"))
 	    {
-		fMatch = TRUE;
+		//fMatch = TRUE;
 		if (area_first == NULL)
 		    area_first = pArea;
 		if (area_last  != NULL)
@@ -1997,43 +2005,43 @@ CHAR_DATA *create_mobile(MOB_INDEX_DATA *pMobIndex)
     }
     else /* read in old format and convert */
     {
-		mob->act		= pMobIndex->act;
-		mob->affected_by	= pMobIndex->affected_by;
-		mob->alignment		= pMobIndex->alignment;
-		mob->saving_throw   = pMobIndex->saving_throw;
-		mob->level		= pMobIndex->level;
-		mob->hitroll		= pMobIndex->hitroll;
-		mob->damroll		= 0;
-		mob->max_hit		= mob->level * 8 + number_range(
-									mob->level * mob->level/4,
-									mob->level * mob->level);
-		mob->max_hit *= .9;
-		mob->hit		= mob->max_hit;
-		mob->max_mana		= 100 + dice(mob->level, 10);
-		mob->mana		= mob->max_mana;
-		switch(number_range(1, 3))
-		{
-		case (1): mob->dam_type = 3; 	break;  /* slash */
-		case (2): mob->dam_type = 7;	break;  /* pound */
-		case (3): mob->dam_type = 11;	break;  /* pierce */
-		}
-		for (i = 0; i < 3; i++)
-			mob->armor[i]	= interpolate(mob->level, 100, -100);
-		mob->armor[3]		= interpolate(mob->level, 100, 0);
-		mob->race		= pMobIndex->race;
-		mob->off_flags		= pMobIndex->off_flags;
-		for (i = 0; i < DAM_MAX; i++)
-			mob->resists[i] = pMobIndex->resists[i];
-		mob->start_pos		= pMobIndex->start_pos;
-		mob->default_pos	= pMobIndex->default_pos;
-		mob->sex		= pMobIndex->sex;
-		mob->form		= pMobIndex->form;
-		mob->parts		= pMobIndex->parts;
-		mob->size		= SIZE_MEDIUM;
-		mob->material		= "";
+	mob->act		= pMobIndex->act;
+	mob->affected_by	= pMobIndex->affected_by;
+	mob->alignment		= pMobIndex->alignment;
+	mob->saving_throw   = pMobIndex->saving_throw;
+	mob->level		= pMobIndex->level;
+	mob->hitroll		= pMobIndex->hitroll;
+	mob->damroll		= 0;
+	mob->max_hit		= mob->level * 8 + number_range(
+								mob->level * mob->level/4,
+								mob->level * mob->level);
+	mob->max_hit *= .9;
+	mob->hit		= mob->max_hit;
+	mob->max_mana		= 100 + dice(mob->level, 10);
+	mob->mana		= mob->max_mana;
+	switch(number_range(1, 3))
+	{
+	case (1): mob->dam_type = 3; 	break;  /* slash */
+	case (2): mob->dam_type = 7;	break;  /* pound */
+	case (3): mob->dam_type = 11;	break;  /* pierce */
+	}
+	for (i = 0; i < 3; i++)
+	    mob->armor[i]	= interpolate(mob->level, 100, -100);
+	mob->armor[3]		= interpolate(mob->level, 100, 0);
+	mob->race		= pMobIndex->race;
+	mob->off_flags		= pMobIndex->off_flags;
+	for (i = 0; i < DAM_MAX; i++)
+	    mob->resists[i] = pMobIndex->resists[i];
+	mob->start_pos		= pMobIndex->start_pos;
+	mob->default_pos	= pMobIndex->default_pos;
+	mob->sex		= pMobIndex->sex;
+	mob->form		= pMobIndex->form;
+	mob->parts		= pMobIndex->parts;
+	mob->size		= SIZE_MEDIUM;
+	mob->material		= "";
 
-		for (i = 0; i < MAX_STATS; i ++)
-			mob->perm_stat[i] = 11 + mob->level/4;
+	for (i = 0; i < MAX_STATS; i ++)
+	    mob->perm_stat[i] = 11 + mob->level/4;
     }
 
     mob->position = mob->start_pos;
@@ -2086,7 +2094,7 @@ void clone_mobile(CHAR_DATA *parent, CHAR_DATA *clone)
     clone->description	= str_dup(parent->description);
     clone->group	= parent->group;
     clone->sex		= parent->sex;
-    clone->classid	= parent->classid;
+    clone->class	= parent->class;
     clone->race		= parent->race;
     clone->level	= parent->level;
     clone->trust	= 0;
@@ -2305,6 +2313,9 @@ OBJ_DATA *create_object(OBJ_INDEX_DATA *pObjIndex, int level)
 	if (!pObjIndex->new_format)
 	    obj->value[0]	= obj->cost;
 	break;
+    case ITEM_SIGN:
+    case ITEM_ALIVE:
+	break;
     }
 
     for (paf = pObjIndex->affected; paf != NULL; paf = paf->next)
@@ -2406,8 +2417,8 @@ void clear_char(CHAR_DATA *ch)
     for (i = 0; i < 4; i++)
 	ch->armor[i]		= 100;
     ch->position		= POS_STANDING;
-    ch->hit			= 20;
-    ch->max_hit			= 20;
+    ch->hit				= 50;
+    ch->max_hit			= 50;
     ch->mana			= 100;
     ch->max_mana		= 100;
     ch->move			= 100;
@@ -3756,21 +3767,25 @@ void smash_tilde(char *str)
 
 
 /*
- * Проверка что строки разные:
- * Для оличающихся строк вернет true
- * Если строки идентичны вернет false
+ * Compare strings, case insensitive.
+ * Return TRUE if different
+ *   (compatibility with historical functions).
  */
-bool str_cmp(const char *astr, const char *bstr){
+bool str_cmp(const char *astr, const char *bstr)
+{
     if (astr == NULL || bstr == NULL)
 	return TRUE;
 
-    for (; *astr || *bstr; astr++, bstr++){
-		if ((*astr == '\0' && *bstr != '\0') || (*astr != '\0' && *bstr == '\0')){
-			return TRUE;
-		}
+    for (; *astr || *bstr; astr++, bstr++)
+    {
+	if ((*astr == '\0' && *bstr != '\0')
+	    || (*astr != '\0' && *bstr == '\0'))
+	{
+	    return TRUE;
+	}
 
-		if (LOWER(*astr) != LOWER(*bstr) && !CHECK_E_YO(*astr, *bstr))
-			return TRUE;
+	if (LOWER(*astr) != LOWER(*bstr) && !CHECK_E_YO(*astr, *bstr))
+	    return TRUE;
     }
 
     return FALSE;
@@ -4457,7 +4472,9 @@ void reset_room(ROOM_INDEX_DATA *pRoom)
 		limit = pReset->arg2;
 
 	    if (pRoom->area->nplayer > 0
-		|| (LastObj = get_obj_type(pObjToIndex)) == NULL
+// фикс бага, см коммент над get_obj_room()
+//		|| (LastObj = get_obj_type(pObjToIndex)) == NULL
+		|| (LastObj = get_obj_room(pObjToIndex, pRoom)) == NULL
 		|| (LastObj->in_room == NULL && !last)
 		|| (pObjIndex->count >= limit /* && number_range(0, 4) != 0 */)
 		|| (count = count_obj_list(pObjIndex, LastObj->contains))
@@ -4778,7 +4795,7 @@ void load_exceptions(void)
     FILE *fp;
     int type = 0, count;
     char *word;
-    EXCEPT_DATA *new_except = NULL;
+    EXCEPT_DATA *new = NULL;
 
     if ((fp = fopen(EXCEPT_FILE, "r")) == NULL)
     {
@@ -4813,13 +4830,13 @@ void load_exceptions(void)
 
 	if (count == 0)
 	{
-		new_except  = alloc_perm(sizeof(*new_except));
-		new_except->next = exceptions;
-	    exceptions = new_except;
-		new_except->type = type;
+	    new  = alloc_perm(sizeof(*new));
+	    new->next = exceptions;
+	    exceptions = new;
+	    new->type = type;
 	}
 
-	new_except->cases[count] = str_dup(word);
+	new->cases[count] = str_dup(word);
 
 	if (++count == 7)
 	    count = 0;
@@ -4865,10 +4882,10 @@ void load_clans(void)
 	bugf("Couldn't open clans file, no clans available.");
 	return;
     }
-
+    
     for (count = 0; count < MAX_CLAN; count++)
 	clan_table[count].valid = FALSE;
-
+   
     log_string("Loading clans...");
 
     bzero(tmp_table_all, sizeof(tmp_table_all));
@@ -4877,7 +4894,6 @@ void load_clans(void)
     for (count = 0; (count < MAX_CLAN && feof(fp) == 0); count++)
     {
 	p = fread_string_eol(fp);
-
 	if (*p != '#')
 	{
 	    bugf("Bug in clans file.");
@@ -4894,13 +4910,11 @@ void load_clans(void)
 	clan_table[count].name = str_dup(p + 1);
 	free_string(p);
 	clan_table[count].short_descr = fread_string(fp);
-
 	clan_table[count].long_descr = fread_string(fp);
 	clan_table[count].clanmaster = fread_string(fp);
 	clan_table[count].clanmaster2 = fread_string(fp);
-
+	
 	argument = fread_string(fp);
-
 	for (clan = 1; clan < MAX_PC_RACE; clan++)
 	    if (argument[0] == '\0')
 		clan_table[count].races[clan] = TRUE;
@@ -4917,7 +4931,6 @@ void load_clans(void)
 
 	free_string(argument);
 	argument = fread_string(fp);
-
 	for (clan = 0; clan < MAX_CLASS; clan++)
 	    if (argument[0] == '\0')
 		clan_table[count].classes[clan] = TRUE;
@@ -4933,7 +4946,6 @@ void load_clans(void)
 	}
 
 	free_string(argument);
-
 	clan_table[count].count = fread_number(fp);
 	clan_table[count].min_align = fread_number(fp);
 	clan_table[count].max_align = fread_number(fp);
@@ -5167,7 +5179,7 @@ void load_dreams(void)
 	{
 	    if (count < MAX_DREAMS)
 		dream_table[count] = NULL;
-/*	    fclose(fp); */
+	    fclose(fp);
 	    return;
 	}
 	else
@@ -5196,15 +5208,14 @@ void load_quotes(void)
 	if (letter == '#')
 	{
 	    quote_table[count] = NULL;
-/*	    fclose(fp); */
 	    break;
 	}
 	else
 	    ungetc(letter, fp);
-
 	quote_table[count] = fread_string_eol(fp);
     }
     fclose(fp);
+    bugf("QEND");
     return;
 }
 
@@ -5226,7 +5237,6 @@ void load_badnames()
 	if (let == '#')
 	{
 	    badnames[i] = NULL;
-/*	    fclose(fp);*/
 	    break;
 	}
 	else if (let == '*' || let == '\n' || let == '\r')
@@ -5258,7 +5268,7 @@ void load_stoplist(void)
 	if (letter == '#')
 	{
 	    stoplist[count] = NULL;
-/*	    fclose(fp);*/
+	    fclose(fp);
 	    break;
 	}
 	else
@@ -5266,7 +5276,6 @@ void load_stoplist(void)
 
 	stoplist[count] = fread_string_eol(fp);
     }
-    fclose(fp);
     return;
 }
 

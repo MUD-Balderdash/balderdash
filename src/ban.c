@@ -40,6 +40,8 @@
 #include "merc.h"
 #include "recycle.h"
 
+//static char const rcsid[] =
+//    "$Id: ban.c,v 1.16 2005/09/18 14:53:21 kemm Exp $";
 
 SLIST_HEAD(, ban_data) ban_list;
 
@@ -191,7 +193,7 @@ void ban_site(CHAR_DATA * ch, char *argument, bool fPerm)
 			pban->name,
 			IS_SET(pban->ban_flags, BAN_SUFFIX) ? "*" : "");
 
-		sprintf(buf, "{c%-30s %-12s %-5d %-7s  %s    %s{w",
+		snprintf(buf, MAX_STRING_LENGTH, "{c%-30s %-12s %-5d %-7s  %s    %s{w",
 			buf2, pban->banner, pban->level,
 			IS_SET(pban->ban_flags, BAN_NEWBIES) ? "newbies" :
 			IS_SET(pban->ban_flags, BAN_PERMIT) ? "permit" :

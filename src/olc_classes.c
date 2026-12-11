@@ -10,6 +10,8 @@
 #include "olc.h"
 
 
+//static char const rcsid[] = 
+    //"$Id: olc_classes.c,v 1.1.2.2 2009/01/21 10:38:49 sasha Exp $";
 
 bool cledit(CHAR_DATA *ch, char *argument)
 {

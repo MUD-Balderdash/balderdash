@@ -37,6 +37,8 @@
 #include <time.h>
 #include "merc.h"
 
+//static char const rcsid[] =
+    //"$Id: mob_ai.c,v 1.12.2.2 2007/01/23 09:29:25 Shagrad Exp $";
 
 void do_function (CHAR_DATA *ch, DO_FUN *do_fun, char *argument);
 void do_remove(CHAR_DATA *ch, char *argument);
@@ -44,7 +46,8 @@ void do_wear(CHAR_DATA *ch, char *argument);
 void do_get(CHAR_DATA *ch, char *argument);
 int get_aff_value(OBJ_DATA *obj);
 
-int get_obj_value(OBJ_DATA *obj){
+int get_obj_value(OBJ_DATA *obj)
+{
     int value = 0, i;
     
     if (obj == NULL)
@@ -78,7 +81,8 @@ int get_obj_value(OBJ_DATA *obj){
     return value;
 }
 
-OBJ_DATA *get_best_object(OBJ_DATA *obj1, OBJ_DATA *obj2){
+OBJ_DATA *get_best_object(OBJ_DATA *obj1, OBJ_DATA *obj2)
+{
     int value1, value2;
     
     if (obj1 == NULL || obj2 == NULL)
@@ -99,7 +103,8 @@ OBJ_DATA *get_best_object(OBJ_DATA *obj1, OBJ_DATA *obj2){
         return obj2;
 }
 
-int get_aff_value(OBJ_DATA *obj){
+int get_aff_value(OBJ_DATA *obj)
+{
     AFFECT_DATA *paf;
     int num_affects = 0;
     double value = 0;
@@ -240,7 +245,8 @@ int get_aff_value(OBJ_DATA *obj){
     return value + num_affects;
 }
 
-void get_best_wear(CHAR_DATA *ch, OBJ_DATA *obj){
+void get_best_wear(CHAR_DATA *ch, OBJ_DATA *obj)
+{
     OBJ_DATA *old_obj = NULL, *new_obj = obj;
     bool sec = FALSE;
     bool rem = FALSE;
@@ -422,7 +428,8 @@ void get_best_wear(CHAR_DATA *ch, OBJ_DATA *obj){
     do_function(ch, &do_wear, sobj);
 }
 
-bool is_good_spp(OBJ_DATA *obj){
+bool is_good_spp(OBJ_DATA *obj)
+{
     return TRUE;
 }
 

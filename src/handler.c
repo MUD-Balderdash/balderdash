@@ -34,16 +34,25 @@
 #include <string.h>
 #include <time.h>
 #include <sys/param.h>
+#ifndef WIN32
 #include "queue.h"
 #include <sys/mount.h>
-
+#endif
 
 #include "merc.h"
 #include "interp.h"
 #include "magic.h"
 #include "recycle.h"
 
+//static char const rcsid[] =
+    //"$Id: handler.c,v 1.127.2.67 2009/06/27 20:57:14 key Exp $";
 
+#ifdef WIN32
+#define bzero(p, s) memset(p, '\0', s)
+#endif
+
+/* from olc.h */
+AREA_DATA *get_area_data args((int vnum));
 
 extern bool mob_holylight;
 
@@ -285,6 +294,8 @@ int16_t get_resist(CHAR_DATA *ch, int dam_type)
 int16_t check_immune(CHAR_DATA *ch, int dam_type)
 {
     int16_t res;
+    OBJ_DATA *obj;
+    AFFECT_DATA *af;
 
     if (dam_type == DAM_NONE)
 	return 0;
@@ -305,6 +316,23 @@ int16_t check_immune(CHAR_DATA *ch, int dam_type)
 	     && dam_type != DAM_DROWNING)
     {
 	res += ch->resists[DAM_MAGIC];
+    }
+
+/* если рез больше 99, тотем не поможет */
+    if (res > 99)
+	return UMIN(res, get_max_resist(ch, dam_type));
+/* тотем противника минусует рез */
+    if (ch->fighting)
+    {
+	if ((obj = get_eq_char(ch->fighting, WEAR_TOTEM)) && obj->item_type == ITEM_ALIVE && obj->value[0] > 0) // зверушка есть и сыта
+	{
+		for (af = obj->pIndexData->affected; af != NULL; af = af->next)
+		{
+			if (af->where == TO_RESIST)
+				if (af->bitvector == dam_type) 
+					res -= af->modifier*10;
+		}
+	}
     }
 
     return URANGE(-300, res, get_max_resist(ch, dam_type));
@@ -413,7 +441,7 @@ int get_skill(CHAR_DATA *ch, int sn)
     }
     else if (!IS_NPC(ch))
     {
-	if (ch->level < skill_table[sn].skill_level[ch->classid])
+	if (ch->level < skill_table[sn].skill_level[ch->class])
 	    skill = 0;
 	else
 	    skill = GET_SKILL(ch, sn);
@@ -533,28 +561,31 @@ int get_weapon_sn(CHAR_DATA *ch, bool secondary)
     OBJ_DATA *wield;
     int sn;
 
-    if (get_eq_char(ch, WEAR_WIELD) == NULL	&& get_eq_char(ch, WEAR_SECONDARY) == NULL) {
-		return gsn_hand_to_hand;
+    if (get_eq_char(ch, WEAR_WIELD) == NULL
+	&& get_eq_char(ch, WEAR_SECONDARY) == NULL)
+    {
+	return gsn_hand_to_hand;
     }
 
     wield = get_eq_char(ch, secondary ? WEAR_SECONDARY : WEAR_WIELD);
 
-    if (wield == NULL || wield->item_type != ITEM_WEAPON) return -2;
+    if (wield == NULL || wield->item_type != ITEM_WEAPON)
+	return -2;
 
-    switch (wield->value[0]){
-		default :               sn = -1;                break;
-		case(WEAPON_SWORD):     sn = gsn_sword;         break;
-		case(WEAPON_DAGGER):    sn = gsn_dagger;        break;
-		case(WEAPON_SPEAR):     sn = gsn_spear;         break;
-		case(WEAPON_MACE):      sn = gsn_mace;          break;
-		case(WEAPON_AXE):       sn = gsn_axe;           break;
-		case(WEAPON_FLAIL):     sn = gsn_flail;         break;
-		case(WEAPON_WHIP):      sn = gsn_whip;          break;
-		case(WEAPON_POLEARM):   sn = gsn_polearm;       break;
-		case(WEAPON_STAFF):     sn = gsn_staff;         break;
-		case(WEAPON_EXOTIC):    sn = gsn_exotic;        break;
+    switch (wield->value[0])
+    {
+    default :               sn = -1;                break;
+    case(WEAPON_SWORD):     sn = gsn_sword;         break;
+    case(WEAPON_DAGGER):    sn = gsn_dagger;        break;
+    case(WEAPON_SPEAR):     sn = gsn_spear;         break;
+    case(WEAPON_MACE):      sn = gsn_mace;          break;
+    case(WEAPON_AXE):       sn = gsn_axe;           break;
+    case(WEAPON_FLAIL):     sn = gsn_flail;         break;
+    case(WEAPON_WHIP):      sn = gsn_whip;          break;
+    case(WEAPON_POLEARM):   sn = gsn_polearm;       break;
+    case(WEAPON_STAFF):     sn = gsn_staff;         break;
+    case(WEAPON_EXOTIC):    sn = gsn_exotic;        break;
     }
-
     return sn;
 }
 
@@ -563,23 +594,28 @@ int get_weapon_skill(CHAR_DATA *ch, int sn)
     int skill;
 
     /* -1 is exotic */
-    if (IS_NPC(ch)){
-		if (sn == -2) skill = 0;
-		else if (sn == -1)
-			skill = 3 * ch->level;
-		else if (sn == gsn_hand_to_hand)
-			skill = 40 + 2 * ch->level;
-		else
-			skill = 40 + 5 * ch->level / 2;
-    } else {
-		if (sn == -2)
-			skill = 0;
-		else if (sn == -1)
-			skill = 3 * ch->level;
-		else {
-			skill = GET_SKILL(ch, sn);
-			return UMAX(0, skill);
-		}
+    if (IS_NPC(ch))
+    {
+	if (sn == -2)
+	    skill = 0;
+	else if (sn == -1)
+	    skill = 3 * ch->level;
+	else if (sn == gsn_hand_to_hand)
+	    skill = 40 + 2 * ch->level;
+	else
+	    skill = 40 + 5 * ch->level / 2;
+    }
+    else
+    {
+	if (sn == -2)
+	    skill = 0;
+	else if (sn == -1)
+	    skill = 3 * ch->level;
+	else
+	{
+	    skill = GET_SKILL(ch, sn);
+	    return UMAX(0, skill);
+	}
 
     }
 
@@ -925,10 +961,10 @@ int get_max_stat(CHAR_DATA *ch, int stat)
     {
 	max = pc_race_table[ch->race].max_stats[stat] + 4;
 
-	if (class_table[ch->classid].attr_prime == stat)
+	if (class_table[ch->class].attr_prime == stat)
 	    max += 1;
 
-	if (class_table[ch->classid].attr_secondary == stat)
+	if (class_table[ch->class].attr_secondary == stat)
 	    max += 1;
 
 	max = UMIN(max+get_lycanthrope(ch, stat), MAX_STAT);
@@ -940,7 +976,7 @@ int get_max_stat(CHAR_DATA *ch, int stat)
 /* command for retrieving stats */
 int get_curr_stat(CHAR_DATA *ch, int stat)
 {
-    return URANGE(3, ch->perm_stat[stat] + get_lycanthrope(ch, stat) 
+    return URANGE(3, ch->perm_stat[stat] + get_lycanthrope(ch, stat)
 	+ UMIN(4, ch->mod_stat[stat]), get_max_stat(ch, stat));
 }
 
@@ -953,7 +989,7 @@ int get_max_train(CHAR_DATA *ch, int stat)
 	return MAX_STAT;
 
     max = pc_race_table[ch->race].max_stats[stat];
-    if (class_table[ch->classid].attr_prime == stat)
+    if (class_table[ch->class].attr_prime == stat)
     {
 	/*	if (ch->race == race_lookup("human"))
 	 max += 3;
@@ -961,7 +997,7 @@ int get_max_train(CHAR_DATA *ch, int stat)
 	max += 1;
     }
 
-    if (class_table[ch->classid].attr_secondary == stat)
+    if (class_table[ch->class].attr_secondary == stat)
 	max += 1;
 
 
@@ -1146,7 +1182,7 @@ void affect_modify(CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd, bool check_wield)
 	switch (paf->where)
 	{
 	case TO_AFFECTS:
-	    if (paf->bitvector != AFF_BLIND || ch->classid != CLASS_NAZGUL)
+	    if (paf->bitvector != AFF_BLIND || ch->class != CLASS_NAZGUL)
 	        SET_BIT(ch->affected_by, paf->bitvector);
 	    break;
 	case TO_RESIST:
@@ -1356,7 +1392,6 @@ long get_id(CHAR_DATA *ch)
 /*
  * Give an affect to a char.
  */
- /*PAVLOV криво как-то вешается caster_id */
 void affect_to_char(CHAR_DATA *ch, AFFECT_DATA *paf)
 {
     AFFECT_DATA *paf_new;
@@ -1367,31 +1402,21 @@ void affect_to_char(CHAR_DATA *ch, AFFECT_DATA *paf)
 	return;
     }
 
-/*
-    if (paf->caster_id == 0){
+    if (paf->caster_id == 0)
 	paf->caster_id = get_id(ch);
-	bugf("Skill %d, id: %d", paf->type, paf->caster_id);
-    }
-*/
+
     paf_new = new_affect();
 
-    *paf_new = *paf;
+    *paf_new		= *paf;
 
     VALIDATE(paf_new);	/* in case we missed it when we set up paf */
-//    bugf("Skill %d, id: %d", paf_new->type, paf_new->caster_id);
-
     paf_new->next	= ch->affected;
     paf_new->prev	= NULL;
-    if (ch->affected){
-    	ch->affected->prev = paf_new;
-//        bugf("Skill %d, id: %d", ch->affected->prev->type, ch->affected->prev->caster_id);
-    }
-    
+    if (ch->affected)
+	ch->affected->prev = paf_new;
     ch->affected	= paf_new;
-//    bugf("Skill %d, id: %d", ch->affected->type, ch->affected->caster_id);
 
     affect_modify(ch, paf_new, TRUE, TRUE);
-
     return;
 }
 
@@ -1631,7 +1656,10 @@ void affect_join_obj(OBJ_DATA *obj, AFFECT_DATA *paf)
 	    && paf_old->location == paf->location
 	    && paf_old->bitvector == paf->bitvector)
 	{
-	    paf->level = (paf->level += paf_old->level) / 2;
+
+		//paf->level = (paf->level += paf_old->level) / 2;
+	    paf->level +=paf_old->level;
+		paf->level /=2;
 	    paf->duration += paf_old->duration;
 	    paf->modifier += paf_old->modifier;
 	    affect_remove_obj(obj, paf_old);
@@ -1654,7 +1682,9 @@ void affect_join_room(ROOM_INDEX_DATA *room, AFFECT_DATA *paf)
 	    && paf_old->location == paf->location
 	    && paf_old->bitvector == paf->bitvector)
 	{
-	    paf->level = (paf->level += paf_old->level) / 2;
+	    //paf->level = (paf->level += paf_old->level) / 2;
+		paf->level +=paf_old->level;
+		paf->level /=2;
 	    paf->duration += paf_old->duration;
 	    paf->modifier += paf_old->modifier;
 	    affect_remove_room(room, paf_old);
@@ -1842,8 +1872,8 @@ bool check_trap(CHAR_DATA *ch)
 
 //	if (ch->level >= avg_lev + PK_RANGE)
 	{
-	if (((IS_IN_WILD(ch) && (ch->classid == CLASS_RANGER || ch->classid == CLASS_DRUID)) || (IS_IN_TOWN(ch) && ch->classid == CLASS_THIEF))
-	    && get_skill(ch, gsn_detect_trap) >= number_percent() 
+	if (((IS_IN_WILD(ch) && (ch->class == CLASS_RANGER || ch->class == CLASS_DRUID)) || (IS_IN_TOWN(ch) && ch->class == CLASS_THIEF))
+	    && get_skill(ch, gsn_detect_trap) >= number_percent()
 	    && can_see_obj(ch, obj))
 	    {
 	        send_to_char("Ты замечаешь установленную ловушку!\n\r", ch);
@@ -1920,7 +1950,11 @@ bool check_trap_exit(CHAR_DATA *ch, EXIT_DATA *exit)
 	    act("$n задевает незаметный рычажок, и $p срабатывает!",
 		ch, exit->trap, NULL, TO_ROOM);
 	    check_improve(ch, NULL, gsn_detect_trap, FALSE, 5);
-	    trap_damage(ch, exit->trap);
+
+ 	if (!IS_NPC(ch))
+	{
+		trap_damage(ch, exit->trap); //(отключаем урон от капкана при выходе из клетки по мобам в связи с багой умирания худых мобов от урона капкана)
+	}  
 
 	    exit->trap->in_room = NULL;
 	    extract_obj(exit->trap, TRUE, FALSE);
@@ -2106,11 +2140,11 @@ void char_to_room(CHAR_DATA *ch, ROOM_INDEX_DATA *pRoomIndex, bool show)
       || IS_SET(pRoomIndex->room_flags, ROOM_PRIVATE)
       || IS_SET(pRoomIndex->room_flags, ROOM_SOLITARY)))
     {
-        ROOM_INDEX_DATA *room; 
+        ROOM_INDEX_DATA *room;
 
-        while ((room = get_random_room(ch)) == NULL || !can_see_room(ch, room))
+        while ((room = get_random_room(ch, -1)) == NULL || !can_see_room(ch, room))
    	    ;
-	    
+
         char_to_room(ch, room, show);
         return;
     }
@@ -2216,7 +2250,7 @@ void char_to_room(CHAR_DATA *ch, ROOM_INDEX_DATA *pRoomIndex, bool show)
 void obj_to_char_gen(OBJ_DATA *obj, CHAR_DATA *ch, bool top, OBJ_DATA *vobj)
 {
     int temp_obj;
-	
+
     if (ch == NULL || obj == NULL)
 	return;
 
@@ -2262,8 +2296,8 @@ void obj_to_char_gen(OBJ_DATA *obj, CHAR_DATA *ch, bool top, OBJ_DATA *vobj)
 
     if (!IS_NPC(ch) && obj->timer == 0)
     {
-        if (obj->pIndexData 
-        && IS_SET(obj->extra_flags, ITEM_HAD_TIMER) 
+        if (obj->pIndexData
+        && IS_SET(obj->extra_flags, ITEM_HAD_TIMER)
         && obj->pIndexData->timer > 0)
         {
             obj->timer = obj->pIndexData->timer;
@@ -2271,7 +2305,7 @@ void obj_to_char_gen(OBJ_DATA *obj, CHAR_DATA *ch, bool top, OBJ_DATA *vobj)
         }
         else if (obj->item_type == ITEM_ROOM_KEY || obj->item_type == ITEM_KEY)
 	    obj->timer = number_range(10, 20);
-    }	
+    }
 
     if (top)
     {
@@ -2385,33 +2419,56 @@ bool is_uncomf(CHAR_DATA *ch, OBJ_DATA *obj)
 	|| (IS_SET(obj->uncomf, FOR_MAN) && ch->sex == SEX_MALE)
 	|| (IS_SET(obj->uncomf, FOR_WOMAN) && ch->sex == SEX_FEMALE)
 	|| (!IS_NPC(ch)
-	    && ((IS_SET(obj->uncomf, FOR_MAGE)              && ch->classid == CLASS_MAGE)
-            || (IS_SET(obj->uncomf, FOR_CLERIC)         && ch->classid == CLASS_CLERIC)
-            || (IS_SET(obj->uncomf, FOR_THIEF)          && ch->classid == CLASS_THIEF)
-            || (IS_SET(obj->uncomf, FOR_WARRIOR)        && ch->classid == CLASS_WARRIOR)
-            || (IS_SET(obj->uncomf, FOR_NECROMANCER)    && ch->classid == CLASS_NECROMANT)
-            || (IS_SET(obj->uncomf, FOR_PALADIN)        && ch->classid == CLASS_PALADIN)
-            || (IS_SET(obj->uncomf, FOR_NAZGUL)         && ch->classid == CLASS_NAZGUL)
-            || (IS_SET(obj->uncomf, FOR_DRUID)          && ch->classid == CLASS_DRUID)
-            || (IS_SET(obj->uncomf, FOR_RANGER)         && ch->classid == CLASS_RANGER)
-            || (IS_SET(obj->uncomf, FOR_ALCHEMIST)      && (ch->classid == CLASS_ALCHEMIST)
-            || (IS_SET(obj->uncomf, FOR_LYCANTHROPE)    && ch->classid == CLASS_LYCANTHROPE)
-            || (IS_SET(obj->uncomf, FOR_VAMPIRE)        && ch->classid == CLASS_VAMPIRE)
-            || (IS_SET(obj->uncomf, FOR_HUMAN)          && ch->race == RACE_HUMAN)
-            || (IS_SET(obj->uncomf, FOR_ELF)            && ch->race == RACE_ELF)
-            || (IS_SET(obj->uncomf, FOR_DWARF)          && ch->race == RACE_DWARF)
-            || (IS_SET(obj->uncomf, FOR_GIANT)          && ch->race == RACE_GIANT)
-            || (IS_SET(obj->uncomf, FOR_ORC)            && ch->race == RACE_ORC)
-            || (IS_SET(obj->uncomf, FOR_TROLL)          && ch->race == RACE_TROLL)
-            || (IS_SET(obj->uncomf, FOR_SNAKE)          && ch->race == RACE_SNAKE)
-            || (IS_SET(obj->uncomf, FOR_HOBBIT)         && ch->race == RACE_HOBBIT)
-            || (IS_SET(obj->uncomf, FOR_LYCANTHROPE)    && ch->race == RACE_LYCANTHROPE)
-            || (IS_SET(obj->uncomf, FOR_DROW)           && ch->race == RACE_DROW)
-            || (IS_SET(obj->uncomf, FOR_ZOMBIE)         && ch->race == RACE_ZOMBIE))
-			)
-		)){
-		return TRUE;
-	}
+	    && ((IS_SET(obj->uncomf, FOR_MAGE)
+		 && ch->class == CLASS_MAGE)
+		|| (IS_SET(obj->uncomf, FOR_CLERIC)
+		    && ch->class == CLASS_CLERIC)
+		|| (IS_SET(obj->uncomf, FOR_THIEF)
+		    && ch->class == CLASS_THIEF)
+		|| (IS_SET(obj->uncomf, FOR_WARRIOR)
+		    && ch->class == CLASS_WARRIOR)
+		|| (IS_SET(obj->uncomf, FOR_NECROMANCER)
+		    && ch->class == CLASS_NECROMANT)
+		|| (IS_SET(obj->uncomf, FOR_PALADIN)
+		    && ch->class == CLASS_PALADIN)
+		|| (IS_SET(obj->uncomf, FOR_NAZGUL)
+		    && ch->class == CLASS_NAZGUL)
+		|| (IS_SET(obj->uncomf, FOR_DRUID)
+		    && ch->class == CLASS_DRUID)
+		|| (IS_SET(obj->uncomf, FOR_RANGER)
+		    && ch->class == CLASS_RANGER)
+		|| (IS_SET(obj->uncomf, FOR_ALCHEMIST)
+		    && ch->class == CLASS_ALCHEMIST)
+		|| (IS_SET(obj->uncomf, FOR_LYCANTHROPE)
+		    && ch->class == CLASS_LYCANTHROPE)
+		
+		|| (IS_SET(obj->uncomf, FOR_VAMPIRE)
+		    && IS_VAMPIRE(ch))
+		|| (IS_SET(obj->uncomf, FOR_HUMAN)
+		    && ch->race == RACE_HUMAN)
+		|| (IS_SET(obj->uncomf, FOR_ELF)
+		    && ch->race == RACE_ELF)
+		|| (IS_SET(obj->uncomf, FOR_DWARF)
+		    && ch->race == RACE_DWARF)
+		|| (IS_SET(obj->uncomf, FOR_GIANT)
+		    && ch->race == RACE_GIANT)
+		|| (IS_SET(obj->uncomf, FOR_ORC)
+		    && ch->race == RACE_ORC)
+		|| (IS_SET(obj->uncomf, FOR_TROLL)
+		    && ch->race == RACE_TROLL)
+		|| (IS_SET(obj->uncomf, FOR_SNAKE)
+		    && ch->race == RACE_SNAKE)
+		|| (IS_SET(obj->uncomf, FOR_HOBBIT)
+		    && ch->race == RACE_HOBBIT)
+		|| (IS_SET(obj->uncomf, FOR_LYCANTHROPE)
+		    && ch->race == RACE_LYCANTHROPE)
+		|| (IS_SET(obj->uncomf, FOR_DROW)
+		    && ch->race == RACE_DROW)
+		|| (IS_SET(obj->uncomf, FOR_ZOMBIE)
+		    && ch->race == RACE_ZOMBIE))))
+		    {
+			return TRUE;
+		    }
 
     return FALSE;
 }
@@ -2425,37 +2482,59 @@ bool is_unusable(CHAR_DATA *ch, OBJ_DATA *obj)
 	|| (IS_SET(obj->unusable, FOR_MAN) && ch->sex == SEX_MALE)
 	|| (IS_SET(obj->unusable, FOR_WOMAN) && ch->sex == SEX_FEMALE)
 	|| (!IS_NPC(ch)
-	    && (
-            (IS_SET(obj->unusable, FOR_MAGE)            && ch->classid == CLASS_MAGE)
-            || (IS_SET(obj->unusable, FOR_CLERIC)       && ch->classid == CLASS_CLERIC)
-            || (IS_SET(obj->unusable, FOR_THIEF)        && ch->classid == CLASS_THIEF)
-            || (IS_SET(obj->unusable, FOR_WARRIOR)      && ch->classid == CLASS_WARRIOR)
-            || (IS_SET(obj->unusable, FOR_NECROMANCER)  && ch->classid == CLASS_NECROMANT)
-            || (IS_SET(obj->unusable, FOR_PALADIN)      && ch->classid == CLASS_PALADIN)
-            || (IS_SET(obj->unusable, FOR_NAZGUL)       && ch->classid == CLASS_NAZGUL)
-            || (IS_SET(obj->unusable, FOR_DRUID)        && ch->classid == CLASS_DRUID)
-            || (IS_SET(obj->unusable, FOR_RANGER)       && ch->classid == CLASS_RANGER)
-            || (IS_SET(obj->unusable, FOR_ALCHEMIST)    && ch->classid == CLASS_ALCHEMIST)
-            || (IS_SET(obj->unusable, FOR_LYCANTHROPE)  && ch->classid == CLASS_LYCANTHROPE)
-            || (IS_SET(obj->unusable, FOR_VAMPIRE)      && ch->classid == CLASS_VAMPIRE)
-            || (IS_SET(obj->unusable, FOR_HUMAN)        && ch->race == RACE_HUMAN)
-            || (IS_SET(obj->unusable, FOR_ELF)          && ch->race == RACE_ELF)
-            || (IS_SET(obj->unusable, FOR_DWARF)        && ch->race == RACE_DWARF)
-            || (IS_SET(obj->unusable, FOR_GIANT)        && ch->race == RACE_GIANT)
-            || (IS_SET(obj->unusable, FOR_ORC)  	    && ch->race == RACE_ORC)
-            || (IS_SET(obj->unusable, FOR_TROLL)        && ch->race == RACE_TROLL)
-            || (IS_SET(obj->unusable, FOR_SNAKE)        && ch->race == RACE_SNAKE)
-            || (IS_SET(obj->unusable, FOR_HOBBIT)	    && ch->race == RACE_HOBBIT)
-            || (IS_SET(obj->unusable, FOR_LYCANTHROPE)  && ch->race == RACE_LYCANTHROPE)
-            || (IS_SET(obj->unusable, FOR_DROW) 	    && ch->race == RACE_DROW)
-            || (IS_SET(obj->uncomf, FOR_ZOMBIE) 	    && ch->race == RACE_ZOMBIE)
-            || (IS_OBJ_STAT(obj, ITEM_BLESS)    	    && (ch->race == RACE_VAMPIRE || ch->race == RACE_ZOMBIE) )
-            )
-        )
+	    && ((IS_SET(obj->unusable, FOR_MAGE)
+		 && ch->class == CLASS_MAGE)
+		|| (IS_SET(obj->unusable, FOR_CLERIC)
+		    && ch->class == CLASS_CLERIC)
+		|| (IS_SET(obj->unusable, FOR_THIEF)
+		    && ch->class == CLASS_THIEF)
+		|| (IS_SET(obj->unusable, FOR_WARRIOR)
+		    && ch->class == CLASS_WARRIOR)
+		|| (IS_SET(obj->unusable, FOR_NECROMANCER)
+		    && ch->class == CLASS_NECROMANT)
+		|| (IS_SET(obj->unusable, FOR_PALADIN)
+		    && ch->class == CLASS_PALADIN)
+		|| (IS_SET(obj->unusable, FOR_NAZGUL)
+		    && ch->class == CLASS_NAZGUL)
+		|| (IS_SET(obj->unusable, FOR_DRUID)
+		    && ch->class == CLASS_DRUID)
+		|| (IS_SET(obj->unusable, FOR_RANGER)
+		    && ch->class == CLASS_RANGER)
+		|| (IS_SET(obj->unusable, FOR_ALCHEMIST)
+		    && ch->class == CLASS_ALCHEMIST)
+		|| (IS_SET(obj->unusable, FOR_LYCANTHROPE)
+		    && ch->class == CLASS_LYCANTHROPE)
+
+			|| (IS_SET(obj->unusable, FOR_VAMPIRE)
+		    && IS_VAMPIRE(ch))
+		|| (IS_SET(obj->unusable, FOR_HUMAN)
+		    && ch->race == RACE_HUMAN)
+		|| (IS_SET(obj->unusable, FOR_ELF)
+		    && ch->race == RACE_ELF)
+		|| (IS_SET(obj->unusable, FOR_DWARF)
+		    && ch->race == RACE_DWARF)
+		|| (IS_SET(obj->unusable, FOR_GIANT)
+		    && ch->race == RACE_GIANT)
+		|| (IS_SET(obj->unusable, FOR_ORC)
+		    && ch->race == RACE_ORC)
+		|| (IS_SET(obj->unusable, FOR_TROLL)
+		    && ch->race == RACE_TROLL)
+		|| (IS_SET(obj->unusable, FOR_SNAKE)
+		    && ch->race == RACE_SNAKE)
+		|| (IS_SET(obj->unusable, FOR_HOBBIT)
+		    && ch->race == RACE_HOBBIT)
+		|| (IS_SET(obj->unusable, FOR_LYCANTHROPE)
+		    && ch->race == RACE_LYCANTHROPE)
+		|| (IS_SET(obj->unusable, FOR_DROW)
+		    && ch->race == RACE_DROW)
+		|| (IS_SET(obj->unusable, FOR_ZOMBIE)
+		    && ch->race == RACE_ZOMBIE)
+		|| (IS_OBJ_STAT(obj, ITEM_BLESS)
+		    && (IS_VAMPIRE(ch) || ch->race == RACE_ZOMBIE) )))
 		    || (is_nopk(ch) && is_limit(obj) != -1))
 		    return TRUE;
     else
-	return FALSE;               
+	return FALSE;
 }
 
 bool drop_bad_obj(CHAR_DATA *ch, OBJ_DATA *obj)
@@ -2896,7 +2975,7 @@ void extract_char(CHAR_DATA *ch, bool fPull)
     }
 
 
-	if (!IS_NPC(ch) && (ch->pcdata->temp_RIP > 1))		   
+	if (!IS_NPC(ch) && (ch->pcdata->temp_RIP > 1))
 	{
 		ch->pcdata->temp_RIP = 0;
 	}
@@ -2905,8 +2984,12 @@ void extract_char(CHAR_DATA *ch, bool fPull)
 	    for (obj = ch->carrying; obj != NULL; obj = obj_next)
     	{
 			obj_next = obj->next_content;
-			extract_obj(obj, TRUE, FALSE);
+			if (IS_SET(obj->extra_flags, ITEM_ROT_DEATH) ||
+                IS_SET(obj->extra_flags, ITEM_INVENTORY) /*||
+                (obj->wear_loc == WEAR_FLOAT || !IS_NULLSTR(obj->owner))*/)
+			  extract_obj(obj, TRUE, FALSE);
     	}
+
 	}
 
 
@@ -2916,7 +2999,7 @@ void extract_char(CHAR_DATA *ch, bool fPull)
 	ch->hit = 1;
 	ch->position = POS_RESTING;
 	update_pos(ch);
-	
+
 	if (ch->in_room != NULL)
 	    char_from_room(ch);
 
@@ -2932,7 +3015,7 @@ void extract_char(CHAR_DATA *ch, bool fPull)
     if (ch->mount && ch->mount->mount == ch)
     {
 	ch->mount->mount = NULL;
-	
+
 	if (ch->mount->riding)
 	{
 	    act("Ты падаешь с $N1!", ch->mount, NULL, ch, TO_CHAR);
@@ -3021,7 +3104,7 @@ CHAR_DATA *get_char_room(CHAR_DATA *ch, ROOM_INDEX_DATA *room, char *argument, b
 	}
     }
 
-    /* Mob progs fix 
+    /* Mob progs fix
      if (ch && IS_NPC(ch) && mob_holylight)
      ch = NULL;     */
 
@@ -3118,7 +3201,7 @@ CHAR_DATA *get_char_world(CHAR_DATA *ch, char *argument)
     number = number_argument(argument, arg);
     count = count1 = 0;
 
-    /* Mob progs fix 
+    /* Mob progs fix
      if (ch && IS_NPC(ch) && mob_holylight)
      ch = NULL;     */
 
@@ -3170,6 +3253,24 @@ OBJ_DATA *get_obj_type(OBJ_INDEX_DATA *pObjIndex)
     {
 	if (obj->pIndexData == pObjIndex)
 	    return obj;
+    }
+
+    return NULL;
+}
+
+/* Не прошло и 20 лет (прошло) как фиксим баг с фантомными нерепопами некоторых вещей в контейнерах 20220201
+ * Используем теперь в reset_room() эту функцию вместо get_obj_type()
+ */
+OBJ_DATA *get_obj_room(OBJ_INDEX_DATA *pObjIndex, ROOM_INDEX_DATA *pRoom)
+{
+    OBJ_DATA *obj;
+
+    for (obj = object_list; obj != NULL; obj = obj->next)
+    {
+	if (obj->pIndexData == pObjIndex)
+	    if (obj->in_room == pRoom || (obj->carried_by && obj->carried_by->in_room == pRoom) ||
+		(obj->in_obj && obj->in_obj->in_room == pRoom))
+		return obj;
     }
 
     return NULL;
@@ -3361,7 +3462,7 @@ OBJ_DATA *get_obj_here(CHAR_DATA *ch, ROOM_INDEX_DATA *room, char *argument)
 	    {
 		count_global = FALSE;
 		return obj;
-	    }	
+	    }
 	}
 	if ((obj = get_obj_carry(ch, argument, ch)) != NULL)
 	{
@@ -3667,14 +3768,17 @@ bool is_room_owner(CHAR_DATA *ch, ROOM_INDEX_DATA *room)
 {
 	char buf[MAX_STRING_LENGTH];
     if (room->owner == NULL || room->owner[0] == '\0')
+	{
 	return TRUE;
-
+	}
     if ( IS_IMMORTAL(ch))
+	{
 	return TRUE;
-
+	}
     if (ch->desc != NULL && ch->desc->original != NULL)
+	{
 	return FALSE;
-
+	}
 	sprintf(buf, "%lu", ch->id);
     return is_name(buf, room->owner);
 
@@ -3724,7 +3828,7 @@ bool check_guild(CHAR_DATA *ch, ROOM_INDEX_DATA *to_room)
 	    {
 		if (to_room->vnum == class_table[iClass].guild[iGuild])
 		{
-		    if (iClass != ch->classid)
+		    if (iClass != ch->class)
 			can = FALSE;
 		    else
 		    {
@@ -3754,7 +3858,7 @@ bool can_see_room(CHAR_DATA *ch, ROOM_INDEX_DATA *pRoomIndex)
     if (IS_SWITCHED(ch) && !can_see_room(ch->desc->original, pRoomIndex))
         return FALSE;
 
-    if (pRoomIndex->min_level >= LEVEL_IMMORTAL && get_trust(ch) < pRoomIndex->min_level)	
+    if (pRoomIndex->min_level >= LEVEL_IMMORTAL && get_trust(ch) < pRoomIndex->min_level)
 	return FALSE;
 
     if (IS_IMMORTAL(ch))
@@ -3792,7 +3896,7 @@ bool can_see(CHAR_DATA *ch, CHAR_DATA *victim)
            return FALSE;
        else
            return TRUE;
-    }	
+    }
 
     if (ch == victim)
 	return TRUE;
@@ -3818,7 +3922,7 @@ bool can_see(CHAR_DATA *ch, CHAR_DATA *victim)
 	&& victim->master != ch)
 	return FALSE;
 
-    if(is_affected(ch, gsn_prayer) && (victim->classid == CLASS_VAMPIRE || victim->classid == CLASS_NAZGUL))
+    if(is_affected(ch, gsn_prayer) && (victim->class == CLASS_VAMPIRE || victim->class == CLASS_NAZGUL))
 	return TRUE;
 
     if (IS_AFFECTED(ch, AFF_BLIND))
@@ -3879,7 +3983,7 @@ bool can_see_obj(CHAR_DATA *ch, OBJ_DATA *obj)
 	return FALSE;
     }
 
-    if (obj->pIndexData->vnum == OBJ_VNUM_SOUL && ch->classid != CLASS_NECROMANT)
+    if (obj->pIndexData->vnum == OBJ_VNUM_SOUL && ch->class != CLASS_NECROMANT)
 	return FALSE;
 
 
@@ -4226,7 +4330,7 @@ void all_colour(CHAR_DATA *ch, char *argument)
     ch->pcdata->fight_thit[0]	= bright;
     ch->pcdata->fight_skill[0]	= bright;
 
-    sprintf(buf, "Все цветовые параметры установлены в %s.\n\r", buf2);
+    snprintf(buf, 100, "Все цветовые параметры установлены в %s.\n\r", buf2);
     send_to_char(buf, ch);
 #endif
 
@@ -4272,30 +4376,8 @@ bool is_animal(CHAR_DATA *victim)
     if (victim == NULL || !IS_NPC(victim))
 	return FALSE;
 
-    if (IS_SET(victim->act, ACT_ANIMAL))
+    if (IS_SET(victim->act, ACT_ANIMAL) || IS_SET(race_table[victim->race].act, ACT_ANIMAL))
 	return TRUE;
-
-    switch (victim->race)
-    {
-    case 12:				/* bat		*/
-    case 13:				/* bear		*/
-    case 14:				/* cat		*/
-    case 15:				/* centipede	*/
-    case 16:				/* dog		*/
-    case 19:				/* fido		*/
-    case 20:				/* fox		*/
-    case 23:				/* lizard	*/
-    case 25:				/* pig		*/
-    case 26:				/* rabbit	*/
-    case 28:				/* song bird	*/
-    case 29:				/* water fowl	*/
-    case 30:				/* wolf		*/
-    case 31:                            /* wyvern 	*/
-    case 36:                            /* horse 	*/
-    case 55:				/* bird		*/
-    case 57:				/* griffon	*/
-	return TRUE;
-    }
 
     return FALSE;
 }
@@ -4459,7 +4541,7 @@ void teleport_curse(CHAR_DATA *ch)
     if (ch->in_room != NULL && IS_SET(ch->in_room->room_flags, ROOM_NOGATE))
 	return;
 
-    room = get_random_room(ch);
+    room = get_random_room(ch, -1);
 
     send_to_char("Тебя телепортировали!\n\r", ch);
     act("$n внезапно возникает из пустоты.", LIST_FIRST(&room->people), NULL, NULL, TO_ALL);
@@ -4503,14 +4585,16 @@ void add_track(CHAR_DATA *ch, int direction)
 
 long free_space()
 {
-
+#if defined(__CYGWIN32__)
+    return MIN_FREE_SPACE + 1;
+#else
     struct statfs fs;
 
     if (statfs(".", &fs) != 0)
 	return -1;
 
     return fs.f_bavail;
-
+#endif
 }
 
 CHAR_DATA *get_master(CHAR_DATA *ch)
@@ -4604,13 +4688,19 @@ void affect_remove_room(ROOM_INDEX_DATA *room, AFFECT_DATA *paf)
 }
 
 /* random room generation procedure */
-ROOM_INDEX_DATA  *get_random_room(CHAR_DATA *ch)
+ROOM_INDEX_DATA  *get_random_room(CHAR_DATA *ch, int area_vnum)
 {
     ROOM_INDEX_DATA *room;
+    AREA_DATA *pArea;
+    char trycount;
+    const char maxtry = 20;
 
-    for (; ;)
+    for (trycount = 0; trycount < maxtry; trycount++)
     {
-	room = get_room_index(number_range(0, MAX_VNUM));
+	if ((area_vnum != -1) && (pArea = get_area_data(area_vnum)))
+		room = get_room_index(number_range(pArea->min_vnum, pArea->max_vnum));
+	else
+		room = get_room_index(number_range(0, area_last->max_vnum));
 	if (room)
 	{
 	    if (can_see_room(ch, room)
@@ -4622,11 +4712,11 @@ ROOM_INDEX_DATA  *get_random_room(CHAR_DATA *ch)
 		&& !IS_SET(room->room_flags, ROOM_NOFLY_DT)
 		&& (IS_NPC(ch) || IS_SET(ch->act, ACT_AGGRESSIVE)
 		    || !IS_SET(room->room_flags, ROOM_LAW)))
-	    {
 		break;
-	    }
 	}
     }
+    if (trycount == maxtry)
+	room = ch->in_room;
 
     return room;
 }
@@ -4711,13 +4801,13 @@ int URANGE(int a, int b, int c)
 
 bool check_class_weapon(CHAR_DATA *ch, OBJ_DATA *prim, OBJ_DATA *sec)
 {
-    if (ch->classid == CLASS_WARRIOR)
+    if (ch->class == CLASS_WARRIOR)
 	return TRUE;
 
     if (prim->value[0] != sec->value[0])
 	return FALSE;
 
-    switch (ch->classid)
+    switch (ch->class)
     {
     case CLASS_THIEF:
 	return (prim->value[0] == WEAPON_DAGGER);
@@ -4749,7 +4839,7 @@ bool check_wield_weight(CHAR_DATA *ch, OBJ_DATA *wield, bool secondary)
 
     if (secondary)
     {
-	mult = ch->classid == CLASS_WARRIOR ? 5 : 1;
+	mult = ch->class == CLASS_WARRIOR ? 5 : 1;
 
 	if ((skill = get_skill(ch, gsn_secondary_mastery)) > 0)
 	    mult += skill/20;
@@ -4810,7 +4900,8 @@ char *get_align(CHAR_DATA *gch, CHAR_DATA *ch)
     }
 }
 
-bool is_nopk(CHAR_DATA *ch){
+bool is_nopk(CHAR_DATA *ch)
+{
     if (!ch)
 	return FALSE;
 
@@ -4822,7 +4913,7 @@ bool is_nopk(CHAR_DATA *ch){
 
     if (IS_SET(ch->act, PLR_NOPK))
 	return TRUE;
-    else 
+    else
 	return FALSE;
 }
 
@@ -4836,11 +4927,16 @@ bool check_charmees(CHAR_DATA *ch, CHAR_DATA *victim)
     return FALSE;
 }
 
-void check_light_status(CHAR_DATA *ch){
+void check_light_status(CHAR_DATA *ch)
+{
     OBJ_DATA *obj;
 
-    if (ch->in_room  && (obj = get_eq_char(ch, WEAR_LIGHT)) != NULL  && obj->item_type == ITEM_LIGHT && obj->value[2] != 0){
-		++ch->in_room->light;
+    if (ch->in_room
+	&& (obj = get_eq_char(ch, WEAR_LIGHT)) != NULL
+	&& obj->item_type == ITEM_LIGHT
+	&& obj->value[2] != 0)
+    {
+	++ch->in_room->light;
     }
 }
 
@@ -4850,7 +4946,7 @@ bool has_trigger(PROG_LIST *target, int trig, int64_t when)
 
     for(list = target; list != NULL; list = list->next)
         if (list->trig_type == trig && IS_SET(list->trig_flags, when))
-            return TRUE;    
+            return TRUE;
 
     return FALSE;
 }

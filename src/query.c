@@ -1,6 +1,8 @@
 /**************************************************************************
 ***************************************************************************/
 
+//static char const rcsid[] =
+    //"$Id: query.c,v 1.1.2.4 2007/09/05 04:49:00 Shagrad Exp $";
 
 
 #include <stdio.h>
@@ -18,9 +20,10 @@ void load_query(void)
 {
     FILE *fpquery;
 
-    if ((fpquery = file_open(QUERY_FILE, "r")) == NULL){
-		_perror(QUERY_FILE);
-		exit(1);
+    if ((fpquery = file_open(QUERY_FILE, "r")) == NULL)
+    {
+	_perror(QUERY_FILE);
+	exit(1);
     }
 
     for (; ;)
@@ -186,7 +189,7 @@ bool check_query_obj(QUERY_DATA *query, OBJ_INDEX_DATA *obj)
     int par1 = 0, par2 = 0, tpar = 0, wpar = 0;
     AFFECT_DATA *paf;
 
-    if (query->text == '\0')
+    if (query->text == NULL)
 	return FALSE;
 
     code = query->text;
@@ -310,29 +313,43 @@ bool check_query_obj(QUERY_DATA *query, OBJ_INDEX_DATA *obj)
 			par1 = obj->cost;
 		    if (!str_prefix(arg2,"condition"))
 			par1 = obj->condition;
-		break;
+		    break;
 		case 'L':
 		    if (!str_prefix(arg2,"level"))
 			par1 = obj->level;
-		break;
+		    break;
 		case 'M':
 		    if (!str_prefix(arg2,"material"))
 			spar1 = obj->material;
-		break;
+		    break;
 		case 'T':
 		    if (!str_prefix(arg2,"type"))			
 			spar1 = flag_string(type_flags, obj->item_type, FALSE);
-		break;
+		    break;
 		case 'V':
 		    if (!str_prefix(arg2,"vnum"))			
 			par1 = obj->vnum;
-		break;
+		    if (!str_prefix(arg2,"value0"))			
+			par1 = obj->value[0];
+		    if (!str_prefix(arg2,"value1"))			
+			par1 = obj->value[1];
+		    if (!str_prefix(arg2,"value2"))			
+			par1 = obj->value[2];
+		    if (!str_prefix(arg2,"value3"))			
+			par1 = obj->value[3];
+		    if (!str_prefix(arg2,"value4"))			
+			par1 = obj->value[4];
+		    break;
 		case 'W':
 		    if (!str_prefix(arg2,"weight"))
 			par1 = obj->weight;
 		    if (!str_prefix(arg2,"wear"))			
 			spar1 = flag_string(wear_flags, obj->wear_flags, FALSE);
-		break;
+		    break;
+		case 'E':
+		    if (!str_prefix(arg2,"extra"))			
+			spar1 = flag_string(extra_flags, obj->extra_flags, FALSE);
+		    break;
 	    }
 	}
 
@@ -377,7 +394,7 @@ bool check_query_mob(QUERY_DATA *query, MOB_INDEX_DATA *mob)
 {   
     bool check = FALSE;
 
-    if (query->text == '\0')
+    if (query->text == NULL)
 	return FALSE;
     
     return check;

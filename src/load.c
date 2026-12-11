@@ -4,15 +4,19 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-
+#ifndef WIN32
 #include <dlfcn.h>
-
+#endif
 
 #include "merc.h"
 #include "recycle.h"
 
+#ifdef __CYGWIN32__
+#include "cygwin.h"
+#endif
 
-
+//static char const rcsid[] =
+    //"$Id: load.c,v 1.32.2.12 2008/06/18 04:56:42 Shagrad Exp $";
 
 bool skills_changed = FALSE;
 bool groups_changed;
@@ -85,7 +89,7 @@ SPELL_FUN *spellfun_lookup(char *name);
 void load_races();
 static int save_races(CHAR_DATA *ch);
 void fread_race(FILE *fp, struct race_type *race);
-void fread_class(FILE *fp, struct class_type *classid, int cnum);
+void fread_class(FILE *fp, struct class_type *class, int cnum);
 void fread_group(FILE *fp, struct group_type *gr);
 void fread_moon(FILE *fp, struct moon_type *moon);
 int16_t *gsn_lookup(char *name);
@@ -1193,13 +1197,13 @@ void fread_race(FILE *fp, struct race_type *race)
 	    {
 		char *sclass = fread_word(fp);
 		int mult = fread_number(fp);
-		int classid;
+		int class;
 
 		fMatch = TRUE;
-		if ((classid = class_lookup(sclass)) == -1)
+		if ((class = class_lookup(sclass)) == -1)
 		    bugf("Unknown class '%s'.", sclass);
 		else
-		    race->class_mult[classid] = mult;
+		    race->class_mult[class] = mult;
 	    }
 	    break;
 
@@ -1310,7 +1314,7 @@ void fread_race(FILE *fp, struct race_type *race)
 void load_classes()
 {
     FILE *fpList, *fp;
-    char classid[MAX_STRING_LENGTH];
+    char class[MAX_STRING_LENGTH];
     struct class_type *ct;
     int i;
 
@@ -1336,13 +1340,13 @@ void load_classes()
 
     for (i = 0; i < max_classes; i++)
     {
-	strlcpy(classid, CLASSES_DIR, MAX_STRING_LENGTH);
-	strlcat(classid, fread_word(fpList), MAX_STRING_LENGTH);
+	strlcpy(class, CLASSES_DIR, MAX_STRING_LENGTH);
+	strlcat(class, fread_word(fpList), MAX_STRING_LENGTH);
 
-	if ((fp = fopen(classid, "r")) == NULL)
+	if ((fp = fopen(class, "r")) == NULL)
 	{
-	    _perror(classid);
-	    bugf("Can not open %s.", classid);
+	    _perror(class);
+	    bugf("Can not open %s.", class);
 	    exit(0);
 	}
 
@@ -1354,28 +1358,28 @@ void load_classes()
     }
 }
 
-void fread_class(FILE *fp, struct class_type *classid, int cnum)
+void fread_class(FILE *fp, struct class_type *class, int cnum)
 {
     char *word;
     bool fMatch;
     int i;
 
-	classid->filename	  = str_dup("");
-	classid->name           = str_dup("");
-	classid->who_name       = str_dup("");
-	classid->attr_prime     = 0;
-	classid->attr_secondary = 0;
-	classid->weapon         = 0;
-	classid->skill_adept    = 75;
-	classid->thac0_00       = 0;
-	classid->thac0_32       = 0;
-	classid->hp_min         = 0;
-	classid->hp_max         = 0;
-	classid->fMana          = 0;
-	classid->valid_align    = 0;
-	classid->base_group     = str_dup("");
-	classid->default_group  = str_dup("");
-	classid->changed	  = FALSE;
+    class->filename	  = str_dup("");
+    class->name           = str_dup("");
+    class->who_name       = str_dup("");
+    class->attr_prime     = 0;
+    class->attr_secondary = 0;
+    class->weapon         = 0;
+    class->skill_adept    = 75;
+    class->thac0_00       = 0;
+    class->thac0_32       = 0;
+    class->hp_min         = 0;
+    class->hp_max         = 0;
+    class->fMana          = 0;
+    class->valid_align    = 0;
+    class->base_group     = str_dup("");
+    class->default_group  = str_dup("");
+    class->changed	  = FALSE;
 
     for (i = 0; i < max_skills; i++)
     {
@@ -1388,7 +1392,7 @@ void fread_class(FILE *fp, struct class_type *classid, int cnum)
 	group_table[i].rating[cnum] = -1;
 
     for (i = 0; i < MAX_PC_RACE; i++)
-		classid->guild[i] = 0;
+	class->guild[i] = 0;
 
     for (;;)
     {
@@ -1404,15 +1408,15 @@ void fread_class(FILE *fp, struct class_type *classid, int cnum)
 	    break;
 
 	case 'A':
-	    FKEY("Align", align_flags, classid->valid_align, "align");
+	    FKEY("Align", align_flags, class->valid_align, "align");
 	    break;
 
 	case 'B':
-	    SKEY("BaseGroup", classid->base_group);
+	    SKEY("BaseGroup", class->base_group);
 	    break;
 
 	case 'D':
-	    SKEY("DefaultGroup", classid->default_group);
+	    SKEY("DefaultGroup", class->default_group);
 	    break;
 
 	case 'E':
@@ -1421,7 +1425,7 @@ void fread_class(FILE *fp, struct class_type *classid, int cnum)
 	    break;
 
 	case 'F':
-	    SKEY("Filename", classid->filename);
+	    SKEY("Filename", class->filename);
 	    if (!str_cmp(word, "FTitle"))
 	    {
 		int level = fread_number(fp);
@@ -1448,22 +1452,22 @@ void fread_class(FILE *fp, struct class_type *classid, int cnum)
 		    group_table[grnum].rating[cnum] = rating;
 		else
 		    bugf("Fread_class '%s': unknown group '%s'.",
-				 classid->filename, group);
+			 class->filename, group);
 	    }
 	    if (!str_cmp(word, "Guilds"))
 	    {
 		int i;
 
 		fMatch = TRUE;
-		for (i = 0; i < MAX_PC_RACE; i++)
-			classid->guild[i] = fread_number(fp);
+		for (i = 0; i < MAX_CLASS; i++)
+		    class->guild[i] = fread_number(fp);
 	    }
 	    break;
 
 	case 'M':
-	    FKEY("MagicUser", magic_class_flags, classid->fMana, "attribute");
-	    KEY("MaxHP", classid->hp_max, fread_number(fp));
-	    KEY("MinHP", classid->hp_min, fread_number(fp));
+	    FKEY("MagicUser", magic_class_flags, class->fMana, "attribute");
+	    KEY("MaxHP", class->hp_max, fread_number(fp));
+	    KEY("MinHP", class->hp_min, fread_number(fp));
 	    if (!str_cmp(word, "MTitle"))
 	    {
 		int level = fread_number(fp);
@@ -1479,16 +1483,16 @@ void fread_class(FILE *fp, struct class_type *classid, int cnum)
 	    break;
 
 	case 'N':
-	    SKEY("Name", classid->name);
+	    SKEY("Name", class->name);
 	    break;
 
 	case 'P':
-	    FKEY("Primary", attr_flags, classid->attr_prime, "attribute");
+	    FKEY("Primary", attr_flags, class->attr_prime, "attribute");
 	    break;
 
 	case 'S':
-	    FKEY("Secondary", attr_flags, classid->attr_secondary, "attribute");
-	    KEY("SkillAdept", classid->skill_adept, fread_number(fp));
+	    FKEY("Secondary", attr_flags, class->attr_secondary, "attribute");
+	    KEY("SkillAdept", class->skill_adept, fread_number(fp));
 	    if (!str_cmp(word, "Skill"))
 	    {
 		int level = fread_number(fp);
@@ -1516,14 +1520,14 @@ void fread_class(FILE *fp, struct class_type *classid, int cnum)
 	    if (!str_cmp(word, "THAC0"))
 	    {
 		fMatch = TRUE;
-			classid->thac0_00 = fread_number(fp);
-			classid->thac0_32 = fread_number(fp);
+		class->thac0_00 = fread_number(fp);
+		class->thac0_32 = fread_number(fp);
 	    }
 	    break;
 
 	case 'W':
-	    SKEY("WName", classid->who_name);
-	    FKEY("Weapon", weapon_class, classid->weapon, "weapon");
+	    SKEY("WName", class->who_name);
+	    FKEY("Weapon", weapon_class, class->weapon, "weapon");
 	    break;
 	}
 
@@ -1963,7 +1967,7 @@ void save_skills()
 
 const char *spellname_lookup(SPELL_FUN *fun)
 {
-
+#ifndef __CYGWIN32__
     Dl_info info;
 
     if (dladdr(fun, &info) == 0)
@@ -1980,12 +1984,23 @@ const char *spellname_lookup(SPELL_FUN *fun)
     }
 
     return info.dli_sname;
+#else
+    int i;
 
+    for (i = 0; spell_table[i].fun != NULL; i++)
+	if (fun == spell_table[i].fun)
+	{
+	    return spell_table[i].name;
+	}
+
+    bugf("spellname_lookup(): unknown fun.");
+    return NULL;
+#endif
 }
 
 SPELL_FUN *spellfun_lookup(char *name)
 {
-
+#ifndef __CYGWIN32__
     SPELL_FUN *fun;
 
     fun = (SPELL_FUN *)dlsym(NULL, name);
@@ -1993,12 +2008,23 @@ SPELL_FUN *spellfun_lookup(char *name)
 	bugf("spellfun_lookup(): spellfun '%s' unknown.", name);
 
     return fun;
+#else
+    int i;
 
+    for (i = 0; spell_table[i].fun; i++)
+    {
+	if (!str_cmp(spell_table[i].name, name))	
+	    return spell_table[i].fun;
+    }
+    
+    bugf("spellfun_lookup(): spellfun '%s' unknown.", name);
+    return NULL;
+#endif
 }
 
 int16_t *gsn_lookup(char *name)
 {
-
+#ifndef __CYGWIN32__
     int16_t *gsn;
 
     gsn = (int16_t *)dlsym(NULL, name);
@@ -2006,12 +2032,23 @@ int16_t *gsn_lookup(char *name)
 	bugf("gsn_lookup(): gsn '%s' unknown.", name);
 
     return gsn;
+#else
+    int i;
 
+    for (i = 0; gsn_table[i].gsn; i++)
+    {
+	if (!str_cmp(gsn_table[i].name, name))
+	    return gsn_table[i].gsn;
+    }
+    
+    bugf("gsn_lookup(): gsn '%s' unknown.", name);
+    return NULL;
+#endif
 }
 
 char *gsn_name_lookup(int16_t *gsn)
 {
-
+#ifndef __CYGWIN32__
     Dl_info info;
 
     if (dladdr(gsn, &info) == 0)
@@ -2028,7 +2065,16 @@ char *gsn_name_lookup(int16_t *gsn)
     }
 
     return (char *)info.dli_sname;
+#else
+    int i;
 
+    for (i = 0; gsn_table[i].gsn; i++)
+	if (gsn == gsn_table[i].gsn)
+	    return gsn_table[i].name;
+
+    bugf("gsn_name_lookup(): unknown gsn.");
+    return NULL;
+#endif
 }
 
 void do_rasave(CHAR_DATA *ch, char *argument)

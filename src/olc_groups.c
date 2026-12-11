@@ -7,16 +7,17 @@
 #include "merc.h"
 #include "olc.h"
 
-
+//static char const rcsid[] = 
+   // "$Id: olc_groups.c,v 1.1.2.2 2009/01/21 10:38:49 sasha Exp $";
 
 bool gredit(CHAR_DATA *ch, char *argument)
 {
     int i;
     char arg[MAX_STRING_LENGTH];
     char cmd[MAX_STRING_LENGTH];
-    struct group_type *pgroup;
+    struct group_type; /**pgroup;*/
 
-    EDIT_GROUP(ch, pgroup);
+    //EDIT_GROUP(ch, pgroup);
     smash_tilde(argument);
     strcpy(arg, argument);
     argument = one_argument(argument, cmd);
@@ -251,6 +252,7 @@ bool gredit_delete(CHAR_DATA *ch, char *argument)
 	    pgroup->spells[i] = str_dup("");
 	    send_to_char("Delete group or spell.\n\r", ch);
 	    return TRUE;
+	    break;
 	} 
 
     send_to_char("Unknown group or spell.\n\r", ch);

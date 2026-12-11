@@ -91,6 +91,7 @@ DECLARE_DO_FUN(	do_mpflee	);
 DECLARE_DO_FUN(	do_mpotransfer	);
 DECLARE_DO_FUN(	do_mpremove	);
 DECLARE_DO_FUN(	do_mpsetskill	);
+DECLARE_DO_FUN(	do_mpimproveobj	);
 DECLARE_DO_FUN(	do_mprestore	);
 DECLARE_DO_FUN(	do_mpdoor	);
 DECLARE_DO_FUN(	do_mplog	);

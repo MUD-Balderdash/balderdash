@@ -35,6 +35,8 @@
 #include "magic.h"
 #include "recycle.h"
 
+//static char const rcsid[] =
+   // "$Id: magic2.c,v 1.105.2.82 2013/12/29 16:33:50 mud Exp $";
 
 int	find_door	args((CHAR_DATA *ch, char *arg));
 bool 	charm(CHAR_DATA *ch, CHAR_DATA *victim, int level, int sn);
@@ -42,9 +44,11 @@ bool 	check_disallow(char *command);
 
 void check_undead(CHAR_DATA *ch, OBJ_DATA *portal)
 {
-    if ((!IS_NPC(ch) && (ch->classid == CLASS_NECROMANT || ch->classid == CLASS_VAMPIRE)) || (IS_NPC(ch) && IS_UNDEAD(ch))){
-	    SET_BIT(portal->value[2], GATE_UNDEAD);
-	    SET_BIT(portal->extra_flags, ITEM_EVIL|ITEM_DARK);
+    if ((!IS_NPC(ch) && (ch->class == CLASS_NECROMANT || ch->class == CLASS_VAMPIRE))
+	|| (IS_NPC(ch) && IS_UNDEAD(ch)))
+    {
+	SET_BIT(portal->value[2], GATE_UNDEAD);
+	SET_BIT(portal->extra_flags, ITEM_EVIL|ITEM_DARK);
     }
 }
 
@@ -567,7 +571,7 @@ OBJ_DATA *get_hold_meat(CHAR_DATA *ch)
 
     return obj;
 }
-bool spell_power_kill(int sn, int level, CHAR_DATA *ch, void *vo , int target)
+bool spell_power_word_kill(int sn, int level, CHAR_DATA *ch, void *vo , int target)
 {
     OBJ_DATA *obj;
     CHAR_DATA *victim = (CHAR_DATA *) vo;
@@ -598,7 +602,7 @@ bool spell_power_kill(int sn, int level, CHAR_DATA *ch, void *vo , int target)
     act("{RПоток {DТЬМЫ{R, вырывающийся из пальца $N1, окружает тебя!{x",
 	victim, NULL, ch, TO_CHAR);
 
-    chance  = get_skill(ch, gsn_power_kill);
+    chance  = get_skill(ch, gsn_power_word_kill);
     chance += level - victim->level;
     chance += 2 * (get_curr_stat(ch, STAT_WIS)
 		   - get_curr_stat(victim, STAT_WIS));
@@ -1010,6 +1014,8 @@ bool spell_fire_shield(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     if (is_replace(sn, level, victim))
 	affect_strip(victim, sn);
 
+/* Эл.щиты есть на шмоте, и это ограничение обходится временным снятием шмота со щитом
+   а потом одеванием его обратно. Избавим игроков от лишних переодевашек 20220210
     if (IS_AFFECTED(victim, AFF_HOLY_SHIELD)
 	|| IS_AFFECTED(victim, AFF_FIRE_SHIELD)
 	|| IS_AFFECTED(victim, AFF_ICE_SHIELD)
@@ -1024,6 +1030,7 @@ bool spell_fire_shield(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 
 	return FALSE;
     }
+*/
 
     af.where     = TO_AFFECTS;
     af.type      = sn;
@@ -1055,6 +1062,8 @@ bool spell_ice_shield(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     if (is_replace(sn, level, victim))
 	affect_strip(victim, sn);
 
+/* Эл.щиты есть на шмоте, и это ограничение обходится временным снятием шмота со щитом
+   а потом одеванием его обратно. Избавим игроков от лишних переодевашек 20220210
     if (IS_AFFECTED(victim, AFF_HOLY_SHIELD)
 	|| IS_AFFECTED(victim, AFF_FIRE_SHIELD)
 	|| IS_AFFECTED(victim, AFF_ICE_SHIELD)
@@ -1067,6 +1076,7 @@ bool spell_ice_shield(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 		ch, NULL, victim, TO_CHAR);
 	return FALSE;
     }
+*/
 
     af.where     = TO_AFFECTS;
     af.type      = sn;
@@ -1099,18 +1109,21 @@ bool spell_coniferous_shield(int sn, int level, CHAR_DATA *ch, void *vo, int tar
     if (is_replace(sn, level, victim))
 	affect_strip(victim, sn);
 
+/* Эл.щиты есть на шмоте, и это ограничение обходится временным снятием шмота со щитом
+   а потом одеванием его обратно. Избавим игроков от лишних переодевашек 20220210
     if (IS_AFFECTED(victim, AFF_HOLY_SHIELD)
 	|| IS_AFFECTED(victim, AFF_FIRE_SHIELD)
 	|| IS_AFFECTED(victim, AFF_ICE_SHIELD)
 	|| IS_AFFECTED(victim, AFF_CONIFEROUS_SHIELD))
     {
 	if (victim == ch)
-	    send_to_char("Ты и так под защитой щита.\n\r", ch);
+	    send_to_char("Ты и так под защитой элементального щита.\n\r", ch);
 	else
 	    act("$N и так под защитой щита.",
 		ch, NULL, victim, TO_CHAR);
 	return FALSE;
     }
+*/
 
     af.where     = TO_AFFECTS;
     af.type      = sn;
@@ -1212,7 +1225,7 @@ bool spell_detect_animal(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 bool check_druid_spell(CHAR_DATA *ch, CHAR_DATA *victim)
 {
     return ((victim != ch) &&
-	    ((!IS_NPC(victim) && victim->classid != CLASS_RANGER && victim->classid != CLASS_DRUID) ||
+	    ((!IS_NPC(victim) && victim->class != CLASS_RANGER && victim->class != CLASS_DRUID) ||
 	     (IS_NPC(victim)&&((victim->master == NULL)||(victim->master != ch)))));
 }
 
@@ -1963,7 +1976,7 @@ bool spell_earthmaw(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     /* хоббит - это не только ценная шкурка...  8)) */
     chance += 2 * (SIZE_MEDIUM - victim->size);
 
-    switch(victim->classid)
+    switch(victim->class)
     {
     case CLASS_WARRIOR:
     case CLASS_THIEF:
@@ -2723,7 +2736,7 @@ bool spell_wind_of_death(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 	    return FALSE;
 	}
 
-	if ((!IS_NPC(victim) && victim->classid != CLASS_NECROMANT)
+	if ((!IS_NPC(victim) && victim->class != CLASS_NECROMANT)
 	    || (IS_NPC(victim) && victim->pIndexData->vnum != MOB_VNUM_ZOMBIE))
 	{
 	    send_to_char("Ты можешь вдыхать энергию души только в некромантов "
@@ -2746,7 +2759,7 @@ bool spell_wind_of_death(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     return TRUE;
 }
 
-bool spell_aura_of_dust(int sn, int level, CHAR_DATA *ch, void *vo, int target)
+bool spell_dust_aura(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 {
     OBJ_DATA *obj;
     AFFECT_DATA af;
@@ -3096,7 +3109,7 @@ bool spell_dead_warrior(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 }
 
 
-bool spell_protection_light(int sn, int level, CHAR_DATA *ch, void *vo, int target)
+bool spell_protection_from_light(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 {
     AFFECT_DATA af;
     CHAR_DATA *victim;
@@ -3363,9 +3376,11 @@ bool spell_order(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     char arg[MAX_INPUT_LENGTH];
     int64_t affects;
 
-    if (IS_NPC(ch))
+    if (IS_NPC(ch)) {
+	
 	return FALSE;
-
+	}
+	
 	if (ch->in_room && IS_SET(ch->in_room->room_flags, ROOM_HOLY) && IS_SET(ch->in_room->room_flags, ROOM_GUILD))
 	{
 	    send_to_char("Чем ты занимаешься в Святом месте? Оставь эти свои штучки до других мест.\n\r", ch);
@@ -3567,7 +3582,7 @@ bool spell_acid_rain(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     return TRUE;
 }
 
-bool spell_vam_blast(int sn, int level, CHAR_DATA *ch, void *vo, int target)
+bool spell_vampiric_blast(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 {
     CHAR_DATA *victim = (CHAR_DATA *) vo;
     AFFECT_DATA af;
@@ -3977,6 +3992,8 @@ bool spell_holy_shield(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     if (is_replace(sn, level, victim))
 	affect_strip(victim, sn);
 
+/* Эл.щиты есть на шмоте, и это ограничение обходится временным снятием шмота со щитом
+   а потом одеванием его обратно. Избавим игроков от лишних переодевашек 20220210
     if (IS_AFFECTED(victim, AFF_HOLY_SHIELD)
 	|| IS_AFFECTED(victim, AFF_FIRE_SHIELD)
 	|| IS_AFFECTED(victim, AFF_ICE_SHIELD)
@@ -3989,6 +4006,7 @@ bool spell_holy_shield(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 		ch, NULL, victim, TO_CHAR);
 	return FALSE;
     }
+*/
 
     af.where     = TO_AFFECTS;
     af.type      = sn;
@@ -4226,7 +4244,7 @@ bool spell_ask_nature( int sn, int level, CHAR_DATA *ch, void *vo, int target)
     return TRUE;
 }
 
-bool spell_forest_tport( int sn, int level, CHAR_DATA *ch, void *vo,int target )
+bool spell_forest_teleport( int sn, int level, CHAR_DATA *ch, void *vo,int target )
 {
     ROOM_INDEX_DATA *pRoomIndex;
     int i;
@@ -4242,7 +4260,7 @@ bool spell_forest_tport( int sn, int level, CHAR_DATA *ch, void *vo,int target )
 
     for (i = 0; i < level/3; i++)
     {
-	if ((pRoomIndex = get_random_room(ch)) == NULL
+	if ((pRoomIndex = get_random_room(ch, -1)) == NULL
 	    || IS_SET(pRoomIndex->room_flags, ROOM_HOUSE)
 	    || (pRoomIndex->clan != 0 && pRoomIndex->clan != is_clan(ch))
 	    || (pRoomIndex->sector_type == SECT_CITY || pRoomIndex->sector_type == SECT_INSIDE))
@@ -4416,7 +4434,7 @@ bool spell_diagnosis(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     return TRUE;
 }
 
-bool spell_ghostaura(int sn, int level, CHAR_DATA *ch, void *vo, int target)
+bool spell_ghost_aura(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 {
     CHAR_DATA *victim = (CHAR_DATA *) vo;
     AFFECT_DATA af;
@@ -4431,7 +4449,7 @@ bool spell_ghostaura(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     if (is_replace(sn, level, victim))
 	affect_strip(victim, sn);
 
-    if (is_affected(victim, gsn_ghostaura))
+    if (is_affected(victim, gsn_ghost_aura))
     {
 	if (victim == ch)
 	    send_to_char("Ты уже под призрачной аурой.\n\r", ch);
@@ -4441,7 +4459,7 @@ bool spell_ghostaura(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     }
 
     af.where     = TO_AFFECTS;
-    af.type      = gsn_ghostaura;
+    af.type      = gsn_ghost_aura;
     af.level     = level;
     af.duration  = level / 10;
     af.location  = APPLY_NONE;
@@ -5247,7 +5265,7 @@ bool spell_create_creature(int sn, int level, CHAR_DATA *ch, void *vo, int targe
     MOB_INDEX_DATA *pIndex;
     RECIPE_DATA *recipe;
     OBJ_DATA *mortar, *obj;
-    AFFECT_DATA af;
+    //AFFECT_DATA af;
     char buf[MIL];
     int chance = 0, wea = 0, mag = 0; /*переменные брони физика и другая(магия) */
     int lev = 0, s = 0, m = 0, i, r = 0, cost[MAX_MORTAR_ING];
@@ -5648,14 +5666,14 @@ bool spell_call_bear(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     return TRUE;
 }
 
-bool spell_spirit_simbol(int sn, int level, CHAR_DATA *ch, void *vo, int target)
+bool spell_spirit_symbol(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 {
     OBJ_DATA *obj;
     OBJ_INDEX_DATA *pIndex;
 
-    if ((pIndex = get_obj_index(OBJ_VNUM_SIMBOL)) == NULL)
+    if ((pIndex = get_obj_index(OBJ_VNUM_SYMBOL)) == NULL)
     {
-	bugf("simbol object (vnum = %d) not found! Check your limbo.are!", OBJ_VNUM_SIMBOL);
+	bugf("symbol object (vnum = %d) not found! Check your limbo.are!", OBJ_VNUM_SYMBOL);
 	return FALSE;
     }
 
@@ -5930,6 +5948,17 @@ bool spell_clarification(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 		act("$n становится сильнее.{x", victim, NULL, NULL, TO_ROOM);
 		affect_strip(victim, gsn_weaken);
 	}
+
+    	if (!is_affected(victim, gsn_chill_touch))
+	{
+		send_to_char("Ты не дрожишь от холода.\n\r", ch);
+	}
+	else
+	{
+		send_to_char("Ты согреваешься.\n\r", victim);
+		act("$n согревается.{x", victim, NULL, NULL, TO_ROOM);
+		affect_strip(victim, gsn_chill_touch);
+	}
      }
 
     return TRUE;
@@ -5959,11 +5988,12 @@ bool spell_swarm_insect(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 
     dam = dice(level, 10);
     if (saves_spell(level, victim, DAM_POISON))
-	dam /= 2;
-	send_to_char("Вокруг тебя появляется огромный рой ос.\n\r{x", victim);
-    act("$n облеплен$t огромным роем ос.{x", victim, SEX_ENDING(victim), NULL, TO_ROOM);
-    damage(ch, victim, dam, sn, DAM_POISON, TRUE, NULL);
-
+	{
+		dam /= 2;
+		send_to_char("Вокруг тебя появляется огромный рой ос.\n\r{x", victim);
+		act("$n облеплен$t огромным роем ос.{x", victim, SEX_ENDING(victim), NULL, TO_ROOM);
+		damage(ch, victim, dam, sn, DAM_POISON, TRUE, NULL);
+	}
     if (saves_spell(level, victim, DAM_POISON)
 	|| (IS_VAMPIRE(victim))
 	|| (victim->race == RACE_ZOMBIE)
