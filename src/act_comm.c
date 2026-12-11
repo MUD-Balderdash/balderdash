@@ -95,6 +95,25 @@ void do_quote(CHAR_DATA *ch)
     return;
 }
 
+void do_astral(CHAR_DATA *ch, char *argument)
+{
+    /* Если команду ввел NPC (моб), просто игнорируем */
+    if (IS_NPC(ch))
+        return;
+
+    /* Проверяем, выключен ли канал в данный момент */
+    if (IS_SET(ch->comm, COMM_NOASTRAL))
+    {
+        REMOVE_BIT(ch->comm, COMM_NOASTRAL);
+        send_to_char("{GКанал 'Астрал' успешно включен. Вы снова слышите отголоски извне.{x\n\r", ch);
+    }
+    else
+    {
+        SET_BIT(ch->comm, COMM_NOASTRAL);
+        send_to_char("{RКанал 'Астрал' выключен. Потоки сообщений извне заблокированы.{x\n\r", ch);
+    }
+}
+
 
 /*
  * Extract a char from the world.
@@ -382,8 +401,8 @@ void do_channels(CHAR_DATA *ch, char *argument)
     else
 	send_to_char("OFF\n\r", ch);
 
-    send_to_char("{aАукцион{x      | ", ch);
-    if (!IS_SET(ch->comm, COMM_NOAUCTION))
+    send_to_char("{YАстрал{x       | ", ch);
+    if (!IS_SET(ch->comm, COMM_NOASTRAL))
 	send_to_char("ON\n\r", ch);
     else
 	send_to_char("OFF\n\r", ch);
@@ -412,6 +431,13 @@ void do_channels(CHAR_DATA *ch, char *argument)
 	send_to_char("ON\n\r", ch);
     else
 	send_to_char("OFF\n\r", ch);
+
+    send_to_char("{aАукцион{x      | ", ch);
+    if (!IS_SET(ch->comm, COMM_NOAUCTION))
+	send_to_char("ON\n\r", ch);
+    else
+	send_to_char("OFF\n\r", ch);
+
 
     if (IS_IMMORTAL(ch))
     {
@@ -713,6 +739,7 @@ void do_ooc(CHAR_DATA *ch, char *argument)
 	    }
 	}
     }
+	tg_send_ooc(ch->name, argument);
 }
 
 

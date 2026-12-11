@@ -14,7 +14,7 @@ NOCRYPT =
 #C_FLAGS =  -pipe -Wall $(PROF) $(NOCRYPT) -DNO_MYSQL -DNOTHREAD -DMEMDEBUG -D_USE_GNU -D_GNU_SOURCE -fPIC
 C_FLAGS =  -pipe -Wall -fcommon $(PROF) $(NOCRYPT) -DNO_MYSQL -DNO_ASPELL -DLINUX -D_USE_GNU -D_GNU_SOURCE -fPIC
 L_FLAGS =  $(PROF) -export-dynamic
-LIBS	= -lcrypt -lz -ldl -lm -lpthread
+LIBS	= -lcrypt -lz -ldl -lm -lpthread -lqrencode 
 #-static-libgcc
 # -laspell -melf_i386
 
@@ -41,7 +41,7 @@ O_FILES = act_comm.o act_info.o act_move.o act_obj.o act_wiz.o arena.o\
 		  olc_mpcode.o clan.o marry.o mount.o limit.o mccp.o rdns_cache.o\
 		  check_proxy.o mob_ai.o load.o spell_generic.o dbdump.o eliza.o\
 		  config.o mapmaker.o olc_races.o recipe.o fight2.o olc_skills.o\
-		  olc_classes.o olc_groups.o query.o
+		  olc_classes.o olc_groups.o query.o telegram.o sha256.o
 
 rom: $(O_FILES)
 	rm -f rom
