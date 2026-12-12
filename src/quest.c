@@ -510,8 +510,16 @@ void do_quest(CHAR_DATA *ch, char *argument)
 			do_say(questman, "У тебя нет столько бронзы.");
 			return;
 		}
-		ch->pcdata->bronze -= 5000;
-		obj_to_char(create_object(get_obj_index(OBJ_VNUM_RUNE_SIGN), 1), ch);
+		{
+		    OBJ_INDEX_DATA *pObjIndex = get_obj_index(OBJ_VNUM_RUNE_SIGN);
+		    if (pObjIndex == NULL)
+		    {
+			do_say(questman, "Рунных знаков сейчас нет.");
+			return;
+		    }
+		    ch->pcdata->bronze -= 5000;
+		    obj_to_char(create_object(pObjIndex, 1), ch);
+		}
 		do_say(questman, "Вот тебе рунный знак.");
 		return;
 	}
@@ -604,6 +612,11 @@ void do_quest(CHAR_DATA *ch, char *argument)
 			    OBJ_INDEX_DATA *pObjIndex;
 
 			    pObjIndex = get_obj_index(reward_table[i].value);
+			    if (pObjIndex == NULL)
+			    {
+				send_to_char("Такого предмета сейчас нет в мире.\n\r", ch);
+				return;
+			    }
 
 			    if (pObjIndex->level > ch->level)
 			    {

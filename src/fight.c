@@ -4436,8 +4436,11 @@ void make_corpse(CHAR_DATA *ch, CHAR_DATA *killer)
 		if (ch->pIndexData->vnum == MOB_NICHTO || ch->pIndexData->vnum == MOB_TR_KABAN)
 			obj_to_obj(create_money(0, 0, 500), corpse);
 		if(number_bits(5) == 0) {
-			obj = create_object(get_obj_index(OBJ_VNUM_RUNE_SIGN), 0);
+		    OBJ_INDEX_DATA *pObjIndex = get_obj_index(OBJ_VNUM_RUNE_SIGN);
+		    if (pObjIndex != NULL) {
+			obj = create_object(pObjIndex, 0);
 			obj_to_obj(obj, corpse);
+		    }
 		}
 	}
 	corpse->cost = 0;
