@@ -367,7 +367,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	    }
 	    return;
 	}
-/* 	else if (!strcmp(arg1, "бессмертие"))
+	else if (!strcmp(arg1, "бессмертие"))
 	{
 	    if (ch->pcdata->temp_RIP)
 	    {
@@ -408,7 +408,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 		send_to_char("Ты обретаешь посмертие.\n\r", ch);
 		ch->pcdata->temp_RIP = 3;
 		return;
-	} */
+	}
 	else if (!strcmp(arg1, "score") || !strcmp(arg1, "счет"))
 	{
 	    sprintf(buf, "У тебя сейчас %d %s удачи. ",
@@ -955,7 +955,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	    }
 	}
     }
-    send_to_char("Доступные команды: инфо, время, запросить, готово, выход, список, купить, счет, выключить, включить, артефакт, знак, зубы.\n\r", ch);
+    send_to_char("Доступные команды: инфо, время, запросить, готово, выход, список, купить, счет, выключить, включить, бессмертие, посмертие, артефакт, знак, зубы.\n\r", ch);
     send_to_char("Для подробной информации набери '? квест'.\n\r", ch);
     return;
 }
