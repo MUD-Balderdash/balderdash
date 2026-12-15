@@ -6751,7 +6751,7 @@ void do_feedtotem(CHAR_DATA *ch, char *argument)
 	bool found = FALSE;
 
 	for (objm = ch->carrying; objm != NULL; objm = objm->next_content)
-		if (objm->pIndexData->vnum == OBJ_MEAL_FOR_TOTEM)
+		if (objm->pIndexData->vnum == OBJ_VNUM_MEAL_FOR_TOTEM)
 			break;
 	if (!objm) {
 		send_to_char("У тебя нет корма.\n\r", ch);

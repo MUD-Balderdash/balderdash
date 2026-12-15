@@ -257,9 +257,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	{ "1000 золотых", 		  "1000 золотых", 500, FALSE, 1000, &ch->gold },
 	{ "зелье полного восстановления", "зелье",     50, TRUE, 1223, 0 },
 	{ "фляжка", 			  "фляжка",    250, TRUE, 1225, 0 },
-	{ "корм для тотемных животных",	  "корм",      10, TRUE, OBJ_MEAL_FOR_TOTEM, 0 },
-	{ "{GПосмертие{x",            "посмертие",   3000, FALSE, 3, &ch->pcdata->temp_RIP },
-	{ "{GБессмертие{x",           "бессмертие",  5000, FALSE, 1, &ch->pcdata->temp_RIP },
+	{ "корм для тотемных животных",	  "корм",      10, TRUE, OBJ_VNUM_MEAL_FOR_TOTEM, 0 },
 	{ NULL, NULL, 0, FALSE, 0, 0  } /* Never remove this!!! */
     };
 
@@ -525,7 +523,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 		do_say(questman, "Вот тебе рунный знак.");
 		return;
 	}
-	else if (!strcmp(arg1, "sign") || !strcmp(arg1, "зубы"))
+	else if (!strcmp(arg1, "teeth") || !strcmp(arg1, "зубы"))
 	{
 		OBJ_DATA *a_obj, *a_obj_next;
 		int cnt = 0;
@@ -542,7 +540,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 		}
 		if (cnt *= 10)
 		{
-			sprintf(buf, "Норм зубы, я дам тебе за них %d бронзы.", cnt);
+			sprintf(buf, "Убил-таки моль, изверг! Держи свои %d бронзы.", cnt);
 			do_say(questman, buf);
 			ch->pcdata->bronze += cnt;
 			return;
@@ -553,6 +551,71 @@ void do_quest(CHAR_DATA *ch, char *argument)
 			return;
 		}
 	}
+	else if (!strcmp(arg1, "totem") || !strcmp(arg1, "тотем"))
+	{
+		if (arg2[0] == 0)
+		{
+			do_say(questman, "Какое тотемное животное тебе приглянулось?");
+			return;
+		}
+		else
+		{
+			if (ch->pcdata->bronze < 5000) {
+				do_say(questman, "У тебя нет столько бронзы.");
+				return;
+			}
+		    	ch->pcdata->bronze -= 5000;
+			if (!strcmp(arg2, "пиявка"))
+			{
+		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_PIAVKA), 1), ch);
+				do_say(questman, "Вот тебе {Yпиявка{x. Корми ее и обращайся бережно.");
+				return;
+			}
+			if (!strcmp(arg2, "конрад"))
+			{
+		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_KONRAD), 1), ch);
+				do_say(questman, "Вот тебе {Yконрад{x. Корми его и обращайся бережно.");
+				return;
+			}
+			if (!strcmp(arg2, "ушан"))
+			{
+		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_USHAN), 1), ch);
+				do_say(questman, "Вот тебе {Yушан{x. Корми его и обращайся бережно.");
+				return;
+			}
+			if (!strcmp(arg2, "выхухоль"))
+			{
+		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_VYHUHOL), 1), ch);
+				do_say(questman, "Вот тебе {Yвыхухоль{x. Корми ее и обращайся бережно.");
+				return;
+			}
+			if (!strcmp(arg2, "пингвин"))
+			{
+		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_PINGVIN), 1), ch);
+				do_say(questman, "Вот тебе {Yпингвин{x. Корми его и обращайся бережно.");
+				return;
+			}
+			if (!strcmp(arg2, "дятел"))
+			{
+		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_DYATEL), 1), ch);
+				do_say(questman, "Вот тебе {Yдятел{x. Корми его и обращайся бережно.");
+				return;
+			}
+			if (!strcmp(arg2, "скат"))
+			{
+		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_SKAT), 1), ch);
+				do_say(questman, "Вот тебе {Yскат{x. Корми его и обращайся бережно.");
+				return;
+			}
+			if (!strcmp(arg2, "саламандра"))
+			{
+		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_SALAMANDRA), 1), ch);
+				do_say(questman, "Вот тебе {Yсаламандра{x. Корми ее и обращайся бережно.");
+				return;
+			}
+		}
+	}
+
 	else if (!strcmp(arg1, "list") || !strcmp(arg1, "список"))
 	{
 	    act("$n запрашивает у $N1 список квестовых вещей.",
@@ -638,22 +701,6 @@ void do_quest(CHAR_DATA *ch, char *argument)
 				    cases(obj->short_descr, 6));
 			    send_to_char(buf, ch);
 			    obj_to_char(obj, ch);
-			}
-			else if (reward_table[i].where == &ch->pcdata->temp_RIP)
-			{
-			    if (ch->pcdata->temp_RIP)
-			    {
-				send_to_char("Ты уже обрел бессмертие или посмертие.\n\r", ch);
-				return;
-			    }
-			    sprintf(buf, "В обмен на твою удачу (целых %d %s!), "
-				    "%s дает тебе %s.\n\r",
-				    reward_table[i].cost,
-				    hours(reward_table[i].cost, TYPE_POINTS),
-				    questman->short_descr,
-				    cases(reward_table[i].name, 6));
-			    send_to_char(buf, ch);
-			    ch->pcdata->temp_RIP = reward_table[i].value;
 			}
 			else
 			{
@@ -973,7 +1020,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	    }
 	}
     }
-    send_to_char("Доступные команды: инфо, время, запросить, готово, выход, список, купить, счет, выключить, включить, бессмертие, посмертие, артефакт, знак, зубы.\n\r", ch);
+    send_to_char("Доступные команды: инфо, время, запросить, готово, выход, список, купить, счет, выключить, включить, бессмертие, посмертие, артефакт, знак, зубы, тотем.\n\r", ch);
     send_to_char("Для подробной информации набери '? квест'.\n\r", ch);
     return;
 }
