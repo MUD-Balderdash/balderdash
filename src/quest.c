@@ -258,6 +258,8 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	{ "зелье полного восстановления", "зелье",     50, TRUE, 1223, 0 },
 	{ "фляжка", 			  "фляжка",    250, TRUE, 1225, 0 },
 	{ "корм для тотемных животных",	  "корм",      10, TRUE, OBJ_MEAL_FOR_TOTEM, 0 },
+	{ "{GПосмертие{x",            "посмертие",   3000, FALSE, 3, &ch->pcdata->temp_RIP },
+	{ "{GБессмертие{x",           "бессмертие",  5000, FALSE, 1, &ch->pcdata->temp_RIP },
 	{ NULL, NULL, 0, FALSE, 0, 0  } /* Never remove this!!! */
     };
 
@@ -636,6 +638,22 @@ void do_quest(CHAR_DATA *ch, char *argument)
 				    cases(obj->short_descr, 6));
 			    send_to_char(buf, ch);
 			    obj_to_char(obj, ch);
+			}
+			else if (reward_table[i].where == &ch->pcdata->temp_RIP)
+			{
+			    if (ch->pcdata->temp_RIP)
+			    {
+				send_to_char("Ты уже обрел бессмертие или посмертие.\n\r", ch);
+				return;
+			    }
+			    sprintf(buf, "В обмен на твою удачу (целых %d %s!), "
+				    "%s дает тебе %s.\n\r",
+				    reward_table[i].cost,
+				    hours(reward_table[i].cost, TYPE_POINTS),
+				    questman->short_descr,
+				    cases(reward_table[i].name, 6));
+			    send_to_char(buf, ch);
+			    ch->pcdata->temp_RIP = reward_table[i].value;
 			}
 			else
 			{
