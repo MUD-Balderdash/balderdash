@@ -3931,6 +3931,8 @@ bool 		check_query_mob			args((QUERY_DATA *query, MOB_INDEX_DATA *mob));
 
 /* telegram.c */
 void boot_telegram(void);
+void tg_handle(void);
+void tg_send_ooc(const char *name, const char *buf);
 
 /* db.c */
 void reset_area(AREA_DATA * pArea); /* OLC */
