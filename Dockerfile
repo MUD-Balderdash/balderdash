@@ -5,9 +5,9 @@ FROM ubuntu:14.04 as builder
 WORKDIR /app
 
 
-RUN apt update -y && echo SEARCH && apt search librencode-dev && apt-get install build-essential zlib1g-dev libqrencode-dev -y 
+RUN apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential zlib1g-dev libqrencode-dev && rm -rf /var/lib/apt/lists/*
 COPY . .
-RUN cd /app/src && make install
+RUN cd /app/src && make clean && make install
 
 FROM ubuntu:14.04
 WORKDIR /app/area
