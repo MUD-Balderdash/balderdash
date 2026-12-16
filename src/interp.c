@@ -1335,7 +1335,8 @@ void interpret(CHAR_DATA *ch, char *argument)
 	    sprintf(bfr, "%s :: %s in room: [%d]\n", tm, logline,
 		    ch->in_room != NULL ? ch->in_room->vnum : 0);
 	    sprintf(logname, "%s%s", LOG_DIR, ch->name);
-	    recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
+	    /*recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
+*/
 	    _log_string(bfr, logname);
 	}
 #endif

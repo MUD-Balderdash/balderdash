@@ -1748,7 +1748,8 @@ void read_from_buffer(DESCRIPTOR_DATA *d)
 	char logname[50];
 
 	sprintf(logname, "%s%s.out", LOG_DIR, ch->name);
-	recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
+	/*recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
+*/
 
 	sprintf(bfr, " %s\n", d->incomm);
 
@@ -1905,7 +1906,8 @@ bool process_output(DESCRIPTOR_DATA *d, bool fPrompt)
 	int i, j;
 
 	sprintf(logname, "%s%s.out", LOG_DIR, ch->name);
-	recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
+	/*recode(logname, CODEPAGE_ALT, RECODE_OUTPUT|RECODE_NOANTITRIGGER);
+*/
 
 	for (i = 0, j = 0; i < d->outtop; i++)
 	    if (d->outbuf[i] != '\r')
