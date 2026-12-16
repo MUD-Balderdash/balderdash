@@ -7714,12 +7714,11 @@ void nanny(DESCRIPTOR_DATA *d, char *argument)
 	    write_to_buffer(d, "Неправильный ответ.\n\r", 0);
 		ch->pcdata->count_entries_errors++;
 		
-		if (ch->pcdata->count_entries_errors > 2)
+		if (ch->pcdata->count_entries_errors > 9)
 		{
-/* 			bugf("3x Not correct reganswer:%s ch:%s ip:%s", argument, ch->name, d->ip);			
-		    free_string(ch->pcdata->pwd);
+			bugf("10x Not correct reganswer:%s ch:%s ip:%s", argument, ch->name, d->ip);
 			generate_character_password(ch);
- 			do_email_pass(NULL, ch->name); */
+			do_email_pass(NULL, ch->name);
 		}
  		save_char_obj(ch, FALSE);
 	    close_socket(d);
@@ -10816,7 +10815,6 @@ CHAR_DATA *debugch1;
 
 void sig_handler(int sig)
 {
-    bugf("Current executing char/mob: %s", debugch1->name);
     if (++sig_counter > 2)
     {
 	bugf("Too many sig_handler's calls!");
@@ -10832,18 +10830,18 @@ void sig_handler(int sig)
 	break;
     case SIGTERM:
 	bugf("Sig handler SIGTERM.");
-	//do_auto_shutdown();
-	//signal(SIGTERM, sig_term);
+	do_auto_shutdown();
+	signal(SIGTERM, sig_term);
 	break;
     case SIGABRT:
 	bugf("Sig handler SIGABRT");
-	//do_auto_shutdown();
-	//signal(SIGABRT, sig_abrt);
+	do_auto_shutdown();
+	signal(SIGABRT, sig_abrt);
 	break;
     case SIGSEGV:
 	bugf("Sig handler SIGSEGV");
-/* 	do_auto_shutdown();
-	signal(SIGSEGV, sig_segv); */
+	do_auto_shutdown();
+	signal(SIGSEGV, sig_segv);
 	break;
     }
 
@@ -11525,7 +11523,7 @@ void mailing(char *to, char *subj, char *body)
 	char buf[MAX_STRING_LENGTH];
 			
 	sprintf(buf, 	"To: %s\n"
-			"From: mud@balderdash.fun\n"
+			"From: mud@balderdash.su\n"
 			"Content-Type: text/plain; charset=Windows-1251\n"
 			"Subject: %s\n\n%s",
 			to, subj, body);
