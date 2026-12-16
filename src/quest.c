@@ -556,6 +556,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 		if (arg2[0] == 0)
 		{
 			do_say(questman, "Какое тотемное животное тебе приглянулось?");
+			do_say(questman, "В наличии: пиявка, конрад, ушан, выхухоль, пингвин, скат, дятел, саламандра");
 			return;
 		}
 		else
@@ -566,53 +567,24 @@ void do_quest(CHAR_DATA *ch, char *argument)
 			}
 		    	ch->pcdata->bronze -= 5000;
 			if (!strcmp(arg2, "пиявка"))
-			{
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_PIAVKA), 1), ch);
-				do_say(questman, "Вот тебе {Yпиявка{x. Корми ее и обращайся бережно.");
-				return;
-			}
 			if (!strcmp(arg2, "конрад"))
-			{
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_KONRAD), 1), ch);
-				do_say(questman, "Вот тебе {Yконрад{x. Корми его и обращайся бережно.");
-				return;
-			}
 			if (!strcmp(arg2, "ушан"))
-			{
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_USHAN), 1), ch);
-				do_say(questman, "Вот тебе {Yушан{x. Корми его и обращайся бережно.");
-				return;
-			}
 			if (!strcmp(arg2, "выхухоль"))
-			{
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_VYHUHOL), 1), ch);
-				do_say(questman, "Вот тебе {Yвыхухоль{x. Корми ее и обращайся бережно.");
-				return;
-			}
 			if (!strcmp(arg2, "пингвин"))
-			{
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_PINGVIN), 1), ch);
-				do_say(questman, "Вот тебе {Yпингвин{x. Корми его и обращайся бережно.");
-				return;
-			}
 			if (!strcmp(arg2, "дятел"))
-			{
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_DYATEL), 1), ch);
-				do_say(questman, "Вот тебе {Yдятел{x. Корми его и обращайся бережно.");
-				return;
-			}
 			if (!strcmp(arg2, "скат"))
-			{
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_SKAT), 1), ch);
-				do_say(questman, "Вот тебе {Yскат{x. Корми его и обращайся бережно.");
-				return;
-			}
 			if (!strcmp(arg2, "саламандра"))
-			{
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_SALAMANDRA), 1), ch);
-				do_say(questman, "Вот тебе {Yсаламандра{x. Корми ее и обращайся бережно.");
-				return;
-			}
+			sprintf(buf, "Вот тебе {Y%s{C. Обращайся бережно, корми вовремя.", arg2);
+			do_say(questman, buf);
+			return;
 		}
 	}
 
