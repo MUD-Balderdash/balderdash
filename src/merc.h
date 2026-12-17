@@ -114,7 +114,7 @@
 
 
 #define  COMPILE_TIME "Compiled on " __DATE__ " at " __TIME__ ".\n\r\n\r"
-#define MSK_OFFSET "+04:00"
+#define MSK_OFFSET "+03:00"
 
 /*
  * Short scalar types.
