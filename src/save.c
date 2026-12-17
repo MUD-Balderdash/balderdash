@@ -202,7 +202,7 @@ void fwrite_char(CHAR_DATA *ch, FILE *fp)
 	fprintf(fp, "Platinum %d\n", ch->pcdata->platinum);
 	fprintf(fp, "Bronze %d\n", ch->pcdata->bronze);
     fprintf(fp, "LogO %ld\n", (long)current_time);
-    fprintf(fp, "Vers %d\n", 6);
+    fprintf(fp, "Vers %d\n", 7);
     if (ch->desc != NULL) {
         fprintf(fp, "Host %s~\n", ch->desc->ip);
         fprintf(fp, "IP   %s~\n", ch->desc->ip);
@@ -950,7 +950,7 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool beac, bool equip)
     ch->pcdata->deaths_mob	= 0;
     ch->pcdata->deaths_pc	= 0;
     ch->pcdata->flees		= 0;
-	ch->pcdata->successed	= 0;
+	ch->pcdata->successed	= 1;
 
     ch->pcdata->quest_curr  	= 0;
     ch->pcdata->quest_type  	= 0;
@@ -1622,6 +1622,9 @@ void fread_char(CHAR_DATA *ch, FILE *fp)
 			obj_to_room(ch->pcdata->beacon, room);
 		    }
 		}
+
+		if (ch->version < 7)
+		    ch->pcdata->successed = 1;
 
 		return;
 	    }
