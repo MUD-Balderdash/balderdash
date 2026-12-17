@@ -2723,6 +2723,7 @@ void write_to_buffer(DESCRIPTOR_DATA *d, const char *txt, int length)
 
     convert_mxp_tags(d->mxp, d->outbuf + d->outtop, buf, origlength);
     d->outtop += length;
+    d->outbuf[d->outtop] = '\0';
     return;
 }
 
@@ -2773,8 +2774,9 @@ bool write_to_descriptor(DESCRIPTOR_DATA *d, char *txt, int length)
     if (length <= 0)
 	length = strlen(txt);
 
-    strncpy(buf, txt, 2*OUTBUF_SIZE);
-    buf[2*OUTBUF_SIZE-1]='\0';
+    length = UMIN(length, 2*OUTBUF_SIZE - 1);
+    memset(buf, 0, sizeof(buf));
+    memcpy(buf, txt, length);
 
     if (flag && d->codepage > 0)
     {
@@ -7519,17 +7521,17 @@ void nanny(DESCRIPTOR_DATA *d, char *argument)
 	case '3':
 	    d->codepage=CODEPAGE_ALT;
 	    break;
-	/*case '4':
-	    d->codepage=CODEPAGE_WINIAC;
-	    break;*/
 	case '4':
-	    d->codepage=CODEPAGE_MAC;
+	    d->codepage=CODEPAGE_WINIAC;
 	    break;
 	case '5':
+	    d->codepage=CODEPAGE_MAC;
+	    break;
+	case '6':
 	    d->codepage=CODEPAGE_TRANS;
 	    break;
 	default:
-	    write_to_buffer(d, "Please, 1, 2, 3, 4 or 5?", 0);
+	    write_to_buffer(d, "Please, 1, 2, 3, 4, 5 or 6?", 0);
 	    return;
 	}
 	write_to_buffer(d, "Под каким именем ты здесь будешь?", 0);
