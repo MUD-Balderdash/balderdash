@@ -1723,12 +1723,14 @@ void check_improve(CHAR_DATA *ch, CHAR_DATA *victim, int sn, bool success, int m
     if (!ch || IS_NPC(ch) || ch == victim)
 	return;
 
-    //на арене скиллы не качаем
+    //на арене скиллы не качаем, в безопасных местах, гильдиях, храмах, домах и кланах
     if (ch->in_room != NULL && (IS_SET(ch->in_room->room_flags, ROOM_ARENA) 
 								|| IS_SET(ch->in_room->room_flags, ROOM_SAFE)
 								|| IS_SET(ch->in_room->room_flags, ROOM_GUILD)
 								|| IS_SET(ch->in_room->room_flags, ROOM_HOLY)
-								|| IS_SET(ch->in_room->room_flags, ROOM_HOUSE)))
+								|| IS_SET(ch->in_room->room_flags, ROOM_HOUSE)
+								|| (ch->in_room->clan>0)
+							   ))
 	return;
 
     //безопыта тоже скиллы не качаем

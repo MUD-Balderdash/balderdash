@@ -202,11 +202,17 @@ void fwrite_char(CHAR_DATA *ch, FILE *fp)
 	fprintf(fp, "Platinum %d\n", ch->pcdata->platinum);
 	fprintf(fp, "Bronze %d\n", ch->pcdata->bronze);
     fprintf(fp, "LogO %ld\n", (long)current_time);
-    fprintf(fp, "Vers %d\n", 6);
-    fprintf(fp, "Host %s~\n", ch->desc != NULL
-	    ? dns_gethostname((char *)ch->desc->Host)
-	    : ch->pcdata->lastip);
-    fprintf(fp, "IP   %s~\n", ch->pcdata->lastip);
+    fprintf(fp, "Vers %d\n", 7);
+    if (ch->desc != NULL) {
+        fprintf(fp, "Host %s~\n", ch->desc->ip);
+        fprintf(fp, "IP   %s~\n", ch->desc->ip);
+    } else if (ch->pcdata != NULL) {
+        fprintf(fp, "Host %s~\n", ch->pcdata->lasthost);
+        fprintf(fp, "IP   %s~\n", ch->pcdata->lastip);
+    } else {
+        fprintf(fp, "Host %s~\n", "10.10.10.10");
+        fprintf(fp, "IP   %s~\n", "10.10.10.10");
+    }
     if (ch->short_descr[0] != '\0')
 	fprintf(fp, "ShD  %s~\n", ch->short_descr);
     if (ch->long_descr[0] != '\0')
@@ -944,7 +950,7 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool beac, bool equip)
     ch->pcdata->deaths_mob	= 0;
     ch->pcdata->deaths_pc	= 0;
     ch->pcdata->flees		= 0;
-	ch->pcdata->successed	= 0;
+	ch->pcdata->successed	= 1;
 
     ch->pcdata->quest_curr  	= 0;
     ch->pcdata->quest_type  	= 0;
@@ -1616,6 +1622,9 @@ void fread_char(CHAR_DATA *ch, FILE *fp)
 			obj_to_room(ch->pcdata->beacon, room);
 		    }
 		}
+
+		if (ch->version < 7)
+		    ch->pcdata->successed = 1;
 
 		return;
 	    }

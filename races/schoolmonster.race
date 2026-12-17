@@ -3,7 +3,7 @@ Name      school monster~
 MName     школьный монстр~
 FName     школьная монстриха~
 PC        false
-Act       noalign~
+Act       no_align~
 Aff       ~
 Off       ~
 Resist    summon 100
