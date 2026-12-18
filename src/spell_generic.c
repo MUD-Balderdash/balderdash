@@ -12,6 +12,8 @@
 
 #include "merc.h"
 
+//static char const rcsid[] =
+    //"$Id: spell_generic.c,v 1.9.2.2 2006/03/10 05:42:36 kemm Exp $";
 
 /* Local functions */
 

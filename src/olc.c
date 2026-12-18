@@ -22,7 +22,8 @@
 #include "recycle.h"
 #include "config.h"
 
-
+//static char const rcsid[] =
+    //"$Id: olc.c,v 1.37.2.13 2007/05/16 02:14:27 Shagrad Exp $";
 
 /*
  * Local functions.
@@ -2281,7 +2282,7 @@ int compare_vnums (const void *v1, const void *v2)
 void do_alist(CHAR_DATA *ch, char *argument)
 {
     char buf    [ MAX_STRING_LENGTH ];
-    char colour[2];
+    char colour[3];
     BUFFER *output = new_buf();
     AREA_DATA *pArea;
     AREA_DATA *AreaTable[top_area];

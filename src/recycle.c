@@ -23,6 +23,8 @@
 #undef IN_RECYCLE_C
 #include "recycle.h"
 
+//static char const rcsid[] =
+    //"$Id: recycle.c,v 1.51.2.32 2008/07/01 17:41:03 mud Exp $";
 
 /*
  * Globals
@@ -240,8 +242,8 @@ ROOM_INDEX_DATA *new_room_index(void)
     pRoom->heal_rate	    =   100;
     pRoom->mana_rate	    =   100;
 
-/*    pRoom->lprg = NULL; */
-/*    pRoom->lprg_last = NULL; */
+//    pRoom->lprg = NULL;
+//    pRoom->lprg_last = NULL;
 
     return pRoom;
 }
@@ -723,6 +725,11 @@ void free_descriptor(DESCRIPTOR_DATA *d)
     free_string(d->ip);
     free_string(d->sock);
 
+#if defined(__CYGWIN32__)
+    free_string(d->Host);
+#endif
+
+/*    free_mem(d->outbuf, d->outsize); */
     INVALIDATE(d);
     SLIST_INSERT_HEAD(&descriptor_free, d, link);
 }
@@ -956,8 +963,8 @@ CHAR_DATA *new_char(void)
     for (i = 0; i < 4; i++)
         ch->armor[i]            = 100;
     ch->position                = POS_STANDING;
-    ch->hit                     = 20;
-    ch->max_hit                 = 20;
+    ch->hit                     = 50;
+    ch->max_hit                 = 50;
     ch->mana                    = 100;
     ch->max_mana                = 100;
     ch->move                    = 100;
@@ -1103,7 +1110,8 @@ PC_DATA *new_pcdata(void)
 }
 	
 
-void free_pcdata(PC_DATA *pcdata){
+void free_pcdata(PC_DATA *pcdata)
+{
     int alias;
 
     if (!IS_VALID(pcdata))

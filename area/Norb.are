@@ -605,7 +605,9 @@ armor CG AD
 40 128 1000 100
 0 0
 F
-R 0 15 A
+R 0 -50 BCE
+F
+R 0 -50 ABCD
 A
 5 -2
 A
@@ -613,9 +615,7 @@ A
 A
 13 40
 F
-R 0 -50 ABCD
-F
-R 0 -50 BCE
+R 0 15 A
 Z Тананда at Tue Feb  7 16:17:44 2006~
 * вес~
 E
@@ -783,13 +783,13 @@ staff 6 11 'chill' BD
 51 100 7500 100
 0 HIKMN
 A
-20 -7
-A
-17 -20
+18 3
 A
 19 3
 A
-18 3
+17 -20
+A
+20 -7
 Z Лин at Sat Jul  7 01:18:18 2012~
 #18022
 меч короля норберта sword king norbert~
@@ -911,16 +911,16 @@ armor AI AE
 0 0 0 0 0
 50 50 10000 100
 0 0
-F
-R 0 3 BD
 A
-4 2
-A
-20 -15
+12 70
 A
 13 30
 A
-12 70
+20 -15
+A
+4 2
+F
+R 0 3 BD
 Z Мизерай at Fri Jun  1 18:06:36 2012~
 #18045
 мантия короля king mantle~
@@ -931,18 +931,18 @@ armor IY AK
 0 0 0 0 0
 50 30 500 100
 0 0
+F
+R 0 7 B
 A
-19 6
-A
-18 6
-A
-13 50
+12 30
 A
 20 -10
 A
-12 30
-F
-R 0 7 B
+13 50
+A
+18 6
+A
+19 6
 Z Лин at Fri Jun 29 04:58:03 2012~
 #18046
 доспех короля норберт armor king norbert~
@@ -954,15 +954,15 @@ armor BGY AD
 50 540 5000 75
 0 0
 A
-19 5
+5 2
+A
+20 -10
+A
+13 50
 A
 18 5
 A
 13 50
-A
-20 -10
-A
-5 2
 Z Мизерай at Sun Jan 29 20:04:37 2012~
 * вес~
 #18047
@@ -974,20 +974,20 @@ gem FSTr AQ
 0 0 0 0 0
 50 10 0 100
 0 C
+F
+A 0 0 N
 A
-12 50
-A
-20 -15
-S 'detect good' 100
-S 'detect evil' 100
-A
-13 50
+19 11
 A
 5 1
 A
-19 11
-F
-A 0 0 N
+13 50
+S 'detect evil' 100
+S 'detect good' 100
+A
+20 -15
+A
+12 50
 Z Нимм at Tue Jul 17 07:23:57 2012~
 #18048
 фамильный герб arms~
@@ -998,18 +998,18 @@ light AIY A
 0 0 999 0 0
 51 19 1000 100
 0 CL
-F
-R 0 7 ADE
 A
-19 7
-A
-18 6
-A
-20 -10
+12 50
 A
 13 50
 A
-12 50
+20 -10
+A
+18 6
+A
+19 7
+F
+R 0 7 ADE
 Z Билдер at Thu May 12 01:28:56 2016~
 * Рез у оружию говорит сам за себя. Не трогаю.~
 E
@@ -1026,16 +1026,16 @@ jewelry BGSY AC
 0 0 0 0 0
 51 10 10000 100
 0 0
+F
+R 0 8 ABCE
 A
-12 60
-A
-13 30
+20 -17
 A
 4 1
 A
-20 -17
-F
-R 0 8 ABCE
+13 30
+A
+12 60
 Z Бруль at Sat Oct 27 13:44:43 2018~
 #18050
 пояс короля girdle king~
@@ -1047,19 +1047,19 @@ clothing BGS AL
 50 75 5000 50
 0 0
 A
-1 1
+20 -10
+F
+R 0 5 AB
+F
+R 0 5 B
 A
-18 6
+2 1
 A
 13 60
 A
-2 1
-F
-R 0 5 B
-F
-R 0 5 AB
+18 6
 A
-20 -10
+1 1
 Z Мизерай at Sun Jan 29 20:16:08 2012~
 #18051
 копье короля норберта spear king norbert~
@@ -1073,11 +1073,11 @@ spear 8 9 'thrust' DO
 A
 19 5
 A
-18 5
-A
 1 1
 A
-13 50
+18 5
+A
+19 5
 Z Кей at Sun Oct 21 19:16:53 2012~
 #18052
 топор короля норберта axe king norbert~
@@ -1230,18 +1230,18 @@ armor AEY AK
 10 10 10 5 0
 45 30 2000 100
 0 AB
+F
+A 0 0 L
+F
+R 0 10 C
 A
-12 40
-A
-2 1
+20 -10
 A
 13 40
 A
-20 -10
-F
-R 0 10 C
-F
-A 0 0 L
+2 1
+A
+12 40
 Z Мизерай at Thu Dec 29 02:40:42 2011~
 E
 плащ~
@@ -1272,17 +1272,17 @@ armor AGHY AC
 51 40 4000 100
 0 0
 A
-20 -10
-F
-R 0 7 ABE
-A
-12 70
-A
-3 1
+13 50
 A
 1 1
 A
-13 50
+3 1
+A
+12 70
+F
+R 0 7 ABE
+A
+20 -10
 Z Билдер at Sun Apr  9 05:52:33 2017~
 #0
 
@@ -3137,7 +3137,7 @@ O 0      18043  0      18044    * Сундук loaded to Королевские покои
 P 0      18011  1      18043  1 * Стеклянная банка put inside стеклянная банка
 M 0      18044  1      18044  1 * Load король Норберт
 E 0      18044  0          6    * Золотая корона is loaded over the head of король Норберт
-E 0      18045  0         12    * {wмантия короля норберта{x is loaded about the shoulders of король Норберт
+E 0      18045  0         12    * {wмантия короля норберта{x is loaded about the body of король Норберт
 E 0      18046  0          5    * Доспех короля норберта is loaded on the body of король Норберт
 E 0      18047  0         19    * Дух справедливости is loaded floating nearby of король Норберт
 E 0      18048  0          0    * Фамильный герб {/норберта is loaded as a light of король Норберт
@@ -3170,7 +3170,7 @@ M 0      18091  1      18091  1 * Load Маг
 E 0      18093  0         16    * Острая сосулька is loaded wielded of Маг
 E 0      18095  0          1    * Saves45damr20 is loaded on the left finger of Маг
 M 0      18092  1      18092  1 * Load Маг
-E 0      18094  0         12    * Огненный плащ is loaded about the shoulders of Маг
+E 0      18094  0         12    * Огненный плащ is loaded about the body of Маг
 E 0      18095  0          1    * Saves45damr20 is loaded on the left finger of Маг
 M 0      18020  1      18095  1 * Load Верховный маг
 E 0      18020  0         16    * Посох 2-го измерения is loaded wielded of Верховный маг
@@ -3393,7 +3393,7 @@ else
 endif
 ~
 #18015
-if uses $n 'weapon'
+if uses $n 'wielded'
  mob echo $I произносит: {CВход с оружием запрещен, сними его!{x
  mob remember $n
 endif
@@ -3525,14 +3525,14 @@ mob echo  Король Норберт произносит: {CБезумец!!! И как только тебе в голову при
 mob echo  Король Норберт произносит: {CЗа это ты умрешь...{x
 close south
 if rand 60
- if uses $i 'weapon'
+ if uses $i 'wielded'
  break
  else
  mob echo Король Норберт хватает со стены копье.
 mob oload 18051 50 'wear'
  endif
 else
- if uses $i 'weapon'
+ if uses $i 'wielded'
  break
  else
  mob echo Король Норберт хватает со стены меч.

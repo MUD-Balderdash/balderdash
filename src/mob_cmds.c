@@ -43,7 +43,8 @@
 #include "interp.h"
 #include "olc.h"
 
-
+//static char const rcsid[] =
+    //"$Id: mob_cmds.c,v 1.44.2.15 2007/11/28 03:04:52 sasha Exp $";
 
 DECLARE_DO_FUN(do_look);
 extern ROOM_INDEX_DATA *find_location(CHAR_DATA *, char *);
@@ -90,6 +91,7 @@ const	struct	mob_cmd_type	mob_cmd_table	[] =
     {	"flee",		do_mpflee	},
     {	"remove",	do_mpremove	},
     {	"setskill",	do_mpsetskill	},
+    {	"improveobj",	do_mpimproveobj	},
     {	"restore",	do_mprestore	},
     {	"door",		do_mpdoor	},
     {	"log",		do_mplog	},
@@ -268,7 +270,7 @@ void mob_interpret(CHAR_DATA *ch, char *argument)
     /*        bugf("Mob_interpret: invalid cmd from mob %d: '%s'",
      IS_NPC(ch) ? ch->pIndexData->vnum : 0, command);  */
 
-    sprintf(buf, "%s %s", command, argument);
+    snprintf(buf, MAX_INPUT_LENGTH, "%s %s", command, argument);
     interpret(ch, buf);
 
     return;
@@ -536,7 +538,7 @@ void do_mpjunk(CHAR_DATA *ch, char *argument)
 	{
 	    char buf[MIL];
 
-	    sprintf(buf, "all.%s", arg);
+	    snprintf(buf, MAX_INPUT_LENGTH, "all.%s", arg);
 	    do_function(ch, &do_mpjunk, buf);
 	    return;
 	}
@@ -641,8 +643,9 @@ void do_mpecho(CHAR_DATA *ch, char *argument)
  *
  * Syntax: mob mload [<number>.]<vnum> [<vnum2>]
  */
-void do_mpmload(CHAR_DATA *ch, char *argument){
-    char            arg[ MAX_INPUT_LENGTH ] = "", arg2[MSL];
+void do_mpmload(CHAR_DATA *ch, char *argument)
+{
+    char            arg[ MAX_INPUT_LENGTH ], arg2[MSL];
     MOB_INDEX_DATA *pMobIndex;
     CHAR_DATA      *victim;
     int vnum, vnum1, vnum2, num, i;
@@ -3782,12 +3785,12 @@ void do_mpsetskill(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (!skill_table[sn].quest[ch->classid])
+    if (!skill_table[sn].quest[ch->class])
     {
 	bugf("#*#*#*#*# ALERT!!! #*#*#*#*# Attemt to add non-quest "
 	     "skill '%s' for class '%s' (player %s) in 'mob setskill'!!!",
 	     skill_table[sn].name,
-	     class_table[ch->classid].name,
+	     class_table[ch->class].name,
 	     ch->name);
     }
 
@@ -3797,6 +3800,204 @@ void do_mpsetskill(CHAR_DATA *ch, char *argument)
 	sprintf(arg, "Ты теперь знаешь, что такое '%s'!\n\r", skill_table[sn].rname);
 	send_to_char(arg, victim);
     }
+}
+
+void do_mpimproveobj(CHAR_DATA *ch, char *argument) {
+	OBJ_DATA *obj;
+	AFFECT_DATA paf;
+	unsigned char sel;
+
+	if (!(obj = get_obj_carry(ch, argument, ch))) {
+		send_to_char("Нет такого предмета в инвентаре.\n\r", ch);
+		return;
+	}
+	if (IS_SET(obj->extra_flags, ITEM_SIGNED)) {
+		send_to_char("Этот предмет уже отмечен знаком.\n\r", ch);
+		return;
+	}
+	SET_BIT(obj->extra_flags, ITEM_SIGNED);
+	REMOVE_BIT(obj->extra_flags, ITEM_SIGNABLE);
+	affect_enchant(obj);
+
+	paf.level = LEVEL_HERO;
+	paf.duration = -1;
+	paf.bitvector = 0;
+	paf.type = 0;
+	sel = number_range(1, 5); //выбираем один из apply-эффектов
+	switch (sel) {
+		case 1:
+			paf.location = APPLY_DAMROLL;
+			paf.modifier = number_range(5, 10);
+			break;
+		case 2:
+			paf.location = APPLY_HITROLL;
+			paf.modifier = number_range(5, 10);
+			break;
+		case 3:
+			paf.location = APPLY_SAVES;
+			paf.modifier = number_range(-15, -5);
+			break;
+		case 4:
+			paf.location = APPLY_HIT;
+			paf.modifier = number_range(10, 20);
+			break;
+		case 5:
+			paf.location = APPLY_MANA;
+			paf.modifier = number_range(20, 40);
+			break;
+	}
+	affect_to_obj(obj, &paf);
+
+	paf.location = APPLY_NONE;
+	paf.where = TO_AFFECTS;
+	paf.modifier = 0;
+	sel = number_range(5, 16); //выбираем один из spell-эффектов
+	switch (sel) {
+/* Элементальных щитов достаточно и так 20220210 */
+/*		case 1:
+			paf.bitvector = AFF_FIRE_SHIELD;
+			paf.type = skill_lookup("fire shield");
+			affect_to_obj(obj, &paf);
+			break;
+		case 2:
+			paf.bitvector = AFF_ICE_SHIELD;
+			paf.type = skill_lookup("ice shield");
+			affect_to_obj(obj, &paf);
+			break;
+		case 3:
+			paf.bitvector = AFF_CONIFEROUS_SHIELD;
+			paf.type = skill_lookup("coniferous shield");
+			affect_to_obj(obj, &paf);
+			break;
+		case 4:
+			paf.bitvector = AFF_HOLY_SHIELD;
+			paf.type = skill_lookup("holy shield");
+			affect_to_obj(obj, &paf);
+			break;
+*/
+		case 5:
+			paf.bitvector = AFF_REGENERATION;
+			paf.type = skill_lookup("regeneration");
+			affect_to_obj(obj, &paf);
+			break;
+		case 6:
+			paf.bitvector = AFF_HASTE;
+			paf.type = skill_lookup("haste");
+			affect_to_obj(obj, &paf);
+			break;
+		case 7:
+			paf.bitvector = AFF_PASS_DOOR;
+			paf.type = skill_lookup("pass door");
+			affect_to_obj(obj, &paf);
+			break;
+		case 8:
+			paf.bitvector = AFF_FLYING;
+			paf.type = skill_lookup("flying");
+			affect_to_obj(obj, &paf);
+			break;
+		case 9:
+			paf.bitvector = AFF_DETECT_EVIL;
+			paf.type = skill_lookup("detect evil");
+			affect_to_obj(obj, &paf);
+			break;
+		case 10:
+			paf.bitvector = AFF_DETECT_GOOD;
+			paf.type = skill_lookup("detect good");
+			affect_to_obj(obj, &paf);
+			break;
+		case 11:
+			paf.bitvector = AFF_DETECT_MAGIC;
+			paf.type = skill_lookup("detect magic");
+			affect_to_obj(obj, &paf);
+			break;
+		case 12:
+			paf.bitvector = AFF_DETECT_UNDEAD;
+			paf.type = skill_lookup("detect undead");
+			affect_to_obj(obj, &paf);
+			break;
+		case 13:
+			paf.bitvector = AFF_DETECT_INVIS;
+			paf.type = skill_lookup("detect invis");
+			affect_to_obj(obj, &paf);
+			break;
+		case 14:
+			paf.bitvector = AFF_DETECT_HIDDEN;
+			paf.type = skill_lookup("detect hidden");
+			affect_to_obj(obj, &paf);
+			break;
+		case 15:
+			paf.bitvector = AFF_INFRARED;
+			paf.type = skill_lookup("infrared");
+			affect_to_obj(obj, &paf);
+			break;
+		case 16:
+			paf.bitvector = AFF_DARK_VISION;
+			paf.type = skill_lookup("dark vision");
+			affect_to_obj(obj, &paf);
+			break;
+	}
+
+	paf.where = TO_RESIST;
+	paf.modifier = number_range(2, 5);
+
+	sel = number_range(1, 18); //выбираем один из резистов
+	switch (sel) {
+		case 1:
+			paf.bitvector = DAM_BASH;
+			break;
+		case 2:
+			paf.bitvector = DAM_SLASH;
+			break;
+		case 3:
+			paf.bitvector = DAM_ACID;
+			break;
+		case 4:
+			paf.bitvector = DAM_ENERGY;
+			break;
+		case 5:
+			paf.bitvector = DAM_SOUND;
+			break;
+		case 6:
+			paf.bitvector = DAM_LIGHT;
+			break;
+		case 7:
+			paf.bitvector = DAM_MAGIC;
+			break;
+		case 8:
+			paf.bitvector = DAM_COLD;
+			break;
+		case 9:
+			paf.bitvector = DAM_SILVER;
+			break;
+		case 10:
+			paf.bitvector = DAM_NEGATIVE;
+			break;
+		case 11:
+			paf.bitvector = DAM_WEAPON;
+			break;
+		case 12:
+			paf.bitvector = DAM_PIERCE;
+			break;
+		case 13:
+			paf.bitvector = DAM_LIGHTNING;
+			break;
+		case 14:
+			paf.bitvector = DAM_IRON;
+			break;
+		case 15:
+			paf.bitvector = DAM_HOLY;
+			break;
+		case 16:
+			paf.bitvector = DAM_FIRE;
+			break;
+		case 17:
+			paf.bitvector = DAM_WOOD;
+			break;
+		case 18:
+			paf.bitvector = DAM_POISON;
+			break;
+	}
+	affect_to_obj(obj, &paf);
 }
 
 /*
@@ -4019,9 +4220,9 @@ void do_oplag(OBJ_DATA *obj, char *argument)
 
     argument=one_argument(argument, arg1);
 
-    if (arg1[0] == '\0')
+    if (arg1[0] == '\0') {
 	return;
-
+	}
 	victim = get_char_world(NULL, arg1);
     
 	if (victim == NULL)
@@ -4054,8 +4255,9 @@ void do_rplag(ROOM_INDEX_DATA *room, char *argument)
     argument=one_argument(argument, arg1);
 
     if (arg1[0] == '\0')
+	{
 	return;
-
+	}
 	victim = get_char_world(NULL, arg1);
 
     if (victim == NULL)

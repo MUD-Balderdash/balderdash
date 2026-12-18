@@ -38,9 +38,7 @@
 #ifndef _SYS_QUEUE_H_
 #define	_SYS_QUEUE_H_
 
-/* for __offsetof */
-/*#include <machine/ansi.h>*/
-
+//#include <machine/ansi.h>	/* for __offsetof */
 
 /*
  * This file defines five types of data structures: singly-linked lists,
@@ -113,7 +111,9 @@
  *
  */
 
-
+#ifdef WIN32
+#undef SLIST_ENTRY
+#endif
 
 /*
  * Singly-linked List declarations.

@@ -11,6 +11,8 @@
 #include "interp.h"
 
 
+//static char const rcsid[] =
+   // "$Id: marry.c,v 1.16.2.3 2006/04/29 22:14:32 key Exp $";
 
 bool is_compatible_races(void *ch1, void *ch2, bool is_char_data);
 

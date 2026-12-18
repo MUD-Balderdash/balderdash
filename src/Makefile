@@ -12,7 +12,7 @@ CC      = gcc -O0 -g
 PROF    =
 NOCRYPT =
 #C_FLAGS =  -pipe -Wall $(PROF) $(NOCRYPT) -DNO_MYSQL -DNOTHREAD -DMEMDEBUG -D_USE_GNU -D_GNU_SOURCE -fPIC
-C_FLAGS =  -pipe -Wall $(PROF) $(NOCRYPT) -DNO_MYSQL -DLINUX -D_USE_GNU -D_GNU_SOURCE -fPIC
+C_FLAGS =  -pipe -Wall -fcommon $(PROF) $(NOCRYPT) -DNO_MYSQL -DNO_ASPELL -DLINUX -D_USE_GNU -D_GNU_SOURCE -fPIC
 L_FLAGS =  $(PROF) -export-dynamic
 LIBS	= -lcrypt -lz -ldl -lm -lpthread -lqrencode 
 #-static-libgcc
@@ -32,7 +32,7 @@ LIBS	= -lcrypt -lz -ldl -lm -lpthread -lqrencode
 #C_FLAGS+= -DNOTHREAD -DMEMDEBUG -O3
 #endif
 
-O_FILES = act_comm.o act_info.o act_move.o act_obj.o act_wiz.o\
+O_FILES = act_comm.o act_info.o act_move.o act_obj.o act_wiz.o arena.o\
 		  alias.o ban.o comm.o const.o db.o db2.o effects.o fight.o flags.o\
 		  house.o handler.o healer.o interp.o note.o lookup.o magic.o magic2.o\
 		  music.o recycle.o save.o scan.o skills.o special.o tables.o time.o\

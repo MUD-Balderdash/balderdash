@@ -33,7 +33,8 @@
 #include "merc.h"
 #include "interp.h"
 
-
+//static char const rcsid[] =
+////    "$Id: act_move.c,v 1.91.2.35 2009/11/08 06:54:43 mud Exp $";
 
 const int16_t rev_dir[] =
 {
@@ -500,7 +501,7 @@ void move_char(CHAR_DATA *ch, int door, bool show, bool fRun)
     {
 	int move;
 
-	move = (movement_loss[ch->classid][UMIN(SECT_MAX-1, in_room->sector_type)] + movement_loss[ch->classid][UMIN(SECT_MAX-1, to_room->sector_type)]) / 2;
+	move = (movement_loss[ch->class][UMIN(SECT_MAX-1, in_room->sector_type)] + movement_loss[ch->class][UMIN(SECT_MAX-1, to_room->sector_type)]) / 2;
 
 	if (is_affected(ch, skill_lookup("pathfinding")))
 	    move /= 2;
@@ -2470,12 +2471,12 @@ void do_recall(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if (number_percent() > 80 * skill / 100)
+/*     if (number_percent() > 80 * skill / 100)
     {
 	WAIT_STATE(ch, 4);
 	send_to_char("Не получается!\n\r", ch);
 	return;
-    }
+    } */
 
     check_recall(ch, "Ты делаешь возврат из драки");
 
@@ -2708,13 +2709,13 @@ void do_track(CHAR_DATA *ch, char *argument)
     }
 
     //добавил: не на дикой местности могут выслеживать только воры, на дикой только егеря и друиды
-    if (!IS_IN_WILD(ch) && ch->classid != CLASS_THIEF)
+    if (!IS_IN_WILD(ch) && ch->class != CLASS_THIEF)
     {
 	send_to_char("Искать следы в городе? А ну-ка, беги в свой лес!\n\r", ch);
 	return;
     }
 
-    if (IS_IN_WILD(ch) && (ch->classid != CLASS_RANGER && ch->classid != CLASS_DRUID && ch->classid != CLASS_LYCANTHROPE))
+    if (IS_IN_WILD(ch) && (ch->class != CLASS_RANGER && ch->class != CLASS_DRUID && ch->class != CLASS_LYCANTHROPE))
     {
 	send_to_char("Искать следы в лесу? А ну-ка, беги в свой город!\n\r", ch);
 	return;
@@ -2989,7 +2990,7 @@ void do_enter(CHAR_DATA *ch, char *argument)
 
 	if (IS_SET(portal->value[2], GATE_UNDEAD))
 	{
-	    if (!IS_UNDEAD(ch) && ch->classid != CLASS_NECROMANT && ch->classid != CLASS_NAZGUL && ch->race != RACE_ZOMBIE)
+	    if (!IS_UNDEAD(ch) && ch->class != CLASS_NECROMANT && ch->class != CLASS_NAZGUL && ch->race != RACE_ZOMBIE)
 	    {
 		send_to_char("Тебе лучше туда не входить, оттуда пахнет мертвым запахом...\n\r", ch);
 		return;
@@ -2998,11 +2999,11 @@ void do_enter(CHAR_DATA *ch, char *argument)
 
 	if (IS_SET(portal->value[2], GATE_RANDOM) || portal->value[3] == -1)
 	{
-	    location = get_random_room(ch);
+	    location = get_random_room(ch, -1);
 	    portal->value[3] = location->vnum; /* for record keeping :) */
 	}
 	else if (IS_SET(portal->value[2], GATE_BUGGY) && (number_percent() < 5))
-	    location = get_random_room(ch);
+	    location = get_random_room(ch, -1);
 	else
 	    location = get_room_index(portal->value[3]);
 

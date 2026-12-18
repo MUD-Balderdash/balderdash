@@ -153,8 +153,8 @@ void free_chatkey(CHAT_KEY *ck);
 void free_reply(REPLY *r);
 void free_chatkeys(CHAT_KEYS *cks);
 
-/* struct lua_progs *new_lprg(); */
-/* void free_lprg(struct lua_progs *lprg); */
+//struct lua_progs *new_lprg();
+//void free_lprg(struct lua_progs *lprg);
 
 GROUP_QUEST_DATA *new_group_quest();
 void free_group_quest(GROUP_QUEST_DATA *gq);

@@ -34,16 +34,16 @@
 #include "music.h"
 #include "recycle.h"
 
-AUCTION_DATA auctions[MAX_AUCTION];
-struct moon_type* moons_data;
+//static char const rcsid[] =
+   // "$Id: update.c,v 1.137.2.64 2014/01/25 21:37:55 mud Exp $";
 
+    
 void bust_a_prompt(CHAR_DATA *ch);
 
 bool check_obj_sex(CHAR_DATA *ch, OBJ_DATA *obj);
 bool is_uncomf(CHAR_DATA *ch, OBJ_DATA *obj);
 float check_material(OBJ_DATA *obj, int16_t dt);
 bool can_cleave(CHAR_DATA *ch, CHAR_DATA *victim);
-void restore(CHAR_DATA *ch, CHAR_DATA *victim);
 
 /*
  * Local functions.
@@ -199,8 +199,7 @@ void advance_level(CHAR_DATA *ch, bool hide)
 
     if (IS_NPC(ch))
 	return;
-    
-    // Вроде при повторном лвл апе
+
     if (ch->pcdata->max_level >= ch->level)
     {
 	int add;
@@ -221,22 +220,21 @@ void advance_level(CHAR_DATA *ch, bool hide)
 	return;
     }
 
-    // Основнйо лвл ап
     ch->pcdata->last_level =
 	(ch->played + (int) (current_time - ch->logon)) / 3600;
 
     if (IS_SET(ch->act, PLR_AUTOTITLE))
-	set_title(ch, title_table[ch->classid][ch->level][ch->pcdata->true_sex == SEX_FEMALE ? 1 : 0]);
+	set_title(ch, title_table[ch->class][ch->level][ch->pcdata->true_sex == SEX_FEMALE ? 1 : 0]);
 
 
     ch->pcdata->max_level = ch->level;
 
     add_hp	= con_app[get_curr_stat(ch, STAT_CON)].hitp + number_range(
-									   class_table[ch->classid].hp_min,
-									   class_table[ch->classid].hp_max);
+									   class_table[ch->class].hp_min,
+									   class_table[ch->class].hp_max);
     add_mana 	= number_range(get_curr_stat(ch, STAT_INT)/5, (2*get_curr_stat(ch, STAT_INT) + get_curr_stat(ch, STAT_WIS))/5);
 
-    add_mana    = (add_mana * (15 + 5 * class_table[ch->classid].fMana)/30);
+    add_mana    = (add_mana * (15 + 5 * class_table[ch->class].fMana)/30);
 
     add_move	= number_range(1, (get_curr_stat(ch, STAT_CON)
 				   + get_curr_stat(ch, STAT_DEX))/6);
@@ -244,6 +242,8 @@ void advance_level(CHAR_DATA *ch, bool hide)
 	
 	int temp_prac;
 	int temp_wis = get_curr_stat(ch, STAT_WIS);
+
+/* бессмысленное и беспощадное skip 20220205
 	if (temp_wis > 25)
 	{
 		temp_wis -= 25;
@@ -283,6 +283,8 @@ void advance_level(CHAR_DATA *ch, bool hide)
 		temp_wis = 4;					
 			
 	temp_prac = (temp_wis > number_range(0,5)) ? 1 : 0;
+*/
+	temp_prac = temp_wis-15 > number_range(0,22);
 
     add_hp = add_hp * 9/10;
     /*    add_mana = add_mana * 9/10; */
@@ -313,11 +315,11 @@ void advance_level(CHAR_DATA *ch, bool hide)
     {
 		char buf1[MAX_STRING_LENGTH];
 
-		sprintf(buf1, " %d жизни, %d маны, %d шагов и %d %s.\n\r", add_hp, add_mana, add_move, add_prac, hours(add_prac, TYPE_PRACTICES));
+		sprintf(buf1, " %d жизни, %d маны, %d шагов и %d %s.", add_hp, add_mana, add_move, add_prac, hours(add_prac, TYPE_PRACTICES));
 
-		printf_to_char("{xТы получаешь%s", ch, buf1);
+		printf_to_char("{xТы получаешь%s\n\r", ch, buf1);
 
-		sprintf(buf, "%s получает%s", ch->name, buf1);
+		snprintf(buf, MAX_STRING_LENGTH, "%s получает%s", ch->name, buf1);
 		log_string(buf);
 
 		if (temp_prac)
@@ -361,8 +363,7 @@ void advance_level(CHAR_DATA *ch, bool hide)
 
     if (ch->level == 15)
 	send_to_char("{RНЕ ЗАБУДЬ, ЧТО У ТЕБЯ ТЕПЕРЬ ДОЛЖНО БЫТЬ НОРМАЛЬНОЕ ОПИСАНИЕ!{x\n\r", ch);
-
-	restore(ch, ch);
+	//restore(ch, ch);
 
     return;
 }
@@ -386,12 +387,23 @@ void gain_exp(CHAR_DATA *ch, int gain, bool silent)
   	while (ch->level < LEVEL_HERO && TNL(ch) <= 0)
     	{
     	    ch->level++;
-
+			
+			//восстанавливаем хп, ману и мувы при получении уровня
+			ch->hit  = ch->max_hit;
+			ch->mana = ch->max_mana;
+			ch->move = ch->max_move;
+			
     	    if (!silent)
     	    {
       		send_to_char("{GТы повышаешь УРОВЕНЬ!!  ", ch);
       		sprintf(buf, "%s gained level %d", ch->name, ch->level);
       		log_string(buf);
+			
+			if (ch->level == 4)
+			{
+				send_to_char("{RТы теперь слишком взрослый для школы. Используй команду {Cвозврат{R, чтобы вернуться в свой храм.  \n\r", ch);
+			}
+			
       		sprintf(buf, "$N повышает уровень до %d-го!", ch->level);
       		wiznet(buf, ch, NULL, WIZ_LEVELS, 0, 0);
     	    }
@@ -534,7 +546,7 @@ int hit_gain(CHAR_DATA *ch)
     else
     {
 	gain = UMAX(3, get_curr_stat(ch, STAT_CON) - 3 + ch->level/2);
-	gain += class_table[ch->classid].hp_max - 10;
+	gain += class_table[ch->class].hp_max - 10;
  	number = number_percent();
 	if (number < get_skill(ch, gsn_fast_healing))
 	{
@@ -633,7 +645,7 @@ int mana_gain(CHAR_DATA *ch)
 	        check_improve(ch, NULL, gsn_meditation, TRUE, 4);
 	}
 
-	gain = (gain * (15 + 5 * class_table[ch->classid].fMana)/30);
+	gain = (gain * (15 + 5 * class_table[ch->class].fMana)/30);
 
 	switch (ch->position)
 	{
@@ -715,11 +727,17 @@ void gain_condition(CHAR_DATA *ch, int iCond, int value)
     condition = ch->pcdata->condition[iCond];
 
     if (condition == -1)
+	{
         return;
-
-    ch->pcdata->condition[iCond] = URANGE(0, condition + value, 48);
-
-    if (IS_VAMPIRE(ch) && iCond != COND_DRUNK
+	}
+	
+	//отключаем чувсвто голода и жажды у персонажей до 5 уровня
+	if (ch->level >= 5) 	
+	{
+    ch->pcdata->condition[iCond] = URANGE(0, condition + value, 48); 	
+	}
+    
+    if (IS_VAMPIRE(ch) && iCond != COND_DRUNK && iCond != COND_INSANITY
 	&& ch->pcdata->condition[iCond] < 2)
     {
 	ch->pcdata->condition[iCond] = 2;
@@ -739,7 +757,12 @@ void gain_condition(CHAR_DATA *ch, int iCond, int value)
 
 	case COND_DRUNK:
 	    if (condition != 0)
-		send_to_char("Ты трезвеешь.\n\r", ch);
+		send_to_char("Ты трезвеешь и пытаешься вспомнить последние события.\n\r", ch);
+	    break;
+
+	case COND_INSANITY:
+	    if (condition != 0)
+		send_to_char("Здравый смысл возвращается к тебе.\n\r", ch);
 	    break;
 	}
     }
@@ -1418,6 +1441,9 @@ void char_update(void)
     CHAR_DATA *ch_next;
     bool show = TRUE;
 
+/* quick hack to circumvent gcc warning about unused variable "show" */
+    if (show);
+
     LIST_FOREACH_SAFE(ch, &char_list, link, ch_next)
     {
 	AFFECT_DATA *paf;
@@ -1501,11 +1527,41 @@ void char_update(void)
 		show = FALSE;
 	    }
 
+/* Если кукуха не на месте, творим какую-нибудь дичь */
+// Некоторые мобы, напр 5902, реагируют на эти действия (даже на одно "сказать") крешем. Походу ошибка в работе триггеров. Выпилено до выяснения.
+/*
+	    if (ch->pcdata->condition[COND_INSANITY])
+	    {
+		char buf[MAX_INPUT_LENGTH];
+		CHAR_DATA *victim, *victim_next;
+		bool found = FALSE;
+
+		do_say(ch, "ы");
+		do_emote(ch, "танцует Яблочко");
+
+		LIST_FOREACH_SAFE(victim, &ch->in_room->people, room_link, victim_next)
+		{
+			if (victim == ch || IS_WIZINVISMOB(victim) || IS_IMMORTAL(victim))
+				continue;
+			found = TRUE;
+			break;
+		}
+		if (found)
+		{
+			sprintf(buf, "10 золота %s", victim->name);
+			do_function(ch, &do_give, buf);
+		}
+		else
+			do_function(ch, &do_drop, "10 золота");
+		do_emote(ch, "избавляется от лишних денег.");
+	    }
+*/
+
 	    if (IS_SET(ch->act, PLR_EXCITED)
 		&& !POS_FIGHT(ch) && ch->fighting == NULL)
 	    {
 		REMOVE_BIT(ch->act, PLR_EXCITED);
-		send_to_char("Ты понемногу успокаиваешься.\n\r", ch);
+		send_to_char("Ты понемногу успокаиваешься и снова видишь, как прекрасен этот мир.\n\r", ch);
 		show = FALSE;
 	    }
 
@@ -1628,16 +1684,16 @@ void char_update(void)
 	    	gain_condition(ch, COND_DRUNK,  -1);
 	    	gain_condition(ch, COND_FULL, ch->size > SIZE_MEDIUM ? -2 : -1);
 	    	gain_condition(ch, COND_THIRST, -number_range(0, 1));
-	    	gain_condition(ch, COND_HUNGER, ch->size > SIZE_MEDIUM
-						? -1 : -number_range(0, 1));
+	    	gain_condition(ch, COND_HUNGER, ch->size > SIZE_MEDIUM ? -1 : -number_range(0, 1));
+	    	gain_condition(ch, COND_INSANITY,  -1);
 	    }
 	    else
 	    {
 	    	gain_condition(ch, COND_DRUNK,  -1);
 	    	gain_condition(ch, COND_FULL, ch->size > SIZE_MEDIUM ? -4 : -2);
 	    	gain_condition(ch, COND_THIRST, -1);
-	    	gain_condition(ch, COND_HUNGER, ch->size > SIZE_MEDIUM
-						? -2 : -1);
+	    	gain_condition(ch, COND_HUNGER, ch->size > SIZE_MEDIUM ? -2 : -1);
+	    	gain_condition(ch, COND_INSANITY,  -1);
 	    }
 	}
 
@@ -1950,14 +2006,14 @@ void char_update(void)
 	    	       DAM_DROWNING, FALSE, NULL);
             }
         }
-
+/* 
 	if (IS_VALID(ch))
 	{
 	    if (((current_time - ch->logon) % 3600)/60 == 59 && !IS_IMMORTAL(ch))
 		send_to_char("Ты уже довольно долго играешь, может, тебе стоит отдохнуть?\n\r", ch);
 	    else if (show && ch->desc)
 		send_to_char("{/", ch);
-	}
+	} */
         /*
            Fix со спящими чарами и всякими болезнями, хотением поесть и т.п.
            Должно быть последним в цикле.
@@ -2102,6 +2158,15 @@ void obj_update(void)
                 affect_remove_obj(obj, paf);
             }
         }
+
+/*	if(obj->wear_loc == WEAR_TOTEM && obj->value[0] > 0) */
+	if (CAN_WEAR(obj, ITEM_TOTEM) && obj->item_type == ITEM_ALIVE && obj->value[0] > 0)
+		if ((--obj->value[0] == 0) && obj->carried_by)
+		{
+			REMOVE_BIT(obj->extra_flags, ITEM_HUM);
+	    		act("Твоя зверушка проголодалась.", obj->carried_by, obj, NULL, TO_CHAR);
+		}
+
 	/*
 	 * Oprog triggers!
 	 */
@@ -2609,7 +2674,7 @@ void tick_update()
 	char buf1[MAX_STRING_LENGTH/2];
 	bool cq = FALSE;
 
-	snprintf(buf, sizeof(buf), "{GВнимание, %s объявил%s квест! %s{g\n\r",
+	snprintf(buf, sizeof(buf), "{GВнимание, %s объявил%s квест! %s\n\r",
 		immquest.who_claim->name,
 		SEX_ENDING(immquest.who_claim),
 		immquest.desc);
@@ -2619,13 +2684,13 @@ void tick_update()
 	    if (--immquest.timer == 0)
 	    {
     		snprintf(buf, sizeof(buf),
-			    "{gВремя квеста '%s', к сожалению, вышло.{x\n\r",
+			    "Время квеста {G%s{x вышло.\n\r",
 			immquest.desc);
 		cq = TRUE;
 	    }
     	    else
 	    {
-		snprintf(buf1, sizeof(buf1), "До конца квеста осталось: %d %s.\n\r",
+		snprintf(buf1, sizeof(buf1), "{gДо конца квеста осталось: %d %s.\n\r",
 			immquest.timer, hours(immquest.timer, TYPE_HOURS));
 		strcat(buf, buf1);
 	    }
@@ -2806,8 +2871,3 @@ void auction_update()
     }
 }
 /* charset=cp1251 */
-
-
-
-
-

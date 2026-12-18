@@ -29,7 +29,7 @@ Group        'draconian'            6
 Group        'enchantment'          4
 Group        'enhancement'          5
 Group        'illusion'             4
-Group        'maladictions'         5
+Group        'maledictions'         5
 Group        'protective'           4
 Group        'transportation'       4
 Group        'weather'              4
@@ -66,6 +66,7 @@ Skill        11 1 'detect good'                  false
 Skill        15 1 'detect hidden'                false
 Skill        3  1 'detect invis'                 false
 Skill        2  1 'detect magic'                 false
+Skill        22 1 'earthquake'                   false
 Skill        15 1 'detect poison'                false
 Skill        16 1 'dispel magic'                 false
 Skill        28 2 'enchant armor'                false
@@ -156,6 +157,7 @@ Skill        24 1 'attract attention'            false
 Skill        1  3 'concentrate'                  false
 Skill        32 2 'manaleak'                     false
 Skill        13 1 'lightning bolt'               false
+Skill        20 1 'energy cover'                false
 
 * Titles section.
 MTitle       0  Мужчина~

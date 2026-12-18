@@ -6,7 +6,8 @@
 #include <time.h>
 #include "merc.h" 
 
-
+//static char const rcsid[] =
+//    "$Id: bank.c,v 1.9.8.3 2009/06/27 20:57:14 key Exp $";
 
 void do_balance(CHAR_DATA *ch, char *argument)
 {

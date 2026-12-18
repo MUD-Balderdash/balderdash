@@ -15,10 +15,10 @@ else()
 endif()
 
 
-add_definitions(-D_GNU_SOURCE -fPIC)
+add_definitions(-D_GNU_SOURCE -fPIC -fcommon -DNO_ASPELL)
 set(SRCS
     act_comm.c act_info.c act_move.c act_obj.c act_wiz.c
-    alias.c ban.c comm.c const.c db.c db2.c effects.c fight.c flags.c
+    alias.c arena.c ban.c comm.c const.c db.c db2.c effects.c fight.c flags.c
     house.c handler.c healer.c interp.c note.c lookup.c magic.c magic2.c
     music.c recycle.c save.c scan.c skills.c special.c tables.c time.c
     update.c mob_cmds.c mob_prog.c string.c

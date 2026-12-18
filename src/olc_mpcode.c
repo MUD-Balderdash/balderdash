@@ -11,7 +11,8 @@
 #include "olc.h"
 #include "recycle.h"
 
-
+//static char const rcsid[] =
+   // "$Id: olc_mpcode.c,v 1.8.2.3 2006/10/10 09:09:49 sasha Exp $";
 
 #define MPEDIT(fun)           bool fun(CHAR_DATA *ch, char*argument)
 #define OPEDIT(fun)		bool fun(CHAR_DATA *ch, char*argument)
