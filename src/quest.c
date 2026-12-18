@@ -235,47 +235,29 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	 { "Potion of Sanctuary",     "sanctuary",     150, TRUE,  3081,  0},
 	 */
 
-	{ "-- === Д О С П Е Х И === ---", "d1", 	0, FALSE, 0, &ch->gold },
-
-	{ "{BКвестовый {gшлем{x",         "шлем",      450, TRUE, 1214,  0},
-	{ "{BКвестовый {gпатронташ{x",    "патронташ", 500, TRUE, 1215,  0},
-	{ "{gОрден {Bквестера{x",         "орден",     500, TRUE, 1216,  0},
-	{ "{BКвестовый {Wплащ{x",         "плащ",      1000,TRUE, 1282,  0},
-	{ "{BКвестовый {gбраслет{x",      "браслет",   1000, TRUE, 1284,  0},
+//	{ "Квестовый шлем", 	          "шлем",      250, TRUE, 1214,  0},
+	{ "Квестовый патронташ",          "патронташ", 500, TRUE, 1215,  0},
+//	{ "Орден квестера",               "орден",     500, TRUE, 1216,  0},
+//	{ "Квестовый плащ", 	          "плащ",      2000, TRUE, 1282,  0},
+//	{ "Квестовый браслет",            "браслет",   3000, TRUE, 1284,  0},
 	{ "{RБотфорты {rквестера{x",      "ботфорты",  3500, TRUE, 1283,  0},
 	{ "{WДух искателя{x",             "дух",       5000, TRUE, 1286,  0},
-	{ "{WКольцо {Bквестера{x",        "кольцо",    1000, TRUE, 1217,  0},
-
-	{ "----- === Щ И Т Ы === -----", "d1", 	0, FALSE, 0, &ch->gold },
+	{ "Кольцо квестера",              "кольцо",    1000, TRUE, 1217,  0},
 
 	{ "Маленький квестовый щит",      "маленький", 500, TRUE, 1230,  0},
 	{ "Средний квестовый щит",        "средний",   500, TRUE, 1228,  0},
 	{ "Большой квестовый щит",        "большой",   500, TRUE, 1229,  0},
 
-	{ "--- === О Р Д Е Н А === ---", "d2", 	0, FALSE, 0, &ch->gold },
-
 	{ "{yМедный орден Квестера{x",    "медный",    100, TRUE, QUEST_COPPER, 0 },
 	{ "{YБронзовый орден Квестера{x", "бронзовый", 200, TRUE, QUEST_BRONZE, 0 },
 	{ "{CСеребряный орден Квестера{x","серебряный", 400, TRUE, QUEST_SILVER, 0 },
 	{ "{RЗолотой орден Квестера{x",	  "золотой",   600, TRUE, QUEST_GOLD,   0 },
-	{ "{WПлатиновый орден Квестера{x","платиновый", 1500, TRUE, QUEST_PLATIN, 0 },
-
-	{ "--- === П Р О Ч Е Е === ---", "d3", 	0, FALSE, 0, &ch->gold },
-
+//	{ "{WПлатиновый орден Квестера{x","платиновый", 1500, TRUE, QUEST_PLATIN, 0 },
 	{ "Книга знаний",                 "книга",     20, TRUE,  3389, 0 },
 	{ "1000 золотых", 		  "1000 золотых", 500, FALSE, 1000, &ch->gold },
 	{ "зелье полного восстановления", "зелье",     50, TRUE, 1223, 0 },
 	{ "фляжка", 			  "фляжка",    250, TRUE, 1225, 0 },
 	{ "корм для тотемных животных",	  "корм",      10, TRUE, OBJ_VNUM_MEAL_FOR_TOTEM, 0 },
-	{ "{GПосмертие{x",            "посмертие",   3000, FALSE, 3, &ch->pcdata->temp_RIP },
-	{ "{GБессмертие{x",           "бессмертие",  5000, FALSE, 1, &ch->pcdata->temp_RIP },
-
-	{ "* === А Р Т Е Ф А К Т Ы === ", "d4", 	0, FALSE, 0, &ch->gold },
-
-	{ "Руна (Золотая руна)",      	  "руна", 		30000, TRUE, 547, 0 },
-	{ "Метеорит (Обломок метеорита)", "метеорит", 		20000, TRUE, 555, 0 },
-	{ "Обломок необычного металла",   "обломок металла", 	20000, TRUE, 561, 0 },
-
 	{ NULL, NULL, 0, FALSE, 0, 0  } /* Never remove this!!! */
     };
 
@@ -573,8 +555,10 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	{
 		if (arg2[0] == 0)
 		{
+	    		act("$n запрашивает у $N1 список тотемных животных.", ch, NULL, questman, TO_ROOM);
+	    		act("Ты запрашиваешь у $N1 список тотемных животных.", ch, NULL, questman, TO_CHAR);
 			do_say(questman, "Какое тотемное животное тебе приглянулось?");
-			do_say(questman, "В наличии: пиявка, конрад, ушан, выхухоль, пингвин, скат, дятел, саламандра");
+			do_say(questman, "В наличии: пиявка, конрад, цикада, выхухоль, пингвин, скат, дятел, саламандра");
 			return;
 		}
 		else
@@ -583,23 +567,27 @@ void do_quest(CHAR_DATA *ch, char *argument)
 				do_say(questman, "У тебя нет столько бронзы.");
 				return;
 			}
-		    	ch->pcdata->bronze -= 5000;
 			if (!strcmp(arg2, "пиявка"))
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_PIAVKA), 1), ch);
-			if (!strcmp(arg2, "конрад"))
+			else if (!strcmp(arg2, "конрад"))
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_KONRAD), 1), ch);
-			if (!strcmp(arg2, "ушан"))
-		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_USHAN), 1), ch);
-			if (!strcmp(arg2, "выхухоль"))
+			else if (!strcmp(arg2, "цикада"))
+		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_CIKADA), 1), ch);
+			else if (!strcmp(arg2, "выхухоль"))
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_VYHUHOL), 1), ch);
-			if (!strcmp(arg2, "пингвин"))
+			else if (!strcmp(arg2, "пингвин"))
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_PINGVIN), 1), ch);
-			if (!strcmp(arg2, "дятел"))
+			else if (!strcmp(arg2, "дятел"))
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_DYATEL), 1), ch);
-			if (!strcmp(arg2, "скат"))
+			else if (!strcmp(arg2, "скат"))
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_SKAT), 1), ch);
-			if (!strcmp(arg2, "саламандра"))
+			else if (!strcmp(arg2, "саламандра"))
 		    		obj_to_char(create_object(get_obj_index(OBJ_VNUM_TOTEM_SALAMANDRA), 1), ch);
+			else {
+				do_say(questman, "У меня нет такого тотема.");
+				return;
+			}
+		    	ch->pcdata->bronze -= 5000;
 			sprintf(buf, "Вот тебе {Y%s{C. Обращайся бережно, корми вовремя.", arg2);
 			do_say(questman, buf);
 			return;
@@ -630,7 +618,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 				level = pObjIndex->level;
 		    }	
 
-		    sprintf(buf, "   {W%-5d{x       {W%-2d{x       {W%s{x\n\r",
+		    sprintf(buf, "   {W%-4d{x       {W%-2d{x       {W%s{x\n\r",
 			    reward_table[i].cost, level, reward_table[i].name);
 		    send_to_char(buf, ch);
 		}
@@ -691,22 +679,6 @@ void do_quest(CHAR_DATA *ch, char *argument)
 				    cases(obj->short_descr, 6));
 			    send_to_char(buf, ch);
 			    obj_to_char(obj, ch);
-			}
-			else if (reward_table[i].where == &ch->pcdata->temp_RIP)
-			{
-			    if (ch->pcdata->temp_RIP)
-			    {
-				send_to_char("Ты уже обрел бессмертие или посмертие.\n\r", ch);
-				return;
-			    }
-			    sprintf(buf, "В обмен на твою удачу (целых %d %s!), "
-				    "%s дает тебе %s.\n\r",
-				    reward_table[i].cost,
-				    hours(reward_table[i].cost, TYPE_POINTS),
-				    questman->short_descr,
-				    cases(reward_table[i].name, 6));
-			    send_to_char(buf, ch);
-			    ch->pcdata->temp_RIP = reward_table[i].value;
 			}
 			else
 			{
