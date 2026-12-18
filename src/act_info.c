@@ -3275,13 +3275,53 @@ void do_weather(CHAR_DATA *ch, char *argument)
     return;
 }
 
-void do_help(CHAR_DATA *ch, char *argument)
+static bool find_help(CHAR_DATA *ch, BUFFER *output, const char *argall)
 {
     HELP_DATA *pHelp;
+    bool found = FALSE;
+    int level;
+
+    STAILQ_FOREACH(pHelp, &help_first, link)
+    {
+	level = (pHelp->level < 0) ? -1 * pHelp->level - 1 : pHelp->level;
+
+	if (level > get_trust(ch))
+	    continue;
+
+	if (is_name((char *)argall, pHelp->keyword))
+	{
+	    if (found)
+		add_buf(output,
+			"\n\r============================================================\n\r\n\r");
+	    if (pHelp->level >= 0 && str_cmp(argall, "imotd"))
+	    {
+		add_buf(output, pHelp->keyword);
+		add_buf(output, "\n\r");
+	    }
+
+	    if (!IS_NULLSTR(pHelp->text))
+	    {
+		if (pHelp->text[0] == '.')
+		    add_buf(output, pHelp->text + 1);
+		else
+		    add_buf(output, pHelp->text);
+	    }
+
+	    found = TRUE;
+
+	    if (ch->desc != NULL && ch->desc->connected != CON_PLAYING && ch->desc->connected != CON_GEN_GROUPS)
+		break;
+	}
+    }
+
+    return found;
+}
+
+void do_help(CHAR_DATA *ch, char *argument)
+{
     BUFFER *output;
     bool found = FALSE;
-    char argall[MAX_INPUT_LENGTH], argone[MAX_INPUT_LENGTH];
-    int level;
+    char argall[MAX_INPUT_LENGTH], argtr[MAX_INPUT_LENGTH], argone[MAX_INPUT_LENGTH];
 
     output = new_buf();
 
@@ -3298,42 +3338,13 @@ void do_help(CHAR_DATA *ch, char *argument)
 	strcat(argall, argone);
     }
 
-    STAILQ_FOREACH(pHelp, &help_first, link)
+    found = find_help(ch, output, argall);
+
+    if (!found && IS_TRANSLIT(ch))
     {
-	level = (pHelp->level < 0) ? -1 * pHelp->level - 1 : pHelp->level;
-
-	if (level > get_trust(ch))
-	    continue;
-
-	if (is_name(argall, pHelp->keyword))
-	{
-	    /* add seperator if found */
-	    if (found)
-		add_buf(output,
-			"\n\r============================================================\n\r\n\r");
-	    if (pHelp->level >= 0 && str_cmp(argall, "imotd"))
-	    {
-		add_buf(output, pHelp->keyword);
-		add_buf(output, "\n\r");
-	    }
-
-	    /*
-	     * Strip leading '.' to allow initial blanks.
-	     */
-	    if (!IS_NULLSTR(pHelp->text))
-	    {
-		if (pHelp->text[0] == '.')
-		    add_buf(output, pHelp->text+1);
-		else
-		    add_buf(output, pHelp->text);
-	    }
-
-	    found = TRUE;
-
-	    /* small hack :) */
-	    if (ch->desc != NULL && ch->desc->connected != CON_PLAYING && ch->desc->connected != CON_GEN_GROUPS)
-		break;
-	}
+	strlcpy(argtr, argall, sizeof(argtr));
+	recode_trans(argtr, FALSE);
+	found = find_help(ch, output, argtr);
     }
 
     if (!found)
