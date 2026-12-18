@@ -589,7 +589,7 @@ typedef void EFFECT_FUN args((void *vo, int level, int dam, int target));
 #define OBJ_VNUM_MEAL_FOR_TOTEM	50010
 #define OBJ_VNUM_TOTEM_PIAVKA	52
 #define OBJ_VNUM_TOTEM_KONRAD	53
-#define OBJ_VNUM_TOTEM_USHAN	54
+#define OBJ_VNUM_TOTEM_CIKADA	54
 #define OBJ_VNUM_TOTEM_VYHUHOL	55
 #define OBJ_VNUM_TOTEM_PINGVIN	56
 #define OBJ_VNUM_TOTEM_DYATEL	57

@@ -2056,15 +2056,12 @@ bool one_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt, bool secondary)
 
     thac = URANGE(0 ,thac0 - victim_ac, 100); // 50% максимум прикрыться броней
 
-/* тотем минусует арморкласс противника */
+/* тотем дятел уменьшает арморкласс противника */
 	{
 		OBJ_DATA *objt;
-		AFFECT_DATA *aft;
 
-		if ((objt = get_eq_char(ch, WEAR_TOTEM)) && objt->item_type == ITEM_ALIVE && objt->value[0] > 0) // зверушка есть и сыта
-			for (aft = objt->pIndexData->affected; aft != NULL; aft = aft->next)
-				if (aft->location == APPLY_AC)
-					thac = UMAX(0, thac - aft->modifier*10);
+		if ((objt = get_eq_char(ch, WEAR_TOTEM)) && objt->pIndexData->vnum == OBJ_VNUM_TOTEM_DYATEL && objt->value[0] > 0) // зверушка есть, сыта и это дятел
+			thac = thac*0.7;
 	}
 
     if (!IS_NPC(ch) && IS_SET(ch->act, PLR_SHOW_DAMAGE))
