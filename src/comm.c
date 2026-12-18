@@ -349,75 +349,6 @@ struct translit_type		translit	[]	= {
     {'\0', ""}
 };
 
-struct translit_type		translit_out	[]	= {
-    {'×', "C"},
-    {'÷', "c"},
-    {'Ø', "S"},
-    {'ø', "s"},
-    {'Ù', "S"},
-    {'ù', "s"},
-    {'É', "Y"},
-    {'é', "y"},
-    {'Þ', "U"},
-    {'þ', "u"},
-    {'ß', "A"},
-    {'ÿ', "a"},
-    {'À', "A"} ,
-    {'à', "a"} ,
-    {'Á', "B"} ,
-    {'á', "b"} ,
-    {'Â', "V"} ,
-    {'â', "v"} ,
-    {'Ã', "G"} ,
-    {'ã', "g"} ,
-    {'Ä', "D"} ,
-    {'ä', "d"} ,
-    {'Å', "E"} ,
-    {'å', "e"} ,
-    {'¨', "E"} ,
-    {'¸', "e"} ,
-    {'Æ', "J"} ,
-    {'æ', "j"} ,
-    {'Ç', "Z"} ,
-    {'ç', "z"} ,
-    {'È', "I"} ,
-    {'è', "i"} ,
-    {'Ê', "K"} ,
-    {'ê', "k"} ,
-    {'Ë', "L"} ,
-    {'ë', "l"} ,
-    {'Ì', "M"} ,
-    {'ì', "m"} ,
-    {'Í', "N"} ,
-    {'í', "n"} ,
-    {'Î', "O"} ,
-    {'î', "o"} ,
-    {'Ï', "P"} ,
-    {'ï', "p"} ,
-    {'Ð', "R"} ,
-    {'ð', "r"} ,
-    {'Ñ', "S"} ,
-    {'ñ', "s"} ,
-    {'Ò', "T"} ,
-    {'ò', "t"} ,
-    {'Ó', "U"} ,
-    {'ó', "u"} ,
-    {'Ô', "F"} ,
-    {'ô', "f"} ,
-    {'Õ', "H"} ,
-    {'õ', "h"} ,
-    {'Ü', "'"} ,
-    {'ü', "'"} ,
-    {'Ú', "'"} ,
-    {'ú', "'"} ,
-    {'Ö', "C"},
-    {'ö', "c"},
-    {'Û', "Y"},
-    {'û', "y"},
-    {'Ý', "E"},
-    {'ý', "e"},
-    {'\0', ""}
-};
 
 
 struct antitrigger_type
@@ -10687,6 +10618,121 @@ void colourconv(char *buffer, const char *txt, CHAR_DATA *ch)
     return;
 }
 
+static int compact_score_gap(char *line, int from, int to, int need)
+{
+    int p;
+    int total = 0;
+
+    while (need > 0)
+    {
+	int removed = FALSE;
+
+	for (p = from; p + 1 < to; p++)
+	{
+	    if (line[p] == ' ' && line[p + 1] == ' ')
+	    {
+		memmove(line + p, line + p + 1, strlen(line + p + 1) + 1);
+		to--;
+		need--;
+		total++;
+		removed = TRUE;
+		break;
+	    }
+	}
+	if (removed)
+	    continue;
+
+	for (p = from + 1; p < to - 1; p++)
+	{
+	    if (line[p] != ' ')
+		continue;
+	    if (line[p - 1] == ' ' || line[p + 1] == ' ')
+		continue;
+	    if (!isalpha((unsigned char)line[p - 1]) && !isdigit((unsigned char)line[p - 1]))
+	    {
+		memmove(line + p, line + p + 1, strlen(line + p + 1) + 1);
+		to--;
+		need--;
+		total++;
+		removed = TRUE;
+		break;
+	    }
+	}
+	if (!removed)
+	    break;
+    }
+
+    return total;
+}
+
+static void compact_score_line(char *line, const char *orig)
+{
+    int opos[32], dpos[32];
+    int on = 0, dn = 0, i;
+    const char *p;
+    int removed = 0;
+    int scan = 0;
+
+    for (p = orig; *p != '\0' && *p != '\n' && *p != '\r'; p++)
+	if (*p == '|' && on < (int)(sizeof(opos) / sizeof(opos[0])))
+	    opos[on++] = (int)(p - orig);
+
+    for (p = line; *p != '\0' && *p != '\n' && *p != '\r'; p++)
+	if (*p == '|' && dn < (int)(sizeof(dpos) / sizeof(dpos[0])))
+	    dpos[dn++] = (int)(p - line);
+
+    if (on == 0 || on != dn)
+	return;
+
+    for (i = 0; i < on; i++)
+    {
+	int cur = dpos[i] - removed;
+	int need = cur - opos[i];
+
+	if (need > 0)
+	{
+	    int taken = compact_score_gap(line, scan, cur, need);
+
+	    removed += taken;
+	    cur -= taken;
+	}
+	scan = cur + 1;
+    }
+}
+
+static void compact_score_tables(const char *orig, char *dst)
+{
+    const char *o = orig;
+    char *d = dst;
+
+    while (*o != '\0')
+    {
+	const char *oe = o;
+	char *de = d;
+
+	while (*oe != '\0' && *oe != '\n' && *oe != '\r')
+	    oe++;
+	while (*de != '\0' && *de != '\n' && *de != '\r')
+	    de++;
+
+	if (memchr(o, '|', oe - o) != NULL)
+	{
+	    compact_score_line(d, o);
+	    de = d;
+	    while (*de != '\0' && *de != '\n' && *de != '\r')
+		de++;
+	}
+
+	while (*oe == '\n' || *oe == '\r')
+	    oe++;
+	while (*de == '\n' || *de == '\r')
+	    de++;
+
+	o = oe;
+	d = de;
+    }
+}
+
 int recode_trans(char *argument, bool outp)
 {
     char *p;
@@ -10697,6 +10743,7 @@ int recode_trans(char *argument, bool outp)
     {
 	char buf[OUTBUF_SIZE];
 	bool found;
+	int origlen = strlen(argument);
 
 	buf[0] = '\0';
 	p = argument;
@@ -10707,10 +10754,11 @@ int recode_trans(char *argument, bool outp)
 
 	    if (*p & 0x80)
 	    {
-		for (i = 0;translit_out[i].rus != '\0';i++)
-		    if (translit_out[i].rus == *p)
+		for (i = 0;translit[i].rus != '\0';i++)
+		    if (translit[i].rus == *p)
 		    {
-			strcat(buf, translit_out[i].eng);
+			strcat(buf, translit[i].eng);
+			count += strlen(translit[i].eng) - 1;
 			found = TRUE;
 			break;
 		    }
@@ -10723,7 +10771,9 @@ int recode_trans(char *argument, bool outp)
 
 	    p++;
 	}
+	compact_score_tables(argument, buf);
 	strcpy(argument, buf);
+	count = (int)strlen(argument) - origlen;
     }
     else
     {

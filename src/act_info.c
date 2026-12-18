@@ -2842,7 +2842,7 @@ void do_score(CHAR_DATA *ch, char *argument)
     }
     else
     {
-	sprintf(buf, "    | {cНатура: %-13s{x            {cВозраст:{G%4d%4s/%-5dч.                  {c|\n\r", get_align(ch, NULL),
+	sprintf(buf, "    | {cНатура: %-13s{x           {cВозраст:{G%4d%4s/%-5dч.                  {c|\n\r", get_align(ch, NULL),
 		get_age(ch), hours(get_age(ch), TYPE_YEARS),
 		(ch->played + (int) (current_time - ch->logon)) / 3600);
     }
