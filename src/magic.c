@@ -1844,7 +1844,7 @@ bool spell_change_sex(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 
 bool charm(CHAR_DATA *ch, CHAR_DATA *victim, int level, int sn)
 {
-    AFFECT_DATA af;
+    AFFECT_DATA af, *paf, *paf_next;
 
     if (victim == ch)
     {
@@ -1912,6 +1912,14 @@ bool charm(CHAR_DATA *ch, CHAR_DATA *victim, int level, int sn)
 
     if (IS_NPC(victim) && is_memory(victim, ch, MEM_HOSTILE))
 	mob_forget(victim, ch, MEM_HOSTILE);
+
+    for (paf = victim->affected; paf != NULL; paf = paf_next)
+    {
+	paf_next = paf->next;
+	if (paf->bitvector == AFF_CALM)
+	    affect_remove(victim, paf);
+    }
+    REMOVE_BIT(victim->affected_by, AFF_CALM);
 
     REMOVE_BIT(victim->act, ACT_AGGRESSIVE);
 
