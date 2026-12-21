@@ -39,13 +39,20 @@
 #include <string.h>
 #include <time.h>
 #include <ctype.h>
+#ifndef WIN32
 #include <regex.h>
-
+#else
+#include <pcre.h>
+#include <pcreposix.h>
+#endif
 
 //#include <lua.h>
 
 #include "merc.h"
 //#include "lua/glua.h"
+
+//static char const rcsid[] =
+   // "$Id: mob_prog.c,v 1.39.2.13 2007/10/10 16:33:37 key Exp $";
 
 
 bool mob_holylight = FALSE;
@@ -118,6 +125,8 @@ bool mob_holylight = FALSE;
 #define CHK_ISCON		(61)
 #define CHK_CANUSEOBJ		(62)
 #define CHK_ISNOPK		(63)
+#define CHK_ISSIGNABLE		(64)
+#define CHK_ISSIGNED		(65)
 
 /*
  * These defines correspond to the entries in fn_evals[] table.
@@ -222,6 +231,8 @@ const char * fn_keyword[] =
 
     "canuseobj",	/* if canuseobj $n 1233 - if $n can wear 1233 obj */
     "isnopk",	        /* if isnopk $n - if $n no PK char */
+    "issignable",	/* if ISSIGNABLE $n */
+    "issigned",	        /* if ISSIGNED $n */
 
     "\n"		/* Table terminator */
 };
@@ -269,9 +280,7 @@ bool regex_compare(char *arg, char *tpl)
     regex_t expr;
     regmatch_t m[MAX_REGEX_MATCHES + 1];
     int i;
-    int err, regerr;
     bool status = FALSE;
-
 
     for (i = 0; arg[i] != '\0'; i++);
     arg[i] = UPPER(arg[i]);
@@ -279,27 +288,21 @@ bool regex_compare(char *arg, char *tpl)
     for (i = 0; tpl[i] != '\0'; i++);
     tpl[i] = UPPER(tpl[i]);
 
-    err = regcomp(&expr, tpl, REG_EXTENDED | REG_ICASE);
-    
-    if (err != 0) {
-        char buff[512];
-        regerror(err, &expr, buff, sizeof(buff));
-	bugf("Кривой REX_EXP шаблон! Err: %s", buff);
-    } else {
-	regerr = regexec(&expr, arg, MAX_REGEX_MATCHES, m, 0);
-	if (regerr == 0 ){
-    	    for (i = 0; i < MAX_REGEX_MATCHES && m[i + 1].rm_so > -1; i++){
-		int sz = m[i + 1].rm_eo - m[i + 1].rm_so;
-		memcpy(match[i], arg + m[i + 1].rm_so, sz);
-		match[i][sz] = '\0';
-	    }
-	    
-	    status = TRUE;
+    regcomp(&expr, tpl, REG_EXTENDED | REG_ICASE);
+
+    if (!regexec(&expr, arg, MAX_REGEX_MATCHES, m, 0))
+    {
+	for (i = 0; i < MAX_REGEX_MATCHES && m[i + 1].rm_so > -1; i++)
+	{
+	    int sz = m[i + 1].rm_eo - m[i + 1].rm_so;
+
+	    memcpy(match[i], arg + m[i + 1].rm_so, sz);
+	    match[i][sz] = '\0';
 	}
+
+	status = TRUE;
     }
-
     regfree(&expr);
-
     return status;
 }
 
@@ -674,10 +677,12 @@ int cmd_eval_mob(int vnum, char *line, int check,
     OBJ_DATA  *lval_obj = NULL;
     ROOM_INDEX_DATA *room;
 
-    char *original, buf[MAX_INPUT_LENGTH], buf1[MIL], code;
+    char *original, buf1[MIL], code;
+    char buf0[MIL], *buf;
     int lval = 0, oper = 0, rval = -1;
     bool rf;
 
+    buf = buf0;
     original = line;
     line = one_argument(line, buf);
 
@@ -931,6 +936,16 @@ int cmd_eval_mob(int vnum, char *line, int check,
 	return (lval_char && is_nopk(lval_char));
 	break;
 
+	case CHK_ISSIGNED:
+	
+	return (lval_obj && IS_SET(lval_obj->extra_flags, ITEM_SIGNED));
+	break;
+ 
+	case CHK_ISSIGNABLE:
+	
+	return (lval_obj && IS_SET(lval_obj->extra_flags, ITEM_SIGNABLE));
+	break;
+	
     default:
 	break;
     }
@@ -939,6 +954,8 @@ int cmd_eval_mob(int vnum, char *line, int check,
      * Case 4: Keyword, actor and value
      */
     line = one_argument(line, buf);
+    if (*buf == '$')
+	buf = match[*(buf+1) - '1']; //если аргумент вида $1 (регэксп-переменная), подставляем значение. 20210722
     switch (check)
     {
     case CHK_AFFECTED:
@@ -1034,7 +1051,7 @@ int cmd_eval_mob(int vnum, char *line, int check,
 	break;
 
     case CHK_CLASS:
-	return (lval_char != NULL && lval_char->classid == class_lookup(buf));
+	return (lval_char != NULL && lval_char->class == class_lookup(buf));
 	break;
     case CHK_OBJTYPE:
 	return (lval_obj != NULL
@@ -1209,8 +1226,8 @@ int cmd_eval_mob(int vnum, char *line, int check,
 	if (lval_char != NULL)
 	    lval = get_curr_stat(lval_char, STAT_CON);
 	break;
-
-    default:
+  
+	default:
 	return FALSE;
     }
     return (num_eval(lval, oper, rval));
@@ -1230,12 +1247,13 @@ int cmd_eval_obj(int vnum, char *line, int check,
     char *lval_arg1 = (char *)arg1;
     char *lval_arg2 = (char *)arg2;
 
-    char *original, buf[MAX_INPUT_LENGTH], buf1[MSL], code;
+    char *original, buf1[MSL], code;
+    char buf0[MIL], *buf;
     int lval = 0, oper = 0, rval = -1;
     bool rf;
 
+    buf = buf0;
     original = line;
-
     line = one_argument(line, buf);
 
     if (!strcmp(buf, "$a"))
@@ -1469,6 +1487,16 @@ int cmd_eval_obj(int vnum, char *line, int check,
 	return (lval_char && is_nopk(lval_char));
 	break;
 
+	case CHK_ISSIGNED:
+	
+	return (lval_obj && IS_SET(lval_obj->extra_flags, ITEM_SIGNED));
+	break;
+ 
+	case CHK_ISSIGNABLE:
+	
+	return (lval_obj && IS_SET(lval_obj->extra_flags, ITEM_SIGNABLE));
+	break;
+	
     default:
 	break;
     }
@@ -1477,6 +1505,8 @@ int cmd_eval_obj(int vnum, char *line, int check,
      * Case 4: Keyword, actor and value
      */
     line = one_argument(line, buf);
+    if (*buf == '$')
+	buf = match[*(buf+1) - '1']; //если аргумент вида $1 (регэксп-переменная), подставляем значение. 20210722
 
     switch (check)
     {
@@ -1565,7 +1595,7 @@ int cmd_eval_obj(int vnum, char *line, int check,
 	break;
 
     case CHK_CLASS:
-	return (lval_char != NULL && lval_char->classid == class_lookup(buf));
+	return (lval_char != NULL && lval_char->class == class_lookup(buf));
 	break;
 
     case CHK_OBJTYPE:
@@ -1755,7 +1785,7 @@ int cmd_eval_room(int vnum, char *line, int check,
     OBJ_DATA *obj1 = (OBJ_DATA  *) arg1;
     OBJ_DATA *obj2 = (OBJ_DATA  *) arg2;
     OBJ_DATA *lval_obj = NULL;
-    ROOM_INDEX_DATA *in_room;
+    //ROOM_INDEX_DATA *in_room;
 
     char *lval_arg1 = (char *) arg1;
     char *lval_arg2 = (char *) arg2;
@@ -2053,7 +2083,7 @@ int cmd_eval_room(int vnum, char *line, int check,
 
     case CHK_CLASS:
 	return (lval_char != NULL
-		&& lval_char->classid == class_lookup(buf));
+		&& lval_char->class == class_lookup(buf));
 
     case CHK_OBJTYPE:
 	return (lval_obj != NULL
@@ -2086,10 +2116,10 @@ int cmd_eval_room(int vnum, char *line, int check,
 	    return FALSE;
 	}
 
-	in_room = lval_char && lval_char->in_room ? lval_char->in_room : 
+	/*in_room = lval_char && lval_char->in_room ? lval_char->in_room : 
 	    lval_obj && lval_obj->in_room ? lval_obj->in_room :
 	    lval_obj && lval_obj->carried_by && lval_obj->carried_by->in_room ? lval_obj->carried_by->in_room :
-	    NULL;
+	    NULL;*/
 
 	if (room && ((rf && IS_SET(room->room_flags, oper))
 		     || (!rf && room->sector_type == oper)))
@@ -3357,7 +3387,7 @@ void p_act_trigger(
 {
     PROG_LIST *prg;
 //    struct lua_progs *lprg;
-    int16_t trig;
+    //int16_t trig;
 
     if ((mob && obj) || (mob && room) || (obj && room))
     {
@@ -3365,7 +3395,7 @@ void p_act_trigger(
 	return;
     }
 
-    trig = bit2number(type);
+    //trig = bit2number(type);
 
     if (mob)
     {
@@ -3445,7 +3475,7 @@ bool p_percent_trigger(CHAR_DATA *mob, OBJ_DATA *obj, ROOM_INDEX_DATA *room,
 		       CHAR_DATA *ch, const void *arg1, const void *arg2, int type)
 {
     PROG_LIST *prg;
-    int16_t trig;
+    //int16_t trig;
 //    struct lua_progs *lprg;
 
     if ((mob && obj) || (mob && room) || (obj && room))
@@ -3454,7 +3484,7 @@ bool p_percent_trigger(CHAR_DATA *mob, OBJ_DATA *obj, ROOM_INDEX_DATA *room,
 	return (FALSE);
     }
 
-    trig = bit2number(type);
+    //trig = bit2number(type);
 
     if (mob)
     {
@@ -3756,7 +3786,7 @@ void p_give_trigger(CHAR_DATA *mob, OBJ_DATA *obj, ROOM_INDEX_DATA *room,
 
     char        buf[MAX_INPUT_LENGTH], *p;
     PROG_LIST  *prg;
-    int16_t trig;
+    //int16_t trig;
 //    struct lua_progs *lprg;
 
     if ((mob && obj) || (mob && room) || (obj && room))
@@ -3765,7 +3795,7 @@ void p_give_trigger(CHAR_DATA *mob, OBJ_DATA *obj, ROOM_INDEX_DATA *room,
 	return;
     }
 
-    trig = bit2number(type);
+    //trig = bit2number(type);
 
     if (mob)
     {
@@ -4026,12 +4056,12 @@ int p_command_trigger(CHAR_DATA *ch, const char *cmd, char *args, int type)
     ROOM_INDEX_DATA *room;
     int found = FALSE;
     int retval = TRUE;
-    bool new_trig = (type == TRIG_NEW_CMD);
+    bool new = (type == TRIG_NEW_CMD);
 //    int16_t trig = bit2number(type);
 //    struct lua_progs *lprg;
 
     if (ch->in_room == NULL)
-	return (!new_trig);
+	return (!new);
 
     mob_holylight = FALSE;
 
@@ -4120,11 +4150,11 @@ int p_command_trigger(CHAR_DATA *ch, const char *cmd, char *args, int type)
 
     mob_holylight = FALSE;
 
-    if (new_trig && !found)
+    if (new && !found)
 	return FALSE;
     else if (found && retval == -1)
     {
-	if (new_trig)
+	if (new)
 	    return FALSE;
 	else
 	    return TRUE;

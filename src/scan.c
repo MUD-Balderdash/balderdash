@@ -31,6 +31,8 @@
 #include <time.h>
 #include "merc.h"
 
+//static char const rcsid[] =
+    //"$Id: scan.c,v 1.12.2.1 2006/03/10 05:42:36 kemm Exp $";
 
 
 char *const distance[4]=
@@ -52,13 +54,13 @@ void show_scan(CHAR_DATA *ch, int door, int depth_max)
     sprintf(arg1,"%s%s", (door==DIR_UP || door==DIR_DOWN) ? "в" : "на ",
 	    dir_name[door]);
 
-    sprintf(buf,"Ты всматриваешься %s.\n\r",arg1);
+    snprintf(buf, MAX_INPUT_LENGTH, "Ты всматриваешься %s.\n\r",arg1);
     send_to_char(buf, ch);
 
-    sprintf(buf,"$n всматривается %s.",arg1);
+    snprintf(buf, MAX_INPUT_LENGTH, "$n всматривается %s.",arg1);
     act(buf, ch, NULL, NULL, TO_ROOM);
 
-    sprintf(buf, "Глядя %s, ты видишь:\n\r"
+    snprintf(buf, MAX_INPUT_LENGTH, "Глядя %s, ты видишь:\n\r"
 	    "-------------------------------------------\n\r", arg1);
     send_to_char(buf,ch);
 

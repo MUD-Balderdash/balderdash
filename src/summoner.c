@@ -30,9 +30,6 @@
  *       ROM license, in the file Rom24/doc/rom.license                     *
  ***************************************************************************/
 
-/****************************************************************************
- * 2018 -  ¿¿–¬¿ÕŸ»  ¿ ¿ “–¿Õ—œŒ–“Õ€… ƒ–¿ ŒÕ
- ***************************************************************************/
 #include <sys/types.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -41,6 +38,8 @@
 #include "merc.h"
 #include "interp.h"
 
+//static char const rcsid[] =
+   // "$Id: summoner.c,v 1.9.2.6 2015/07/11 18:13:08 mud Exp $";
 
 struct location_type
 {

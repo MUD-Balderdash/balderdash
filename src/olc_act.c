@@ -24,7 +24,8 @@
 #include "recycle.h"
 #include "interp.h"
 
-
+//static char const rcsid[] =
+   // "$Id: olc_act.c,v 1.56.2.20 2008/10/14 20:44:53 mud Exp $";
 
 char * prog_type_to_name (int type);
 
@@ -959,7 +960,7 @@ AEDIT(aedit_builder)
 
     name[0] = UPPER(name[0]);
 
-    if (strstr(pArea->builders, name) != '\0')
+    if (strstr(pArea->builders, name) != NULL)
     {
 	pArea->builders = string_replace(pArea->builders, name, "\0");
 	pArea->builders = string_unpad(pArea->builders);
@@ -975,7 +976,7 @@ AEDIT(aedit_builder)
     else
     {
 	buf[0] = '\0';
-	if (strstr(pArea->builders, "None") != '\0')
+	if (strstr(pArea->builders, "None") != NULL)
 	{
 	    pArea->builders = string_replace(pArea->builders, "None", "\0");
 	    pArea->builders = string_unpad(pArea->builders);
@@ -2566,14 +2567,12 @@ void show_obj_values(CHAR_DATA *ch, OBJ_INDEX_DATA *obj)
 	sprintf(buf,
 		"[v0] Search time:      [%d %d]\n\r"	/*время появления*/
 		"[v1] Search area:      [%s]\n\r"	/*местность*/
-		"[v2] Search race:      [%s]\n\r",	/*раса*/
-		time1,(obj->value[0]-time1*100),
-		flag_string(ing_sector_flags, obj->value[1], FALSE),
-		race_table[obj->value[2]].rname);
-	sprintf(buf,"%s"
+		"[v2] Search race:      [%s]\n\r"	/*раса*/
 		"[v3] Search season:    [%s]\n\r"	/*погода*/
 		"[v4] Chance find:      [%d]\n\r",	/*шанс найти*/
-		buf,
+		time1, obj->value[0]-time1*100,
+		flag_string(ing_sector_flags, obj->value[1], FALSE),
+		race_table[obj->value[2]].rname,
 		flag_string(ing_weather_flags, obj->value[3], FALSE),
 		obj->value[4]);
 	send_to_char(buf, ch);
@@ -3282,7 +3281,7 @@ OEDIT(oedit_show)
 	    {
 	    case TO_AFFECTS:
 		strcpy(buf2, flag_string(affect_flags, paf->bitvector, FALSE));
-		sprintf(buf, "[%4d] %-8d %-12s, affect '%s'\n\r",
+		snprintf(buf, MAX_STRING_LENGTH, "[%4d] %-8d %-12s, affect '%s'\n\r",
 			cnt,
 			paf->modifier,
 			flag_string(apply_flags, paf->location, FALSE),
@@ -3290,7 +3289,7 @@ OEDIT(oedit_show)
 		break;
 	    case TO_WEAPON:
 		strcpy(buf2, flag_string(weapon_type2, paf->bitvector, FALSE));
-		sprintf(buf, "[%4d] %-8d %-12s, weapon flags '%s'\n\r",
+		snprintf(buf, MAX_STRING_LENGTH, "[%4d] %-8d %-12s, weapon flags '%s'\n\r",
 			cnt,
 			paf->modifier,
 			flag_string(apply_flags, paf->location, FALSE),
@@ -3298,7 +3297,7 @@ OEDIT(oedit_show)
 		break;
 	    case TO_OBJECT:
 		strcpy(buf2, flag_string(extra_flags, paf->bitvector, FALSE));
-		sprintf(buf, "[%4d] %-8d %-12s, object flags '%s'\n\r",
+		snprintf(buf, MAX_STRING_LENGTH, "[%4d] %-8d %-12s, object flags '%s'\n\r",
 			cnt,
 			paf->modifier,
 			flag_string(apply_flags, paf->location, FALSE),
@@ -3586,7 +3585,6 @@ OEDIT(oedit_short)
 
     free_string(pObj->short_descr);
     pObj->short_descr = str_dup(argument);
-    pObj->short_descr[0] = LOWER(pObj->short_descr[0]);
 
     send_to_char("Short description set.\n\r\n\r", ch);
     do_function(ch, &do_cases, pObj->short_descr);
@@ -4020,7 +4018,7 @@ OEDIT(oedit_ed)
 
     if (!str_cmp(command, "format"))
     {
-	EXTRA_DESCR_DATA *ped = NULL;
+	//EXTRA_DESCR_DATA *ped = NULL;
 
 	if (keyword[0] == '\0')
 	{
@@ -4032,7 +4030,7 @@ OEDIT(oedit_ed)
 	{
 	    if (is_name(keyword, ed->keyword))
 		break;
-	    ped = ed;
+	    //ped = ed;
 	}
 
 	if (!ed)
@@ -4184,7 +4182,7 @@ OEDIT(oedit_material)
 {
     OBJ_INDEX_DATA *pObj;
     int i;
-    char arg[MAX_INPUT_LENGTH], *new_material;
+    char arg[MAX_INPUT_LENGTH], *new;
 
     EDIT_OBJ(ch, pObj);
 
@@ -4198,8 +4196,8 @@ OEDIT(oedit_material)
 
     if (!str_cmp(arg, "force"))
     {
-		one_argument(argument, arg);
-		new_material = arg;
+	one_argument(argument, arg);
+	new = arg;
     }
     else if ((i = material_lookup(arg)) == -1)
     {
@@ -4207,10 +4205,10 @@ OEDIT(oedit_material)
 	return FALSE;
     }
     else
-		new_material = material_table[i].name;
+	new = material_table[i].name;
 
     free_string(pObj->material);
-    pObj->material = str_dup(new_material);
+    pObj->material = str_dup(new);
     send_to_char("Material set.\n\r", ch);
     return TRUE;
 }
@@ -6665,7 +6663,7 @@ REDIT(redit_delete)
     {
 	for (pRoom2 = room_index_hash[iHash]; pRoom2; pRoom2 = pRoom2->next)
 	{
-	    for (i = 0; i <= MAX_DIR; i++)
+	    for (i = 0; i < MAX_DIR; i++)
 	    {
 		if (!(ex = pRoom2->exit[i]))
 		    continue;
@@ -7431,7 +7429,7 @@ CEDIT(cedit_regexp)
     CHAT_KEY *ck, *k;
     char  buf[MIL];
     int rx = 0, num;
-    bool new_flag = FALSE, delete_flag = FALSE;
+    bool new = FALSE, delete = FALSE;
 
     argument = one_argument(argument, buf);
 
@@ -7443,13 +7441,13 @@ CEDIT(cedit_regexp)
 
     if (!str_cmp(buf, "create") || !str_cmp(buf, "new"))
     {
-	new_flag = TRUE;
+	new = TRUE;
 	argument = one_argument(argument, buf);
     }
 
     if (!str_cmp(buf, "delete"))
     {
-	delete_flag = TRUE;
+	delete = TRUE;
 	argument = one_argument(argument, buf);
     }
 
@@ -7461,12 +7459,12 @@ CEDIT(cedit_regexp)
 
     EDIT_CKEY(ch, pCkey);
 
-    if (new_flag || delete_flag)
+    if (new || delete)
 	num--;
 
     if (num == -1)
     {
-	if (new_flag)
+	if (new)
 	{
 	    k = new_chatkey();
 
@@ -7498,7 +7496,7 @@ CEDIT(cedit_regexp)
 	for (ck = pCkey->list; ck != NULL; ck = ck->next)
 	    if (num == rx++)
 	    {
-		if (new_flag)
+		if (new)
 		{
 		    k = new_chatkey();
 
@@ -7507,7 +7505,7 @@ CEDIT(cedit_regexp)
 
 		    k->regexp = str_dup(argument);
 		}
-		else if (delete_flag)
+		else if (delete)
 		{
 		    if (ck->next)
 		    {
@@ -7538,7 +7536,7 @@ CEDIT(cedit_regexp)
 	}
     }
 
-    sprintf(buf, "%d", new_flag ? num + 1 : num);
+    sprintf(buf, "%d", new ? num + 1 : num);
     cedit_show(ch, buf);
 
     return TRUE;
@@ -7550,7 +7548,7 @@ CEDIT(cedit_reply)
     CHAT_KEY *ck;
     char  buf[MIL];
     int rx = 0, rp = 0, rx_num, rp_num;
-    bool delete_flag = FALSE;
+    bool delete = FALSE;
 
     argument = one_argument(argument, buf);
 
@@ -7578,7 +7576,7 @@ CEDIT(cedit_reply)
     {
 	if (!str_cmp(buf, "delete"))
 	{
-	    delete_flag = TRUE;
+	    delete = TRUE;
 	    argument = one_argument(argument, buf);
 	}
 
@@ -7617,7 +7615,7 @@ CEDIT(cedit_reply)
 		    return FALSE;
 		}
 
-		if (delete_flag)
+		if (delete)
 		{
 		    REPLY *tmp;
 

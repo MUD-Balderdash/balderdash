@@ -22,6 +22,9 @@
 #include "merc.h"
 #include "telnet.h"
 
+//static char const rcsid[] =
+   // "$Id: mccp.c,v 1.8 2003/04/25 13:16:11 kemm Exp $";
+
 
 char    compress_start  [] = { IAC, SB, TELOPT_COMPRESS, WILL, SE, '\0' };
 char    compress_start2 [] = { IAC, SB, TELOPT_COMPRESS2, IAC, SE, '\0' };

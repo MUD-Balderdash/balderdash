@@ -34,6 +34,8 @@
 #include "magic.h"
 #include "recycle.h"
 
+//static char const rcsid[] =
+  //  "$Id: magic.c,v 1.125.2.88 2014/01/25 21:37:55 mud Exp $";
 
 /*
  * Local functions.
@@ -47,7 +49,8 @@ CHAR_DATA *can_transport(CHAR_DATA *ch, int level);
 
 
 
-struct cancel_data {
+struct cancel_data
+{
     char *spell;
     char *msg;
     int  hard;
@@ -106,21 +109,25 @@ struct cancel_data cancel_spell[] =
     { "hair", "Шерсть, покрывающая кожу $n1, исчезает.{x", 1},
     { "bear strong", "Сила медведя покидает $n3.{x", 1},
     { "dissolve", "$n1 проявляется, принимая свое нормальное состояние.{x", 1},
+    { "energy cover", "Силовой покров вокруг $n1 испаряется.{x", 1},
     { NULL, NULL, 0 }
 };
 
 bool OBJcast = FALSE;
 
-// КОЛИЧЕСТВО ОЧАР
 bool max_count_charmed(CHAR_DATA *ch)
 {
     CHAR_DATA *gch;
     int i = 0;
 
-    LIST_FOREACH(gch, &char_list, link){
-	    if (gch->master == ch && IS_AFFECTED(gch, AFF_CHARM) && (!IS_NPC(gch) || gch->pIndexData->vnum != MOB_BONE_SHIELD)){
-	        i++;
-	    }
+    LIST_FOREACH(gch, &char_list, link)
+    {
+	if (gch->master == ch
+	    && IS_AFFECTED(gch, AFF_CHARM)
+	    && (!IS_NPC(gch) || gch->pIndexData->vnum != MOB_BONE_SHIELD))
+	{
+	    i++;
+	}
     }
 
     if ((i >= 1 && UMAX(get_curr_stat(ch, STAT_INT), get_curr_stat(ch, STAT_WIS))  < 16)
@@ -137,7 +144,7 @@ bool max_count_charmed(CHAR_DATA *ch)
 bool self_magic(CHAR_DATA *ch, CHAR_DATA *victim)
 {
     if (ch == victim 
-	&& class_table[ch->classid].fMana == CLASS_MAGIC
+	&& class_table[ch->class].fMana == CLASS_MAGIC 
 	&& !IS_VAMPIRE(victim))
 	return TRUE;
     else
@@ -182,7 +189,7 @@ int find_spell(CHAR_DATA *ch, const char *name)
 	{
 	    if (found == -1)
 		found = sn;
-	    if (ch->level >= skill_table[sn].skill_level[ch->classid]
+	    if (ch->level >= skill_table[sn].skill_level[ch->class]
 		&& ch->pcdata->learned[sn] > 0)
 	    {
 		return sn;
@@ -210,7 +217,7 @@ void say_spell(CHAR_DATA *ch, int sn, bool check, bool success)
     struct syl_type
     {
 	char *  old;
-	char *  new_type;
+	char *  new;
     };
 
     static const struct syl_type syl_table[] =
@@ -274,7 +281,7 @@ void say_spell(CHAR_DATA *ch, int sn, bool check, bool success)
 	{
 	    if (!str_prefix(syl_table[iSyl].old, pName))
 	    {
-		strcat(buf, syl_table[iSyl].new_type);
+		strcat(buf, syl_table[iSyl].new);
 		break;
 	    }
 	}
@@ -291,7 +298,7 @@ void say_spell(CHAR_DATA *ch, int sn, bool check, bool success)
 	    buf[i] = '.';
     }
 
-    sprintf(buf2, "$n восклицает '%s'.{x", buf);
+    snprintf(buf2, MAX_STRING_LENGTH, "$n восклицает '%s'.{x", buf);
 
     strcpy(tmp, skill_table[sn].name);
 
@@ -303,14 +310,14 @@ void say_spell(CHAR_DATA *ch, int sn, bool check, bool success)
 	    tmp[i] = '.';
     }
 
-    sprintf(buf,  "$n восклицает '%s'.{x", tmp);
+    snprintf(buf, MAX_STRING_LENGTH, "$n восклицает '%s'.{x", tmp);
 
     if (check)
 	act(buf2, ch, NULL, NULL, TO_CHAR);
     else
 	LIST_FOREACH_SAFE(rch, &ch->in_room->people, room_link, safe_rch)
 	{
-	    act((!IS_NPC(rch) && ch->classid == rch->classid) ? buf : buf2,
+	    act((!IS_NPC(rch) && ch->class == rch->class) ? buf : buf2,
 		ch, NULL, rch, TO_VICT);
 	}
     return;
@@ -318,45 +325,49 @@ void say_spell(CHAR_DATA *ch, int sn, bool check, bool success)
 
 
 
-/* * *
- * ЗАЩИТА ОТ МАГИИ ЧЕРЕЗ СИЛУ ВОЛИ (SAVES)
- *  tag:    #saves #сила воли
- *  last:   brullek@gmail.com   2018-10-29
- * * */
-bool saves_spell(int level, CHAR_DATA *victim, int dam_type){
-    int saves;
-    int res;
+/*
+ * Compute a saving throw.
+ * Negative apply's make saving throw better.
+ */
+bool saves_spell(int level, CHAR_DATA *victim, int dam_type)
+{
+#define MAX_SAVES 130
+	int save, res, temp_saves;
 
-    if ((res = check_immune(victim, dam_type)) > 99) return TRUE;
+	if ((res = check_immune(victim, dam_type)) > 99)
+		return TRUE;
 
-	if (IS_NPC(victim)){
-		/* В мире сейчас у мобов болье -130 почти не встречаются савы, что бы не менять - удвоим мобам их савы, быстро и эффективно */
-        saves = -2*victim->saving_throw;
-	} else {
-        saves = -1*victim->saving_throw;
-	}
+	if (IS_NPC(victim))
+		temp_saves = victim->saving_throw;
+	else
+/* Старая формула достигает максимума при saves=-226, после чего начинает обратно снижаться, так что иметь больше
+   -226 савов не выгодно.
+   Также она выдает подпотолочное значение (125) при савах после -194, что лишает смысла наращивать их дальше.
+   Заменено на более простую и менее резко возрастающую, с исключением снижения.
+   Новая формула достигает максимума и подпотолочного значения при saves=-250. 20211216
+		temp_saves = ( 1.13 + ((victim->saving_throw / 2) * 0.005 )) * victim->saving_throw;
+*/
+		if (victim->saving_throw > -250)
+			temp_saves = victim->saving_throw + victim->saving_throw*victim->saving_throw/500;
+		else
+			temp_saves = -125;
 
-    /* */
-    saves += victim->level - level;
+    save = victim->level - level - temp_saves;
 
-    /* Бонус или штраф до 25% от резистов и вульнов */
-    saves += saves * res / 300;
+    save += save * res / 100;
 
-    /* 1% = 2.4 савеса. 5% с обоих сторон. 5% что каст не пройдет, даже без савесов, и 5% что каст пройдет даже при полной защите */
-    saves = URANGE(12, saves, MAX_SAVES - 12);
-    return number_range(1, MAX_SAVES) < saves;
+    if (!IS_NPC(victim))
+	save -= (save * (CLASS_MAGIC - class_table[victim->class].fMana))/50;
+
+    save = URANGE(5, save, MAX_SAVES - 5);
+    return number_range(1, MAX_SAVES) < save;
 }
 
-
 /* RT save for dispels */
-/* * *
- * ЗАЩИТА ОТ МАГИИ ЧЕРЕЗ СИЛУ ВОЛИ ДЛЯ СОГНАТЬ (SAVES)
- *  tag:    #saves #сила воли
- *  last:   brullek@gmail.com   2018-11-21
- * * */
-bool saves_dispel(int dis_level, int spell_level, int duration, CHAR_DATA *victim){
-    int save = 0;
 
+bool saves_dispel(int dis_level, int spell_level, int duration, CHAR_DATA *victim)
+{
+    int save = 0;
 
     if (victim && (save = check_immune(victim, DAM_MAGIC)) > 99)
 	return TRUE;
@@ -366,42 +377,50 @@ bool saves_dispel(int dis_level, int spell_level, int duration, CHAR_DATA *victi
     /* very hard to dispel permanent effects */
 
     save += 20 + (spell_level - dis_level) * 5;
-    save = URANGE(2, save, 98);
+    save = URANGE(1, save, 99);
     return number_percent() < save;
-
-	// %резиста + 20 + 5*уровень_сгоняемого_каста - 5*уровень_согнать
 }
 
 /* co-routine for dispel magic and cancellation */
 
-bool check_dispel(int dis_level, CHAR_DATA *victim, int sn){
+bool check_dispel(int dis_level, CHAR_DATA *victim, int sn)
+{
     AFFECT_DATA *af;
 
-    if (is_affected(victim, sn)){
-        for (af = victim->affected; af != NULL; af = af->next){
-            if (af->type == sn){
-                if (!saves_dispel(dis_level, af->level, af->duration, victim)){
-                    if (af->type == gsn_shapechange){
-                        extract_char(victim, TRUE);
-                        return TRUE;
-                    } else {
-                        if (af->bitvector == AFF_CHARM && victim->master){
-                            act("$N прекращает следовать за тобой.", victim->master, NULL, victim, TO_CHAR);
-                            victim->leader = NULL;
-                            victim->master = NULL;
-                        }
-                    }
+    if (is_affected(victim, sn))
+    {
+	for (af = victim->affected; af != NULL; af = af->next)
+	{
+	    if (af->type == sn)
+	    {
+		if (!saves_dispel(dis_level, af->level, af->duration, victim))
+		{
+		    if (af->type == gsn_shapechange)
+		    {
+			extract_char(victim, TRUE);
+			return TRUE;
+		    }
+		    else
+		    {
+			if (af->bitvector == AFF_CHARM && victim->master)
+			{
+			    act("$N прекращает следовать за тобой.", victim->master, NULL, victim, TO_CHAR);
+			    victim->leader = NULL;   
+			    victim->master = NULL;
+			}
+		    }
 
-                    affect_strip(victim, sn);
-                    if (skill_table[sn].msg_off){
-                        act(skill_table[sn].msg_off, victim, NULL, NULL, TO_CHAR);
-                    }
-                    return TRUE;
-                } else {
-                    af->level--;
-                }
-            }
-        }
+		    affect_strip(victim, sn);
+		    if (skill_table[sn].msg_off)
+		    {
+			act(skill_table[sn].msg_off, victim, NULL, NULL, TO_CHAR);
+		    }
+		    return TRUE;
+		}
+		else
+		    af->level--;
+	    }
+	}
     }
     return FALSE;
 }
@@ -459,7 +478,7 @@ void check_offensive(int sn, int target, CHAR_DATA *ch, CHAR_DATA *victim, bool 
 /*
  * The kludgy global is for spells who want more stuff from command line.
  */
-char *target_name;
+char *target_name = NULL;
 
 void do_cast(CHAR_DATA *ch, char *argument)
 {
@@ -480,72 +499,83 @@ void do_cast(CHAR_DATA *ch, char *argument)
     /*
      * Switched NPC's can cast spells, but others can't.
      */
-    if (ch == NULL || (IS_NPC(ch) && ch->pIndexData->vnum != MOB_VNUM_GOMUN && ch->desc == NULL && !IS_SET(ch->act, ACT_INLUA)))
+    if (ch == NULL 
+    || (IS_NPC(ch) && ch->pIndexData->vnum != MOB_VNUM_GOMUN 
+	&& ch->desc == NULL && !IS_SET(ch->act, ACT_INLUA)))
 	return;
 
-    if (ch->in_room == NULL){
-		bugf("Do_cast: char '%s', NULL room.", ch->name);
-		return;
+    if (ch->in_room == NULL)
+    {
+	bugf("Do_cast: char '%s', NULL room.", ch->name);
+	return;
     }
 
-    if (is_lycanthrope(ch) && !IS_IMMORTAL(ch)){
-		send_to_char("Из твоего горла вырывается только невнятное рычание.\n\r", ch);
-		return;
+    if (is_lycanthrope(ch) && !IS_IMMORTAL(ch))
+    {
+	send_to_char("Из твоего горла вырывается только невнятное рычание.\n\r", ch);
+	return;
     }
 
     target_name = one_argument(argument, arg1);
     one_argument(target_name, arg2);
 
-    if (arg1[0] == '\0'){
-		send_to_char("Колдовать что на кого?\n\r", ch);
-		return;
+    if (arg1[0] == '\0')
+    {
+	send_to_char("Колдовать что на кого?\n\r", ch);
+	return;
     }
 
-    if (ch->desc != NULL && ch->desc->original != NULL){
-		orig = ch->desc->original;
-	} else {
-		orig = ch;
-	}
+    if (ch->desc != NULL && ch->desc->original != NULL)
+	orig = ch->desc->original;
+    else
+	orig = ch;
 
-
-    if ((sn = find_spell(orig, arg1)) < 1 || skill_table[sn].spell_fun == spell_null || (!IS_NPC(orig)
-		&& (orig->level < skill_table[sn].skill_level[orig->classid] || orig->pcdata->learned[sn] < 1))){
-		send_to_char("Ты не знаешь ни одного заклинания с таким именем.\n\r", ch);
-		return;
+    if ((sn = find_spell(orig, arg1)) < 1
+	|| skill_table[sn].spell_fun == spell_null
+	|| (!IS_NPC(orig)
+	    && (orig->level < skill_table[sn].skill_level[orig->class]
+		|| orig->pcdata->learned[sn] < 1)))
+    {
+	send_to_char("Ты не знаешь ни одного заклинания с таким именем.\n\r", ch);
+	return;
     }
 
-    if (ch->position < skill_table[sn].minimum_position){
-		send_to_char("Ты не можешь сконцентрироваться.\n\r", ch);
-		return;
+    if (ch->position < skill_table[sn].minimum_position)
+    {
+	send_to_char("Ты не можешь сконцентрироваться.\n\r", ch);
+	return;
     }
 
-    if (IS_SET (ch->in_room->room_flags, ROOM_NOMAGIC)){
-		send_to_char("Ты декламируешь заклинание ... "
-		"И ничего не происходит.\n\r", ch);
-		return;
+    if (IS_SET (ch->in_room->room_flags, ROOM_NOMAGIC))
+    {
+	send_to_char("Ты декламируешь заклинание ... "
+		     "И ничего не происходит.\n\r", ch);
+	return;
     }
 
-    if (!IS_NPC(ch) && IS_SET(ch->act, PLR_NOCAST)){
-		send_to_char("Ты пытаешься продекламировать слова, "
-		"но они не хотят выходить изо рта.\n\r", ch);
-		return;
+    if (!IS_NPC(ch) && IS_SET(ch->act, PLR_NOCAST))
+    {
+	send_to_char("Ты пытаешься продекламировать слова, "
+		     "но они не хотят выходить изо рта.\n\r", ch);
+	return;
     }
 
-    if (is_affected(ch,gsn_protection_sphere)){
-		send_to_char("Пока на тебе защитная сфера, "
+    if (is_affected(ch,gsn_protection_sphere))
+    {
+	send_to_char("Пока на тебе защитная сфера, "
 		"ты не можешь колдовать заклинания.\n\r", ch);
-		return;
+	return;
     }
 
-    if (ch->level + 2 == skill_table[sn].skill_level[ch->classid]){
-		mana = 50;
-	} else {
-		mana = UMAX(skill_table[sn].min_mana, 100/(2+ch->level - skill_table[sn].skill_level[ch->classid]));
-	}
+    if (ch->level + 2 == skill_table[sn].skill_level[ch->class])
+	mana = 50;
+    else
+	mana = UMAX(skill_table[sn].min_mana,
+		    100/(2+ch->level - skill_table[sn].skill_level[ch->class]));
 
 
-	/* ПОД ЭФФЕКТОМ УТЕЧКА МАНЫ РАСХОД В 2 РАЗ БОЛЬШЕ НА ВСЕ КАСТЫ*/
-    if (is_affected(ch, gsn_manaleak)) mana *= 2;
+    if (is_affected(ch, gsn_manaleak))
+        mana *= 2;
          
     /*
      * Locate targets.
@@ -556,174 +586,192 @@ void do_cast(CHAR_DATA *ch, char *argument)
     check  = NULL;
     target  = TARGET_NONE;
 
-    switch (skill_table[sn].target){
-		default:
-		bugf("Do_cast: bad target for sn %d.", sn);
+    switch (skill_table[sn].target)
+    {
+    default:
+	bugf("Do_cast: bad target for sn %d.", sn);
+	return;
+
+    case TAR_IGNORE:
+	break;
+
+    case TAR_CHAR_OFFENSIVE:
+
+	if (arg2[0] == '\0')
+	{
+	    if ((victim = ch->fighting) == NULL)
+	    {
+		send_to_char("Колдовать заклинание на кого?\n\r", ch);
+		return;
+	    }
+	}
+	else
+	{
+	    if ((victim = get_char_room(ch, NULL, target_name, TRUE)) == NULL)
+	    {
+		/*код, отвечающий за каст по одному из тех, кто тебя бьет, выбираемому случайно*/
+		if (!str_prefix(target_name, "случайно") || !str_prefix(target_name, "random"))
+		{
+		    int count = 0;
+
+		    //проверить комнату на кол-во персонажей, с которым дерешься, выбрать цель
+		    LIST_FOREACH(vch, &ch->in_room->people, room_link)
+		    {
+			if (vch->fighting == ch && number_range(1, 100000) < 100000/(++count))
+			    victim = vch;
+		    }
+
+		    if (count == 0)
+		    {
+			send_to_char("Ты ни с кем не сражаешься.\n\r", ch);
+			return;
+		    }
+		    send_to_char("Ты направляешь заклинание без цели.\n\r", ch);
+		}
+		else
+		{
+		    if (!too_many_victims)
+			send_to_char("Таких здесь нет.\n\r", ch);
+		    return;
+		}
+		/*конец кода, отвечающего за случайный каст. При удалении не забыть оставить else {...} перед этой строкой комментария.*/
+	    }
+	}
+
+	if (ch == victim)
+	{
+	    printf_to_char("Ты мазохист%s?\n\r", ch, ch->sex == SEX_FEMALE ? "ка" : "");
+	    return;
+	}
+
+	if (is_safe_spell(ch, victim, FALSE))
+	{
+	    send_to_char("Только не здесь и не на это!\n\r", ch);
+	    return;
+	}
+
+	if (check_charmees(ch, victim))
+	    return;
+
+	vo = (void *) victim;
+	target = TARGET_CHAR;
+	check = victim;
+	break;
+
+    case TAR_CHAR_DEFENSIVE:
+	if (arg2[0] == '\0')
+	{
+	    victim = ch;
+	}
+	else
+	{
+	    if ((victim = get_char_room(ch, NULL, target_name, FALSE)) == NULL)
+	    {
+		send_to_char("Таких здесь нет.\n\r", ch);
+		return;
+	    }
+	}
+
+	vo = (void *) victim;
+	target = TARGET_CHAR;
+	break;
+
+    case TAR_CHAR_SELF:
+	if (arg2[0] != '\0' && !is_name(arg2, ch->name))
+	{
+	    send_to_char("Ты не можешь колдовать это заклинание на других.\n\r", ch);
+	    return;
+	}
+
+	vo = (void *) ch;
+	target = TARGET_CHAR;
+	break;
+
+    case TAR_OBJ_INV:
+	if (arg2[0] == '\0')
+	{
+	    send_to_char("На что ты колдуешь это заклинание?\n\r", ch);
+	    return;
+	}
+
+	if ((obj = get_obj_carry(ch, arg2, ch)) == NULL)
+	{
+	    send_to_char("Ты не несешь этого.\n\r", ch);
+	    return;
+	}
+
+	vo = (void *) obj;
+	target = TARGET_OBJ;
+	break;
+
+    case TAR_OBJ_CHAR_OFF:
+
+	if (arg2[0] == '\0')
+	{
+	    if ((victim = ch->fighting) == NULL)
+	    {
+		send_to_char("Колдовать это заклинание на кого?\n\r",
+			     ch);
+		return;
+	    }
+
+	    target = TARGET_CHAR;
+	}
+	else if ((victim = get_char_room(ch, NULL, target_name, TRUE)) != NULL)
+	{
+	    target = TARGET_CHAR;
+	}
+	else if (too_many_victims)
+	    return;
+
+	if (target == TARGET_CHAR) /* check the sanity of the attack */
+	{
+	    if(is_safe_spell(ch, victim, FALSE) && victim != ch)
+	    {
+		send_to_char("Только не на это.\n\r", ch);
+		return;
+	    }
+
+	    if (check_charmees(ch, victim))
 		return;
 
-		case TAR_IGNORE:
-		break;
+	    vo = (void *) victim;
+	}
+	else if ((obj = get_obj_here(ch, NULL, target_name)) != NULL)
+	{
+	    vo = (void *) obj;
+	    target = TARGET_OBJ;
+	}
+	else
+	{
+	    send_to_char("Ты не видишь этого здесь.\n\r", ch);
+	    return;
+	}
+	check = victim;
+	break;
 
-		case TAR_CHAR_OFFENSIVE:
-
-		if (arg2[0] == '\0'){
-			if ((victim = ch->fighting) == NULL){
-			send_to_char("Колдовать заклинание на кого?\n\r", ch);
-			return;
-			}
-		} else {
-			if ((victim = get_char_room(ch, NULL, target_name, TRUE)) == NULL){
-				/*код, отвечающий за каст по одному из тех, кто тебя бьет, выбираемому случайно*/
-				if (!str_prefix(target_name, "случайно") || !str_prefix(target_name, "random")){
-					int count = 0;
-
-					//проверить комнату на кол-во персонажей, с которым дерешься, выбрать цель
-					LIST_FOREACH(vch, &ch->in_room->people, room_link){
-					if (vch->fighting == ch && number_range(1, 100000) < 100000/(++count))
-						victim = vch;
-					}
-
-					if (count == 0){
-						send_to_char("Ты ни с кем не сражаешься.\n\r", ch);
-						return;
-					}
-					send_to_char("Ты направляешь заклинание без цели.\n\r", ch);
-				} else {
-					if (!too_many_victims)
-					send_to_char("Таких здесь нет.\n\r", ch);
-					return;
-				}
-				/*конец кода, отвечающего за случайный каст. При удалении не забыть оставить else {...} перед этой строкой комментария.*/
-			}
-		}
-
-		if (ch == victim){
-			printf_to_char("Ты мазохист%s?\n\r", ch, ch->sex == SEX_FEMALE ? "ка" : "");
-			return;
-		}
-
-		if (is_safe_spell(ch, victim, FALSE)){
-			send_to_char("Только не здесь и не на это!\n\r", ch);
-			return;
-		}
-
-		if (check_charmees(ch, victim))
-			return;
-
-		vo = (void *) victim;
-		target = TARGET_CHAR;
-		check = victim;
-		break;
-
-		case TAR_CHAR_DEFENSIVE:
-		if (arg2[0] == '\0'){
-			victim = ch;
-		} else{
-			if ((victim = get_char_room(ch, NULL, target_name, FALSE)) == NULL){
-				send_to_char("Таких здесь нет.\n\r", ch);
-				return;
-			}
-		}
-
-		vo = (void *) victim;
-		target = TARGET_CHAR;
-		break;
-
-		case TAR_CHAR_SELF:
-		if (arg2[0] != '\0' && !is_name(target_name, ch->name)){
-			send_to_char("Ты не можешь колдовать это заклинание на других.\n\r", ch);
-			return;
-		}
-
-		vo = (void *) ch;
-		target = TARGET_CHAR;
-		break;
-
-		case TAR_OBJ_INV:
-		if (arg2[0] == '\0')
-		{
-			send_to_char("На что ты колдуешь это заклинание?\n\r", ch);
-			return;
-		}
-
-		if ((obj = get_obj_carry(ch, arg2, ch)) == NULL)
-		{
-			send_to_char("Ты не несешь этого.\n\r", ch);
-			return;
-		}
-
-		vo = (void *) obj;
-		target = TARGET_OBJ;
-		break;
-
-		case TAR_OBJ_CHAR_OFF:
-
-		if (arg2[0] == '\0')
-		{
-			if ((victim = ch->fighting) == NULL)
-			{
-			send_to_char("Колдовать это заклинание на кого?\n\r",
-					 ch);
-			return;
-			}
-
-			target = TARGET_CHAR;
-		}
-		else if ((victim = get_char_room(ch, NULL, target_name, TRUE)) != NULL)
-		{
-			target = TARGET_CHAR;
-		}
-		else if (too_many_victims)
-			return;
-
-		if (target == TARGET_CHAR) /* check the sanity of the attack */
-		{
-			if(is_safe_spell(ch, victim, FALSE) && victim != ch)
-			{
-			send_to_char("Только не на это.\n\r", ch);
-			return;
-			}
-
-			if (check_charmees(ch, victim))
-			return;
-
-			vo = (void *) victim;
-		}
-		else if ((obj = get_obj_here(ch, NULL, target_name)) != NULL)
-		{
-			vo = (void *) obj;
-			target = TARGET_OBJ;
-		}
-		else
-		{
-			send_to_char("Ты не видишь этого здесь.\n\r", ch);
-			return;
-		}
-		check = victim;
-		break;
-
-		case TAR_OBJ_CHAR_DEF:
-		if (arg2[0] == '\0')
-		{
-			vo = (void *) ch;
-			target = TARGET_CHAR;
-		}
-		else if ((victim = get_char_room(ch, NULL, target_name, FALSE)) != NULL)
-		{
-			vo = (void *) victim;
-			target = TARGET_CHAR;
-		}
-		else if ((obj = get_obj_carry(ch, target_name, ch)) != NULL)
-		{
-			vo = (void *) obj;
-			target = TARGET_OBJ;
-		}
-		else
-		{
-			send_to_char("Ты не видишь этого здесь.\n\r", ch);
-			return;
-		}
-		break;
+    case TAR_OBJ_CHAR_DEF:
+	if (arg2[0] == '\0')
+	{
+	    vo = (void *) ch;
+	    target = TARGET_CHAR;
+	}
+	else if ((victim = get_char_room(ch, NULL, target_name, FALSE)) != NULL)
+	{
+	    vo = (void *) victim;
+	    target = TARGET_CHAR;
+	}
+	else if ((obj = get_obj_carry(ch, target_name, ch)) != NULL)
+	{
+	    vo = (void *) obj;
+	    target = TARGET_OBJ;
+	}
+	else
+	{
+	    send_to_char("Ты не видишь этого здесь.\n\r", ch);
+	    return;
+	}
+	break;
     }
     
     
@@ -748,10 +796,13 @@ void do_cast(CHAR_DATA *ch, char *argument)
 	level = ch->level;
     else
 	{
-		if (IS_VAMPIRE(ch)) {
-			level = (int) ((9 + class_table[ch->classid].fMana)*ch->level / 12.35);
-		} else {
-			level = (9 + class_table[ch->classid].fMana) * ch->level / 12;
+		if (IS_VAMPIRE(ch))
+		{
+			level = (int) ((9 + class_table[ch->class].fMana)*ch->level / 12.35);
+		}
+		else
+		{	
+			level = (9 + class_table[ch->class].fMana) * ch->level / 12;
 		}
 	}
 
@@ -799,7 +850,7 @@ void do_cast(CHAR_DATA *ch, char *argument)
      */
     if (!IS_NPC(ch))
     {
-	switch (ch->classid)
+	switch (ch->class)
 	{
 	case CLASS_MAGE:
 	case CLASS_NECROMANT:
@@ -1213,21 +1264,24 @@ bool spell_blindness(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     AFFECT_DATA af;
     char buf[50];
 
-    if (is_affected(victim, gsn_st_aura)){
-		sprintf(buf, "Святая аура $N1 мешает тебе ослепить его.");
-		act(buf, ch, NULL, victim, TO_CHAR);
-		return FALSE;
+    if (is_affected(victim, gsn_st_aura))
+    {
+	sprintf(buf, "Святая аура $N1 мешает тебе ослепить его.");
+	act(buf, ch, NULL, victim, TO_CHAR);
+	return FALSE;
     }
 
-    if (IS_AFFECTED(victim, AFF_BLIND)){
-		sprintf(buf, "$N уже слеп%s.", SEX_ENDING(victim));
-		act(buf, ch, NULL, victim, TO_CHAR);
-		return FALSE;
+    if (IS_AFFECTED(victim, AFF_BLIND))
+    {
+	sprintf(buf, "$N уже слеп%s.", SEX_ENDING(victim));
+	act(buf, ch, NULL, victim, TO_CHAR);
+	return FALSE;
     }
 
-    if (saves_spell(level, victim, DAM_OTHER) || victim->classid == CLASS_NAZGUL){
-		send_to_char("Не выходит!\n\r", ch);
-		return TRUE;
+    if (saves_spell(level, victim, DAM_OTHER) || victim->class == CLASS_NAZGUL)
+    {
+	send_to_char("Не выходит!\n\r", ch);
+	return TRUE;
     }
 
     af.where     = TO_AFFECTS;
@@ -1391,11 +1445,12 @@ bool spell_calm(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     int chance;
     AFFECT_DATA af;
 
-    if (IS_SET(ch->in_room->room_flags, ROOM_SAFE))
+/*    if (IS_SET(ch->in_room->room_flags, ROOM_SAFE))
     {
 	send_to_char("Только не здесь.\n\r", ch);
 	return FALSE;
     }
+*/
 
     /* get sum of all mobile levels in the room */
     LIST_FOREACH(vch, &ch->in_room->people, room_link)
@@ -1419,6 +1474,8 @@ bool spell_calm(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 
     if (number_range(0, chance) >= mlevel)  /* hard to stop large fights */
     {
+	bool found = FALSE;
+
 	LIST_FOREACH_SAFE(vch, &ch->in_room->people, room_link, safe_vch)
 	{
 	    if (!POS_FIGHT(vch))
@@ -1429,11 +1486,12 @@ bool spell_calm(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 		    || IS_SET(vch->act, ACT_UNDEAD)))
 		continue;
 
-	    if (IS_AFFECTED(vch, AFF_CALM) || IS_AFFECTED(vch, AFF_BERSERK)
+	    if (IS_AFFECTED(vch, AFF_BERSERK)
 		|| is_affected(vch, skill_lookup("frenzy")))
 		continue;
 
 	    send_to_char("Волна спокойствия накатывает на тебя.\n\r{x", vch);
+	    found = TRUE;
 
 	    if (vch->fighting || POS_FIGHT(vch))
 		stop_fighting(vch, FALSE);
@@ -1442,26 +1500,32 @@ bool spell_calm(int sn, int level, CHAR_DATA *ch, void *vo, int target)
             if (!IS_NPC(vch))
 	    	REMOVE_BIT(vch->act, PLR_EXCITED);
 
-	    af.where = TO_AFFECTS;
-	    af.type = sn;
-	    af.level = level;
-	    af.duration = level/4;
-	    af.location = APPLY_HITROLL;
+	    if (!IS_AFFECTED(vch, AFF_CALM))
+	    {
+		af.where = TO_AFFECTS;
+		af.type = sn;
+		af.level = level;
+		af.duration = level/4;
+		af.location = APPLY_HITROLL;
 
-	    if (!IS_NPC(vch))
-		af.modifier = -4;
-	    else
-		af.modifier = -2;
+		if (!IS_NPC(vch))
+			af.modifier = -4;
+		else
+			af.modifier = -2;
 
-	    af.bitvector = AFF_CALM;
-	    af.caster_id = get_id(ch);
-	    affect_to_char(vch, &af);
+		af.bitvector = AFF_CALM;
+		af.caster_id = get_id(ch);
+		affect_to_char(vch, &af);
 
-	    af.location = APPLY_DAMROLL;
-	    affect_to_char(vch, &af);
+		af.location = APPLY_DAMROLL;
+		affect_to_char(vch, &af);
+	    }
 	}
 
-	send_to_char("Ты останавливаешь драку!\n\r", ch);
+	if (found)
+		send_to_char("Ты останавливаешь драку!\n\r", ch);
+	else
+		send_to_char("Хорошая попытка, но это никого не остановило.\n\r", ch);
     }
     else
         send_to_char("Не получается...\n\r", ch);
@@ -1543,7 +1607,7 @@ bool spell_cause_light(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 	else
 	    if (saves_spell(level, victim, DAM_HARM)|| is_affected(victim, gsn_bandage))
 	    {
-		act("Лишить $S способности к лечению не вышло.\n\r", ch, NULL, victim, TO_CHAR);
+		act("Лишить $S способности к лечению не вышло.", ch, NULL, victim, TO_CHAR);
 	    }
 	    else
 	    {
@@ -1584,7 +1648,7 @@ bool spell_cause_critical(int sn, int level, CHAR_DATA *ch, void *vo, int target
 	if (is_affected(victim, gsn_critical_harm)||
 	    is_affected(victim, gsn_harm) )
 	{
-	    act("$E уже и так не может лечиться.",ch, NULL, victim, TO_CHAR);
+	    act("$E уже и так не может лечиться.", ch, NULL, victim, TO_CHAR);
 	}
 	else
 	    if (saves_spell(level, victim, DAM_HARM)|| is_affected(victim, gsn_bandage))
@@ -1603,8 +1667,8 @@ bool spell_cause_critical(int sn, int level, CHAR_DATA *ch, void *vo, int target
 		af.caster_id = get_id(ch);
 		affect_to_char(victim, &af);
 
-		act("Ты лишаешь $N3 способности к лечению!",  ch, NULL, victim, TO_CHAR);
-		act("{R$n лишает тебя способности к лечению!{x",  ch, NULL, victim, TO_VICT);
+		act("Ты лишаешь $N3 способности к лечению!", ch, NULL, victim, TO_CHAR);
+		act("{R$n лишает тебя способности к лечению!{x", ch, NULL, victim, TO_VICT);
 		act("$N больше не может лечиться.", ch, NULL, victim, TO_ROOM);
 	    }
     }
@@ -1650,8 +1714,8 @@ bool spell_cause_serious(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 		af.caster_id = get_id(ch);
 		affect_to_char(victim, &af);
 
-		act("Ты лишаешь $N3 способности к лечению!",  ch, NULL, victim, TO_CHAR);
-		act("{R$n лишает тебя способности к лечению!{x",  ch, NULL, victim, TO_VICT);
+		act("Ты лишаешь $N3 способности к лечению!", ch, NULL, victim, TO_CHAR);
+		act("{R$n лишает тебя способности к лечению!{x", ch, NULL, victim, TO_VICT);
 		act("$N больше не может лечиться.", ch, NULL, victim, TO_ROOM);
 	    }
 
@@ -1782,86 +1846,72 @@ bool charm(CHAR_DATA *ch, CHAR_DATA *victim, int level, int sn)
 {
     AFFECT_DATA af;
 
-    /**
-     * ch       - кастер
-     * victiom  - цель, кого чармим
-     */
-
-    if (victim == ch){
-	    send_to_char("Так ты нравишься себе даже лучше!\n\r", ch);
-	    return FALSE;
+    if (victim == ch)
+    {
+	send_to_char("Так ты нравишься себе даже лучше!\n\r", ch);
+	return FALSE;
     }
 
-    if (IS_SET(victim->in_room->room_flags, ROOM_LAW)){
+    if (IS_SET(victim->in_room->room_flags, ROOM_LAW))
+    {
 		send_to_char("Городской начальник не позволяет очаровывать в пределах города.\n\r", ch);
 		return FALSE;
     }
 
-    if (victim->position == POS_SLEEPING){
+    if (victim->position == POS_SLEEPING)
+    {
 		send_to_char("Ты не можешь привлечь внимание жертвы.\n\r", ch);
 		send_to_char("Твой сон прерывается на какое-то короткое время...\n\r", victim);
 		return FALSE;
     }
 
-    if (IS_AFFECTED(victim, AFF_CHARM) || IS_AFFECTED(ch, AFF_CHARM) ||	(IS_NPC(victim) && IS_SET(victim->act, ACT_MOUNT))){
-		if (IS_SET(ch->act, PLR_SHOW_DAMAGE)) {
-			send_to_char("Не получается. {D(#debug 1854){x\n\r", ch);
-		} else {
-			send_to_char("Не получается.\n\r", ch);
-		}
+    if (IS_AFFECTED(victim, AFF_CHARM) || IS_AFFECTED(ch, AFF_CHARM) ||
+	(IS_NPC(victim) && IS_SET(victim->act, ACT_MOUNT)))
+    {
+		send_to_char("Не получается.\n\r", ch);
+		return FALSE;
+    }
 
+    if (!IS_NPC(victim))
+    {
+		send_to_char("Не получается!\n\r", ch);
 		return FALSE;
     }
 
 
-    /**
-     * ЧАРОВ НЕ ОЧАРОВАТЬ???? ДА ЛАДНО!
-     */
-    if (!IS_NPC(victim)){
-		if (IS_SET(ch->act, PLR_SHOW_DAMAGE)) {
-			send_to_char("Не получается! {D(#debug 1868){x\n\r", ch);
-		}else {
-			send_to_char("Не получается!\n\r", ch);
-		}
-		return FALSE;
-    }
-
-
-    if (level < victim->level || check_immune(victim, DAM_CHARM) == 100
-        || saves_spell(level, victim, DAM_CHARM)
-	    || max_count_charmed(ch)
-	    || victim->fighting != NULL
-	    || victim->spec_fun == spec_lookup("spec_guard")
-	    || victim->max_hit > 6000){
-		if (IS_SET(ch->act, PLR_SHOW_DAMAGE)){
-			send_to_char("Не получается! {D(#debug 1883){x\n\r", ch);
-		} else {
-			send_to_char("Не получается!\n\r", ch);
-		}
-
+    if (level < victim->level
+	|| check_immune(victim, DAM_CHARM) == 100
+	|| saves_spell(level, victim, DAM_CHARM)
+	|| max_count_charmed(ch)
+	|| victim->fighting != NULL
+	|| victim->spec_fun == spec_lookup("spec_guard")
+	|| victim->max_hit > 4000)
+    {
+		send_to_char("Не получается!\n\r", ch);
 		return TRUE;
     }
 
 
 
-    if (victim->master) stop_follower(victim);
-
+    if (victim->master)
+	stop_follower(victim);
     add_follower(victim, ch);
     victim->leader = ch;
-    af.where        = TO_AFFECTS;
-    af.type         = sn;
-    af.level        = level;
-    af.duration     = number_fuzzy(IS_NPC(victim) ? level : level / 4);
-    af.location     = 0;
-    af.modifier     = 0;
-    af.bitvector    = AFF_CHARM;
-    af.caster_id    = get_id(ch);
+    af.where     = TO_AFFECTS;
+    af.type      = sn;
+    af.level   = level;
+    af.duration  = number_fuzzy(IS_NPC(victim) ? level : level / 4);
+    af.location  = 0;
+    af.modifier  = 0;
+    af.bitvector = AFF_CHARM;
+    af.caster_id = get_id(ch);
     affect_to_char(victim, &af);
     act("Ты смотришь на $n3 с обожанием!{x", ch, NULL, victim, TO_VICT);
+    if (ch != victim)
+	act("$N преданно смотрит тебе в глаза.{x", ch, NULL, victim, TO_CHAR);
 
-    if (ch != victim) act("$N преданно смотрит тебе в глаза.{x", ch, NULL, victim, TO_CHAR);
-
-    if (IS_NPC(victim) && is_memory(victim, ch, MEM_HOSTILE)) mob_forget(victim, ch, MEM_HOSTILE);
+    if (IS_NPC(victim) && is_memory(victim, ch, MEM_HOSTILE))
+	mob_forget(victim, ch, MEM_HOSTILE);
 
     REMOVE_BIT(victim->act, ACT_AGGRESSIVE);
 
@@ -1874,11 +1924,14 @@ bool spell_charm_person(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 {
     CHAR_DATA *victim = (CHAR_DATA *) vo;
 
-    if (is_lycanthrope(victim) || (IS_NPC(victim) && (IS_SET(victim->act, ACT_UNDEAD) || is_animal(victim)))){
-		send_to_char("Нет, это существо очаровать не получится.\n\r", ch);
-		return FALSE;
+    if (is_lycanthrope(victim) 
+	|| (IS_NPC(victim)
+	    && (IS_SET(victim->act, ACT_UNDEAD)
+		|| is_animal(victim))))
+    {
+	send_to_char("Нет, это существо очаровать не получится.\n\r", ch);
+	return FALSE;
     }
-
     return charm(ch, victim, level, sn);
 }
 
@@ -2066,12 +2119,24 @@ bool spell_continual_light(int sn,
 
     /*выбор по классу названия для создаваемого источника света, a la create_food()*/
     //проверка на класс num_class=?
-    if (ch->classid == CLASS_MAGE) num_class = 0;
+    if (ch->class == CLASS_MAGE)
+		{
+		num_class = 0; 
+		}
     else
-	if (ch->classid == CLASS_NECROMANT) num_class = 1 ;
+		if (ch->class == CLASS_NECROMANT) 
+		{
+			num_class = 1 ;
+		}
 	else
-	    if (ch->classid == CLASS_DRUID) num_class = 2;
-	    else num_class = 3;
+	    if (ch->class == CLASS_DRUID) 
+		{
+			num_class = 2;
+		}
+	else 
+		{
+			num_class = 3;
+		}
 
 	    sprintf(buf, light->name, light_table[num_class]);
 	    free_string(light->name);
@@ -2120,7 +2185,7 @@ bool spell_control_weather(int sn, int level, CHAR_DATA *ch, void *vo, int targe
 struct food_type
 {
     char 		*name;
-    int16_t 	class_food[MAX_CLASS + 1];
+    int16_t 	class[MAX_CLASS + 1];
 };
 
 struct food_type food_table[] =
@@ -2136,6 +2201,9 @@ struct food_type food_table[] =
     {"кольцо магической колбасы",{CLASS_MAGE, CLASS_CLERIC, CLASS_THIEF, CLASS_WARRIOR, CLASS_NECROMANT, CLASS_PALADIN, CLASS_NAZGUL, CLASS_VAMPIRE, CLASS_ALCHEMIST, -1}},
     {"колдовской бутерброд", 	{CLASS_MAGE, CLASS_CLERIC, CLASS_THIEF, CLASS_WARRIOR, CLASS_NECROMANT, CLASS_PALADIN, CLASS_NAZGUL, CLASS_VAMPIRE, CLASS_ALCHEMIST, -1}},
     {"магический кусок сала", 	{CLASS_MAGE, CLASS_CLERIC, CLASS_THIEF, CLASS_WARRIOR, CLASS_NECROMANT, CLASS_PALADIN, CLASS_NAZGUL, CLASS_VAMPIRE, CLASS_ALCHEMIST, -1}},
+    {"колдовской доширак", 	{CLASS_MAGE, CLASS_CLERIC, CLASS_THIEF, CLASS_WARRIOR, CLASS_NECROMANT, CLASS_PALADIN, CLASS_NAZGUL, CLASS_VAMPIRE, CLASS_ALCHEMIST, -1}},
+    {"колдовская шаурма", 	{CLASS_MAGE, CLASS_CLERIC, CLASS_THIEF, CLASS_WARRIOR, CLASS_NECROMANT, CLASS_PALADIN, CLASS_NAZGUL, CLASS_VAMPIRE, CLASS_ALCHEMIST, -1}},
+    {"колдовской шашлык", 	{CLASS_MAGE, CLASS_CLERIC, CLASS_THIEF, CLASS_WARRIOR, CLASS_NECROMANT, CLASS_PALADIN, CLASS_NAZGUL, CLASS_VAMPIRE, CLASS_ALCHEMIST, -1}},
     {"магическое яблоко", 	{CLASS_DRUID, CLASS_RANGER, -1}},
     {"волшебная груша", 	{CLASS_DRUID, CLASS_RANGER, -1}},
     {"сказочный лист салата",	{CLASS_DRUID, CLASS_RANGER, -1}},
@@ -2159,8 +2227,8 @@ bool spell_create_food(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 	{
 	    bool flag = FALSE;
 
-	    for(j = 0; j < MAX_CLASS && food_table[i].class_food[j] >=0; j++)
-		if (ch->classid == food_table[i].class_food[j])
+	    for(j = 0; j < MAX_CLASS && food_table[i].class[j] >=0; j++)
+		if (ch->class == food_table[i].class[j])
 		{
 		    flag = TRUE;
 		    break;
@@ -2847,35 +2915,42 @@ bool spell_dispel_good(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 
 
 /* modified for enhanced use */
-/* КАСТ ИЗГНАТЬ МАГИЮ */
-bool spell_dispel_magic(int sn, int level, CHAR_DATA *ch, void *vo, int target){
+
+bool spell_dispel_magic(int sn, int level, CHAR_DATA *ch, void *vo, int target)
+{
     CHAR_DATA *victim = (CHAR_DATA *) vo;
     bool found = FALSE;
     int i;
 
-    if (saves_spell(level, victim, DAM_OTHER)){
-        if (sn > 0){
-            send_to_char("Ты чувствуешь кратковременное покалывание.\n\r", victim);
-            send_to_char("Не выходит.\n\r", ch);
-        }
-        return TRUE;
+    if (saves_spell(level, victim, DAM_OTHER))
+    {
+	if (sn > 0)
+	{
+	    send_to_char("Ты чувствуешь кратковременное покалывание.\n\r", victim);
+	    send_to_char("Не выходит.\n\r", ch);
+	}
+	return TRUE;
     }
 
     /* begin running through the spells */
+
+
     for (i = 0; cancel_spell[i].spell != NULL; i++)
-	if (check_dispel(level, victim, skill_lookup(cancel_spell[i].spell))){
+	if (check_dispel(level, victim, skill_lookup(cancel_spell[i].spell)))
+	{
 	    found = TRUE;
+
 	    if (!IS_NULLSTR(cancel_spell[i].msg))
 		act(cancel_spell[i].msg, victim, NULL, NULL, TO_ROOM);
 	}
 
 
-    if (sn > 0){
-        if (found){
-            send_to_char("Ok.\n\r", ch);
-        } else {
-            send_to_char("Не получается.\n\r", ch);
-        }
+    if (sn > 0)
+    {
+	if (found)
+	    send_to_char("Ok.\n\r", ch);
+	else
+	    send_to_char("Не получается.\n\r", ch);
     }
 
     return TRUE;
@@ -2902,7 +2977,11 @@ bool spell_earthquake(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 //		    damage(ch, vch, 0, sn, DAM_BASH, TRUE, NULL);
 		}
 		else
-		    damage(ch, vch, level + dice(2, 8), sn, DAM_BASH, TRUE, NULL);
+		{
+		    damage(ch, vch, level*10 + dice(2, 8), sn, DAM_BASH, TRUE, NULL);
+		    if (!IS_NPC(vch) && number_percent() > 100-level/5)
+			DAZE_STATE(vch, 2*PULSE_VIOLENCE);
+		}
 	    }
 	    continue;
 	}
@@ -2928,7 +3007,7 @@ bool spell_enchant_armor(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     int result, fail;
     int bonus, i, added;
     int found = 0;
-    bool new_spell = TRUE;
+    bool new = TRUE;
 
     if (obj->item_type != ITEM_ARMOR)
     {
@@ -2966,7 +3045,7 @@ bool spell_enchant_armor(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 	    if (paf->location == enarmor[i][0] && paf->type != 0)
 		found += (paf->modifier / enarmor[i][1]);
 	    if (paf->location == enarmor[bonus][0] && paf->type == sn)
-			new_spell = FALSE;
+		new = FALSE;
 	}
     }
 
@@ -3055,7 +3134,7 @@ bool spell_enchant_armor(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 
     obj->level = UMIN(MAX_LEVEL, obj->level + 1);
 
-    if (!new_spell)
+    if (!new)
     {
 	for (paf = obj->affected; paf != NULL; paf = paf->next)
 	{
@@ -3729,7 +3808,7 @@ bool spell_frenzy(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 	&& !IS_IMMORTAL(ch)
 	&& !IS_NPC(ch))
     {
-		act("Твой бог не жалует $N3.\n\r", ch, NULL, victim, TO_CHAR);
+		act("Твой бог не жалует $N3.", ch, NULL, victim, TO_CHAR);
 		return FALSE;
     }
 
@@ -3767,7 +3846,7 @@ bool spell_gate(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 
     if (IS_NULLSTR(target_name))
     {
-	send_to_char("Интересно, на кого ты хотел прыгнуть?\n\r", ch);
+	send_to_char("Интересно, на кого ты хотел вратануться?\n\r", ch);
 	return FALSE;
     }
 
@@ -3870,7 +3949,7 @@ bool spell_harm(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     {
 	if (is_affected(victim, gsn_harm))
 	{
-	    act("$E уже и так не может лечиться.",ch, NULL, victim, TO_CHAR);
+	    act("$E уже и так не может лечиться.", ch, NULL, victim, TO_CHAR);
 	}
 	else if (saves_spell(level, victim, DAM_HARM)|| is_affected(victim, gsn_bandage))
 	{
@@ -3888,8 +3967,8 @@ bool spell_harm(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 	    af.caster_id = get_id(ch);
 	    affect_to_char(victim, &af);
 
-	    act("Ты лишаешь $N3 способности к лечению!",  ch, NULL, victim, TO_CHAR);
-	    act("{R$n лишает тебя способности к лечению!{x",  ch, NULL, victim, TO_VICT);
+	    act("Ты лишаешь $N3 способности к лечению!", ch, NULL, victim, TO_CHAR);
+	    act("{R$n лишает тебя способности к лечению!{x", ch, NULL, victim, TO_VICT);
 	    act("$N больше не может лечиться.", ch, NULL, victim, TO_NOTVICT);
 	}
     }
@@ -4434,7 +4513,7 @@ bool spell_identify(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     if (!obj->enchanted && !obj->pIndexData->edited)
 	for (paf = obj->pIndexData->affected; paf != NULL; paf = paf->next)
 	{
-	    if (paf->location != APPLY_NONE && paf->modifier != 0)
+	    if (paf->location != APPLY_NONE /*&& paf->modifier != 0*/) //в тотемах нужно видеть нулевые аффекты
 	    {
 		if (paf->location == APPLY_SKILL
 		    && paf->type > 0
@@ -4478,7 +4557,7 @@ bool spell_identify(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 
     for (paf = obj->affected; paf != NULL; paf = paf->next)
     {
-	if (paf->location != APPLY_NONE && paf->modifier != 0)
+	if (paf->location != APPLY_NONE /*&& paf->modifier != 0*/) //в тотемах нужно видеть нулевые эффекты
 	{
 
 	    if (paf->location == APPLY_SKILL && paf->type > 0 && paf->type < max_skills)
@@ -4529,6 +4608,16 @@ bool spell_identify(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 
     sprintf(buf, "Состояние: %s\n\r", show_condition(obj));
     send_to_char(buf, ch);
+    if (obj->item_type == ITEM_ALIVE)
+    {
+	if (obj->value[0] == 0)
+		send_to_char("Не прочь подкрепиться.\n\r", ch);
+	else
+	{
+		sprintf(buf, "Сытое и довольное еще %d часов.\n\r", obj->value[0]);
+		send_to_char(buf, ch);
+	}
+    }
 
     if (is_limit(obj) != -1)
 	send_to_char("\n\rВ этом мире количество этих вещей ограничено.\n\r", ch);
@@ -4554,7 +4643,7 @@ bool spell_infravision(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 	    act("$N уже видит в темноте.\n\r", ch, NULL, victim, TO_CHAR);
 	return FALSE;
     }
-    act("Глаза $n1 становятся красными.\n\r{x", ch, NULL, NULL, TO_ROOM);
+    act("Глаза $n1 становятся красными.", ch, NULL, NULL, TO_ROOM);
 
     af.where   = TO_AFFECTS;
     af.type      = sn;
@@ -4565,7 +4654,7 @@ bool spell_infravision(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     af.bitvector = AFF_INFRARED;
     af.caster_id = get_id(ch);
     affect_to_char(victim, &af);
-    send_to_char("Твои глаза становятся красными.\n\r{x", victim);
+    send_to_char("Твои глаза становятся красными.\n\r", victim);
     return TRUE;
 }
 
@@ -4912,7 +5001,7 @@ bool spell_magic_missile(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 	int dt;
 	char buf[MSL];
 
-	if (ch->classid == CLASS_MAGE)
+	if (ch->class == CLASS_MAGE)
 	{ 
 	    is_mage = TRUE;
 	    dt = MISSILE_DAM[i].damtype;
@@ -5189,13 +5278,14 @@ bool spell_protection_evil(int sn, int level, CHAR_DATA *ch, void *vo, int targe
     if (is_replace(sn, level, victim))
 	affect_strip(victim, sn);
 
-   /* if (IS_AFFECTED(victim, AFF_PROTECT_EVIL) || IS_AFFECTED(victim, AFF_PROTECT_GOOD)) {*/
-	if IS_AFFECTED(victim, AFF_PROTECT_EVIL) {
-		if (victim == ch)
-	    	send_to_char("Ты уже под защитой.\n\r", ch);
-		else
-	  	  act("$N уже защищен.", ch, NULL, victim, TO_CHAR);
-		return FALSE;
+    if (IS_AFFECTED(victim, AFF_PROTECT_EVIL)
+	|| IS_AFFECTED(victim, AFF_PROTECT_GOOD))
+    {
+	if (victim == ch)
+	    send_to_char("Ты уже под защитой.\n\r", ch);
+	else
+	    act("$N уже защищен.", ch, NULL, victim, TO_CHAR);
+	return FALSE;
     }
 
     af.where     = TO_AFFECTS;
@@ -5222,13 +5312,14 @@ bool spell_protection_good(int sn, int level, CHAR_DATA *ch, void *vo, int targe
     if (is_replace(sn, level, victim))
 	affect_strip(victim, sn);
 
-    /*if (IS_AFFECTED(victim, AFF_PROTECT_GOOD) ||   IS_AFFECTED(victim, AFF_PROTECT_EVIL)) { */
-    if IS_AFFECTED(victim, AFF_PROTECT_GOOD){
-		if (victim == ch)
-		    send_to_char("Ты уже под защитой.\n\r", ch);
-		else
-	 	   act("$N уже защищен.", ch, NULL, victim, TO_CHAR);
-		return FALSE;
+    if (IS_AFFECTED(victim, AFF_PROTECT_GOOD)
+	||   IS_AFFECTED(victim, AFF_PROTECT_EVIL))
+    {
+	if (victim == ch)
+	    send_to_char("Ты уже под защитой.\n\r", ch);
+	else
+	    act("$N уже защищен.", ch, NULL, victim, TO_CHAR);
+	return FALSE;
     }
 
     af.where     = TO_AFFECTS;
@@ -5493,7 +5584,7 @@ bool spell_sanctuary(int sn, int level, CHAR_DATA *ch, void *vo, int target)
     AFFECT_DATA af;
 
 
-    if (victim != ch && (ch->classid != CLASS_CLERIC && !IS_IMMORTAL(ch)) )
+    if (victim != ch && (ch->class != CLASS_CLERIC && !IS_IMMORTAL(ch)) )
     {		
 	send_to_char("Ты не можешь колдовать это заклинание на других.\n\r", ch);
 	return FALSE;
@@ -5853,28 +5944,40 @@ bool spell_teleport(int sn, int level, CHAR_DATA *ch, void *vo, int target)
 {
     CHAR_DATA *victim = (CHAR_DATA *) vo;
     ROOM_INDEX_DATA *pRoomIndex;
+    char arg1[MAX_INPUT_LENGTH], *argument;
+    int area_vnum = -1;
 
+    argument = one_argument(target_name, arg1);
+    if (argument)
+	if (!strncmp(argument, "зона", 4))
+		area_vnum = victim->in_room->area->vnum;
     if (victim->in_room == NULL
 	|| is_affected(victim, gsn_gods_curse)
 	|| IS_SET(victim->in_room->room_flags, ROOM_NO_RECALL)
+	|| IS_SET(victim->in_room->room_flags, ROOM_NOGATE)
 	|| (victim != ch
 	    && (check_immune(victim, DAM_SUMMON) == 100
 		|| saves_spell(level - 5, victim, DAM_OTHER)))
-	|| (!IS_NPC(ch) && victim->fighting != NULL)
-	|| (pRoomIndex = get_random_room(victim)) == NULL
+	|| (!IS_NPC(ch) && victim->fighting != NULL)) {
+		send_to_char("Не выходит.\n\r", ch);
+		return TRUE;
+    }
+    if ((pRoomIndex = get_random_room(victim, area_vnum)) == NULL
 	|| (pRoomIndex->clan != 0 && pRoomIndex->clan != is_clan(victim))
 	|| IS_SET(pRoomIndex->room_flags, ROOM_HOUSE)
 	|| IS_SET(pRoomIndex->room_flags, ROOM_GUILD)
-	|| IS_SET(pRoomIndex->room_flags, ROOM_PRISON))
-    {
-	send_to_char("Не получается.\n\r", ch);
-	return TRUE;
-    }
+	|| IS_SET(pRoomIndex->room_flags, ROOM_PRISON)
+	|| IS_SET(pRoomIndex->room_flags, ROOM_NO_RECALL)
+	|| IS_SET(pRoomIndex->room_flags, ROOM_NOGATE))
+	if (victim == ch) {
+		send_to_char("Не получается.\n\r", ch);
+		return TRUE;
+	}
 
     if (victim != ch)
 	send_to_char("Тебя телепортировали!\n\r", victim);
     else
-	check_recall(ch, "Ты делаешь переброс из драки");
+	check_recall(ch, "Ты делаешь переброс из драки.");
 
     act("$n исчезает!", victim, NULL, NULL, TO_ROOM);
     act("$N медленно проявляется.", LIST_FIRST(&pRoomIndex->people), NULL, victim, TO_ALL);
@@ -6206,6 +6309,30 @@ bool spell_lightning_breath(int sn, int level, CHAR_DATA *ch, void *vo, int targ
 		    shock_effect(vch, level, dam, TARGET_CHAR, ch);
 	    }
     }
+    return TRUE;
+}
+
+bool spell_energy_cover(int sn, int level, CHAR_DATA *ch, void *vo, int target)
+{
+    AFFECT_DATA af;
+
+    if (is_affected(ch, sn))
+    {
+	send_to_char("Ты уже под силовым покровом.\n\r", ch);
+	return FALSE;
+    }
+
+    af.where     = TO_AFFECTS;
+    af.type      = sn;
+    af.level     = level;
+    af.duration  = level / 8;
+    af.location  = APPLY_NONE;
+    af.modifier  = 0;
+    af.bitvector = AFF_ENERGY_COVER;
+    af.caster_id = get_id(ch);
+    affect_to_char(ch, &af);
+    send_to_char("Силовой покров окружает тебя.\n\r", ch);
+    act("Силовой покров окружает $n1.", ch, NULL, NULL, TO_ROOM);
     return TRUE;
 }
 

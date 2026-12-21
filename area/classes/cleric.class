@@ -28,7 +28,7 @@ Group        'curative'             4
 Group        'detection'            3
 Group        'harmful'              3
 Group        'healing'              3
-Group        'maladictions'         5
+Group        'maledictions'         5
 Group        'protective'           4
 Group        'transportation'       4
 Group        'weather'              4

@@ -30,6 +30,65 @@
 #include <time.h>
 #include "merc.h"
 
+//static char const rcsid[] =
+    //"$Id: lookup.c,v 1.23.2.3 2007/05/08 08:40:32 Shagrad Exp $";
+
+struct flag_alias
+{
+    const char *old;
+    const char *new_name;
+};
+
+static const struct flag_alias flag_aliases[] =
+{
+    { "noalign", "no_align" },
+    { "nopurge", "no_purge" },
+    { "noexp", "no_exp" },
+    { "nolegend", "no_legend" },
+    { "nofollow", "no_follow" },
+    { "nopk", "no_pk" },
+    { "nodreams", "no_dreams" },
+    { "noimmquest", "no_immquest" },
+    { "nocancel", "no_cancel" },
+    { "nocast", "no_cast" },
+    { "nowiz", "no_wiz" },
+    { "noclangossip", "no_clangossip" },
+    { "nogossip", "no_gossip" },
+    { "noquestion", "no_question" },
+    { "nomusic", "no_music" },
+    { "noclan", "no_clan" },
+    { "noquote", "no_quote" },
+    { "nograts", "no_grats" },
+    { "noemote", "no_emote" },
+    { "noshout", "no_shout" },
+    { "notell", "no_tell" },
+    { "nochannels", "no_channels" },
+    { "nonotes", "no_notes" },
+    { "notitle", "no_title" },
+    { "noooc", "no_ooc" },
+    { "noquest", "no_quest" },
+    { "nopopularity", "no_popularity" },
+    { "nopass", "no_pass" },
+    { "noclose", "no_close" },
+    { "nolock", "no_lock" },
+    { "nomagic", "no_magic" },
+    { "nogate", "no_gate" },
+    { "nofly_dt", "no_fly_dt" },
+    { "noexp_lost", "no_exp_lost" },
+    { "norun", "no_run" },
+    { "noauction", "no_auction" },
+    { "noswim", "no_swim" },
+    { "nodrop", "no_drop" },
+    { "noremove", "no_remove" },
+    { "nouncurse", "no_uncurse" },
+    { "nolocate", "no_locate" },
+    { "nosac", "no_sac" },
+    { "shoulder", "totem" },
+    { "noscribe", "no_scribe" },
+    { "nobrew", "no_brew" },
+    { "nowand", "no_wand" },
+    { NULL, NULL }
+};
 
 CHAR_DATA *pc_id_lookup(long id)
 {
@@ -50,9 +109,30 @@ CHAR_DATA *pc_id_lookup(long id)
 int64_t flag_lookup (const char *name, const struct flag_type *flag_table)
 {
     int flag;
+    int alias;
 
     if (IS_NULLSTR(name))
 	return NO_FLAG;
+
+    for (flag = 0; flag_table[flag].name != NULL; flag++)
+    {
+	if ((LOWER(name[0]) == LOWER(flag_table[flag].name[0])
+		&& !str_prefix(name, flag_table[flag].name))
+	    || (LOWER(name[0]) == LOWER(flag_table[flag].rname[0])
+		&& !str_prefix(name, flag_table[flag].rname)))
+	{
+	    return flag_table[flag].bit;
+	}
+    }
+
+    for (alias = 0; flag_aliases[alias].old != NULL; alias++)
+    {
+	if (!str_cmp(name, flag_aliases[alias].old))
+	{
+	    name = flag_aliases[alias].new_name;
+	    break;
+	}
+    }
 
     for (flag = 0; flag_table[flag].name != NULL; flag++)
     {
@@ -301,17 +381,17 @@ int wiznet_lookup (const char *name)
 /* returns class number */
 int class_lookup (const char *name)
 {
-   int classid;
+   int class;
  
    if (IS_NULLSTR(name))
       return -1;
 
-   for (classid = 0; classid < MAX_CLASS && !IS_NULLSTR(class_table[classid].name); classid++)
+   for (class = 0; class < MAX_CLASS && !IS_NULLSTR(class_table[class].name); class++)
    {	
-        if (LOWER(name[0]) == LOWER(class_table[classid].name[0])
-	    && !str_prefix(name,class_table[classid].name))
+        if (LOWER(name[0]) == LOWER(class_table[class].name[0])
+	    && !str_prefix(name,class_table[class].name))
 	{
-            return classid;
+            return class;
 	}
    }
  

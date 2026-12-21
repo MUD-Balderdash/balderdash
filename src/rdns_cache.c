@@ -51,18 +51,20 @@ OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <signal.h>
 #endif
 
+//static char const rcsid[] =
+    //"$Id: rdns_cache.c,v 1.10.2.1 2006/02/10 23:33:18 kemm Exp $";
 
 #ifndef NOTHREAD
 //#define debug(s) printf(s)
 #define debug(s) /* empty */
 
-#if !defined(linux)
+#if !defined(__CYGWIN32__) && !defined(linux)
 typedef struct rdns_list {
    struct rdns_list     *next;
    
    unsigned char        *address;
    int                  address_len;
-   int			        address_format; // AF_INET or AF_INET6
+   int			address_format; // AF_INET or AF_INET6
    
    time_t               ttd;
    int                  valid;
@@ -356,71 +358,73 @@ void rdns_cache_set_ttl(int new_ttl)
 }
 #endif
 #else /* NOTHREAD */
-void rdns_cache_set_ttl(int new_ttl __attribute__((unused))){}
+void rdns_cache_set_ttl(int new_ttl __attribute__((unused)))
+{
+}
 #endif
 
-char * gethostname_cached(const unsigned char *addr, int len, int ttl_refresh){
+char * gethostname_cached(const unsigned char *addr, int len, int ttl_refresh)
+{
+#if defined(__CYGWIN32__) || defined(linux) || defined(NOTHREAD)
     return (char *)addr;
-//#if defined(linux) || defined(NOTHREAD)
-//    return (char *)addr;
-//#else
-//    static int thread_running = 0;
-//    rdns_list_t *item;
-//    int address_format;
-//
-//    if (!thread_running)
-//    {
-//       	rdns_cache_init();
-//	thread_running++;
-//    }
-//    if (len == 4)
-//    { // INET
-//	address_format = AF_INET;
-//    }
-//    else if (len == 16)
-//    { // INET6
-//	address_format = AF_INET6;
-//    }
-//    else
-//    {
-//	debug("INVALID address length\n");
-//	return NULL;
-//    }
-//
-//    debug("<HRD gethost>\n");
-//    pthread_rwlock_rdlock(&rdns_head_lock);
-//    item = rdns_hostlist;
-//    while (item !=  NULL)
-//    {
-//       	if ((address_format == item->address_format)
-//	    && (len == item->address_len)
-//	    && (memcmp(addr, item->address, len) == 0))
-//	{
-//	    char *res = NULL;
-//	    debug("</H cached>\n");
-//
-//	    if (item->valid)
-//    	    {
-//	    	if (res == NULL)
-//	    	    res = rdns_lookup_message;
-//
-//	       	if (ttl_refresh)
-//	    	    item->ttd = time(NULL) + rdns_default_ttl;
-//	    }
-//	    res = item->host_name;
-//	    pthread_rwlock_unlock(&rdns_head_lock);
-//
-//	    return res;
-//	}
-//	item = item->next;
-//    }
-//
-//    debug("</H n/a>\n");
-//    pthread_rwlock_unlock(&rdns_head_lock);
-//
-//    // not found in list, queue.
-//    return add_to_list(addr, len, address_format);
-//#endif
+#else
+    static int thread_running = 0;
+    rdns_list_t *item;
+    int address_format;
+
+    if (!thread_running)
+    {
+       	rdns_cache_init();
+	thread_running++;
+    }
+    if (len == 4)
+    { // INET
+	address_format = AF_INET;
+    }
+    else if (len == 16)
+    { // INET6
+	address_format = AF_INET6;
+    }
+    else
+    {
+	debug("INVALID address length\n");  
+	return NULL;
+    }
+
+    debug("<HRD gethost>\n");
+    pthread_rwlock_rdlock(&rdns_head_lock);
+    item = rdns_hostlist;
+    while (item !=  NULL)
+    {
+       	if ((address_format == item->address_format)
+	    && (len == item->address_len)
+	    && (memcmp(addr, item->address, len) == 0))
+	{
+	    char *res = NULL;
+	    debug("</H cached>\n");
+      
+	    if (item->valid) 
+    	    {
+	    	if (res == NULL) 
+	    	    res = rdns_lookup_message;
+
+	       	if (ttl_refresh) 
+	    	    item->ttd = time(NULL) + rdns_default_ttl;
+	    } 
+	    res = item->host_name;
+	    pthread_rwlock_unlock(&rdns_head_lock);
+
+	    return res;
+	}
+	item = item->next;
+    }
+
+    debug("</H n/a>\n");
+    pthread_rwlock_unlock(&rdns_head_lock);
+
+    // not found in list, queue.
+    return add_to_list(addr, len, address_format);
+#endif
 }
 
 /* charset=cp1251 */

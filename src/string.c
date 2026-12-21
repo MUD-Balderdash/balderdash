@@ -22,7 +22,8 @@
 #include "olc.h"
 
 
-
+//static char const rcsid[] =
+    //"$Id: string.c,v 1.45.2.12 2007/01/12 10:32:41 sasha Exp $";
 
 char *nouns[]  = {
 
@@ -184,11 +185,343 @@ char *adject[] = {
 };
 
 
+#if !defined(__CYGWIN32__)
+/*
+ * You need to compile with the aspell library linking. In your
+ * make file make sure it has -laspell
+ *
+ * Otherwise you get undefined value errors!
+ */
+
+#if !defined(NO_ASPELL)
+#include <aspell.h>
+#else
+typedef struct AspellConfig AspellConfig;
+typedef struct AspellSpeller AspellSpeller;
+typedef struct AspellCanHaveError AspellCanHaveError;
+typedef struct AspellWordList AspellWordList;
+typedef struct AspellStringEnumeration AspellStringEnumeration;
+static AspellConfig *new_aspell_config(void) { return NULL; }
+static void delete_aspell_config(AspellConfig *c) { (void)c; }
+static void aspell_config_replace(AspellConfig *c, const char *k, const char *v) { (void)c; (void)k; (void)v; }
+static AspellCanHaveError *new_aspell_speller(AspellConfig *c) { (void)c; return NULL; }
+static int aspell_error_number(AspellCanHaveError *e) { (void)e; return 1; }
+static const char *aspell_error_message(AspellCanHaveError *e) { (void)e; return "aspell disabled"; }
+static AspellSpeller *to_aspell_speller(AspellCanHaveError *e) { (void)e; return NULL; }
+static void aspell_speller_add_to_personal(AspellSpeller *s, const char *w, int n) { (void)s; (void)w; (void)n; }
+static int aspell_speller_check(AspellSpeller *s, const char *w, int n) { (void)s; (void)w; (void)n; return 1; }
+static AspellWordList *aspell_speller_suggest(AspellSpeller *s, const char *w, int n) { (void)s; (void)w; (void)n; return NULL; }
+static AspellStringEnumeration *aspell_word_list_elements(AspellWordList *l) { (void)l; return NULL; }
+static const char *aspell_string_enumeration_next(AspellStringEnumeration *e) { (void)e; return NULL; }
+static void delete_aspell_string_enumeration(AspellStringEnumeration *e) { (void)e; }
+#endif
+
+AspellConfig *spell_config;
+static AspellSpeller *spell_checker;
+
+/*
+ * new_checker() creates an spellchecking object with unique settings and
+ * library. You possibly may want to manage quarks for each user in what ever
+ * application you use this in. For what I'm using it in we only need one
+ * generic checker! It's only called once.
+ */
+AspellSpeller *new_checker()
+{
+    AspellCanHaveError *possible_err = new_aspell_speller(spell_config);
+    AspellSpeller *spell_checker = 0;
+
+    if (aspell_error_number(possible_err) != 0)
+        bugf("%s", (char*)aspell_error_message(possible_err));
+    else
+        spell_checker = to_aspell_speller(possible_err);
+
+    delete_aspell_config(spell_config);
+
+    return spell_checker;
+}
+
+/*
+ * We'll set up our aspell checkers. We need to call this function
+ * once and only once per boot. Add it in boot_db() in most muds.
+ */
+void init_aspell()
+{
+
+    FILE *fp;
+    char letter;
+
+    /* 
+     * A new configuration class. It's global.
+     * I'm quite sure we won't be freeing it.
+     */
+    spell_config = new_aspell_config();
+
+    /* Set up our dictionary settings. English US class dictionary. */
+    aspell_config_replace(spell_config, "lang", "ru");
+    aspell_config_replace(spell_config, "encoding", "cp1251");
+
+    spell_checker = new_checker();
+
+    if ((fp = fopen(ASPELL_FILE, "r")) == NULL)
+    {
+	bugf("Couldn't open aspell file, no additional dicts available.");
+	return;
+    }
+
+    while (!feof(fp))
+    {
+        char *word;
+
+        letter = fread_letter(fp);
+        if (letter == '#')
+            break;
+  	else
+	    ungetc(letter, fp);
+
+	word = fread_word(fp);
+        aspell_speller_add_to_personal(spell_checker, word, -1);
+    }
+    fclose(fp);
+    return;
+
+}
 
 #define CHECK_DELIMITER(c) 	(isspace(c) || c == '.' || c == ',' || c == '!' || c == '\n' || c == '\r' || c == ':' || c == '?')
 
+/*
+ * Epp. Forgot to include this at first. It's like one_arg() but finds words based on being
+ * in a sentence format. Good for parsing each word in a sentence...like in a spellchecker.
+ */
+char *one_word(char *argument, char *arg_first)
+{
+
+    while (CHECK_DELIMITER(*argument))
+        argument++;
+
+    while (*argument != '\0') {
+        if (CHECK_DELIMITER(*argument))
+            break;
+
+        *arg_first = *argument;
+
+        arg_first++;
+        argument++;
+    }
+
+    *arg_first = '\0';
+
+    while (CHECK_DELIMITER(*argument))
+        argument++;
+
+    return argument;
+}
+
+void strip_colors(char *str);
+
+void strip_nonalpha(char *str)
+{
+    char *p, *t;
+
+    for (p = str; *p != '\0'; p++)
+    {
+	*p = LOWER(*p);
+	while (!IS_ALPHA(*p) && !CHECK_DELIMITER(*p) && *p != '\0')
+	    for(t = p; *t != '\0'; t++)
+		*t = *(t + 1);
+
+	if (*p == '\0')
+	    break;
+    }
+}
+
+/*
+ * This function takes a string and returns an array of strings. Each string is a suggestion.
+ * The array is null terminated just like a string. max_return is the number of suggestions
+ * you want to be returned max. You must free each string returned along with the array.
+ */
+char **spell_check(char *needle, int max_return, bool check_only)
+{
+    int correct;
+    int count;
+    char **strings = (char **)malloc(sizeof(char *) * (max_return+1));
+    char buf[MAX_INPUT_LENGTH];
+
+    strings[max_return] = NULL;
+    strings[0] = NULL;
+
+    if (IS_NULLSTR(needle))
+	return strings;
+
+    strcpy(buf, needle);
+    strip_colors(buf);
+    strip_nonalpha(buf);
+    needle = buf;
+
+    if (strlen(needle) > 20)
+    {
+        strings[0] = strdup("—лишком длинное слово.");
+        strings[1] = NULL;
+	return strings;
+    }
+
+    /* negative 1 if it is NULL terminated. Finds if it is true or not. */
+    correct = aspell_speller_check(spell_checker, needle, -1);
+
+    /* If not correct let's build a list of possible words. */
+    if (!correct)
+    {
+	if (check_only)
+	{
+	    strings[0] = strdup("¬арианты найдены.");
+	    strings[1] = NULL;
+	}
+	else
+	{
+	    const AspellWordList *suggestions = aspell_speller_suggest(spell_checker, needle, -1);
+	    AspellStringEnumeration *elements = aspell_word_list_elements(suggestions);
+	    const char *word;
+
+	    strings[0] = strdup("¬арианты:");
+	    count = 1;
+	    while ((word = aspell_string_enumeration_next(elements)) != NULL)
+	    {
+		/*  Add an entire word to our list. */
+		strings[count] = strdup(word);
+		if (++count > max_return)
+		    break;
+	    }
+	    strings[count] = NULL;
+	    delete_aspell_string_enumeration(elements);
+	}
+    }
+    return strings;
+}
+
+/*
+ * Checks a string and returns a list of all errors in the entire string.
+ * Good for descriptions and such.
+ * string_spellcheck(ch, some_String, FALSE);
+ */
+void string_spellcheck(CHAR_DATA *ch, char *pString)
+{
+    int errors = 0;
+    char word[MAX_INPUT_LENGTH];
+    char **words = NULL;
+    int i;
+
+    if (IS_NULLSTR(pString))
+	return;
+
+    while (1)
+    {
+	pString = one_word(pString, word);
+
+	if (IS_NULLSTR(word))
+	    break;
+
+	words = spell_check(word, 2, TRUE);
+
+	if (words[0])
+	{
+	    if (errors == 0)
+		send_to_char("Ќеправильные слова:", ch);
+	    printf_to_char("{< %s", ch, word);
+	    ++errors;
+	    for (i = 0; words[i]; ++i)
+		free(words[i]);
+	    free(words);
+	}
+    }
+
+    if (errors)
+    {
+	send_to_char("\r\n", ch);
+	printf_to_char("ќшибок: %d\r\n", ch, errors);
+	return;
+    }
+
+    send_to_char("¬се правильно.\r\n", ch);
+}
 
 
+/* Command function to spellcheck a word. */
+void do_spellcheck(CHAR_DATA *ch, char *argument)
+{
+    char **words, *all, *carg;
+    char arg1[MAX_INPUT_LENGTH], arg2[MAX_INPUT_LENGTH];
+    int i = 5; // default variants count
+    bool vcs = FALSE; // is variants count set
+
+    if (IS_NPC(ch))
+	return;
+
+    all = argument;
+    argument = one_argument(argument, arg1);
+    argument = one_argument(argument, arg2);
+
+    if (IS_NULLSTR(arg1))
+    {
+	send_to_char("—интаксис: проверка слово\r\n"
+		     "           проверка [<кол-во вариантов>] слово\r\n"
+		     "           проверка <фраза>\n\r"
+		     "           проверка описание\n\r"
+		     "           проверка титул\n\r", ch);
+	return;
+    }
+
+    if (!str_cmp(arg1, "desc") || !str_cmp(arg1, "описание"))
+    {
+	string_spellcheck(ch, ch->description);
+	return;
+    }
+
+    if (!str_cmp(arg1, "title") || !str_cmp(arg1, "титул"))
+    {
+	string_spellcheck(ch, ch->pcdata->title);
+	return;
+    }
+
+    carg = arg1;
+
+    if (is_number(arg1))
+    {
+	vcs = TRUE;
+	i = atoi(arg1);
+	if (i < 1 || i > 50)
+	{
+	    i = 5;
+	    send_to_char("ƒиапазон кол-ва вариантов: 1-50; по умолчанию: 5.\n\r", ch);
+	}
+	if (IS_NULLSTR(arg2))
+	{
+	    send_to_char("Ќет слова дл€ проверки. «апусти команду без параметров, чтобы узнать синтаксис.\n\r", ch);
+	    return;
+	}
+	carg = arg2;
+    }
+
+    if (vcs || IS_NULLSTR(arg2))
+    {
+	words = spell_check(carg, i, FALSE);
+	if (!words[0])
+	    send_to_char("Ёто правильно.\r\n", ch);
+	else
+	{
+	    send_to_char("Ёто неправильное слово. ћожет быть, имелось ввиду следующее?\r\n", ch);
+	    for (i = 0; words[i]; ++i)
+	    {
+		printf_to_char("%s\n\r", ch, words[i]);
+		free(words[i]);
+	    }
+	}
+	free(words);
+	return;
+    }
+
+    string_spellcheck(ch, all);
+}
+
+#endif
 
 
 char *numlines(char *string);
@@ -258,7 +591,7 @@ void string_append(CHAR_DATA *ch, char **pString)
  Purpose:	Substitutes one string for another.
  Called by:	string_add(string.c) (aedit_builder)olc_act.c.
  ****************************************************************************/
-char *string_replace(char *orig, char *old, char *newstr)
+char *string_replace(char *orig, char *old, char *new)
 {
     char xbuf[MAX_STRING_LENGTH];
     int i;
@@ -269,7 +602,7 @@ char *string_replace(char *orig, char *old, char *newstr)
     {
         i = strlen(orig) - strlen(strstr(orig, old));
         xbuf[i] = '\0';
-        strcat(xbuf, newstr);
+        strcat(xbuf, new);
         strcat(xbuf, &orig[i+strlen(old)]);
         free_string(orig);
     }
@@ -412,7 +745,16 @@ void string_add(CHAR_DATA *ch, char *argument)
 	    send_to_char(buf, ch);
 	    return;
 	}
-
+#if !defined(__CYGWIN32__)
+    	if (!str_cmp(arg1, ".spellcheck"))
+    	{
+        	if (arg2[0])
+            		do_spellcheck(ch, arg2);
+        	else
+            		string_spellcheck(ch, *ch->desc->pString);
+        	return;
+    	}
+#endif
 
         if (!str_cmp(arg1, ".h")
 	    || !str_cmp(arg1, ":h"))
@@ -429,6 +771,10 @@ void string_add(CHAR_DATA *ch, char *argument)
             send_to_char("                        (требует '', \"\") \n\r", ch);
             send_to_char(":f                    - (подогнать) строки \n\r", ch);
             send_to_char(":c                    - очистить все сообщение\n\r", ch);
+#if !defined(__CYGWIN32__)
+            send_to_char (".spellcheck           - spellcheck the string\r\n", ch);
+            send_to_char (".spellcheck <w>       - spellcheck a word\r\n", ch);
+#endif
             send_to_char("@                     - закончить редактирование\n\r", ch);
             return;
         }
@@ -1025,27 +1371,26 @@ bool is_adjective(char *wd, bool plural)
     return (aln >= nln);
 }
 
-/*DEBUG002 */
-void get_real_word(char *word, char *begin, char *end){
+void get_real_word(char *word, char *begin, char *end)
+{
     *end = '\0';
     *begin = '\0';
 
     if (strlen(word) < 3)
 	return;
 
-    if (word[0] == '{'){
-		strcpy(begin, word);
-		begin[2] = '\0';
-		strcpy(word, word + 2);
-		// ѕереписать For i=2 to len(word) {
-		// 	word[y] =
-		// }
-    }
+    if (word[0] == '{')
+    {
+	strcpy(begin, word);
+	begin[2] = '\0';
+	word += 2;
+    } 
 
-    if (word[strlen(word) - 2] == '{'){
-		strcpy(end, word + strlen(word) - 2);
-		end[2] = '\0';
-		word[strlen(word) - 2] = '\0';
+    if (word[strlen(word) - 2] == '{')
+    {
+	strcpy(end, word + strlen(word) - 2);
+	end[2] = '\0';
+	word[strlen(word) - 2] = '\0'; 
     }
 }
 
@@ -1095,11 +1440,11 @@ char *get_other_cases_options(void *t, char **word, int *num, bool *plural)
     return delim;
 }
 
-// DEBUG003
-char *cases(char *phrase, int num){
+char *cases(char *phrase, int num) 
+{
     char *word, *delim;
-    static char buff[MAX_INPUT_LENGTH] = ""; 
-    char w1[MAX_INPUT_LENGTH] = "", begin[MIL] = "", end[MIL] = "";
+    static char buff[MAX_INPUT_LENGTH]; 
+    char w1[MAX_INPUT_LENGTH], begin[MIL], end[MIL];
     bool flag;
     int n;
     bool plural;
@@ -1109,21 +1454,23 @@ char *cases(char *phrase, int num){
 
     word = one_arg(phrase, w1);
 
-    if (IS_NULLSTR(word)){
-		CHAR_DATA *wch;
+    if (IS_NULLSTR(word))
+    {
+	CHAR_DATA *wch;
 
-		LIST_FOREACH(wch, &char_list, link){
-			if (IS_NPC(wch))
-			continue;
+	LIST_FOREACH(wch, &char_list, link)
+	{
+	    if (IS_NPC(wch))
+		continue;
 
-			if (!str_cmp(w1, wch->name))
-			{
-			if (num == 6)
-			  num = 3;
-
-			return wch->pcdata->cases[num - 1];
-			}
-		}
+	    if (!str_cmp(w1, wch->name))
+	    {
+		if (num == 6)
+		  num = 3;
+		
+		return wch->pcdata->cases[num - 1];
+	    }
+	}
     }
 
     n = num;
@@ -1132,7 +1479,7 @@ char *cases(char *phrase, int num){
 
     get_real_word(w1, begin, end);
 
-    sprintf(buff, "%s%s%s", begin, endings(w1, n, (flag = !is_adjective(w1, plural)), plural), end);
+    snprintf(buff, MAX_INPUT_LENGTH, "%s%s%s", begin, endings(w1, n, (flag = !is_adjective(w1, plural)), plural), end);
 
     for (word = one_arg(word, w1); w1[0] != '\0'; word = one_arg(word, w1))
     {
@@ -1249,14 +1596,14 @@ char *str_color_fmt(char *argument, int fmt)
 char *decompose_end(char *name)
 {
     char arg[MIL], b[MIL];
-    char *argument, *p;
+    char *argument;
     char last_char;
     bool plural;
-    int t = 0;
+    int t;
   
     for (argument = one_arg(name, arg); arg[0] != '\0'; argument = one_arg(argument, arg))
     {
-        get_other_cases_options(arg, &p, &t, &plural);
+        get_other_cases_options(arg, &argument, &t, &plural);
         get_real_word(arg, b, b);
 
 	if (!is_adjective(arg, plural))
@@ -1269,7 +1616,7 @@ char *decompose_end(char *name)
 
 	if (plural || last_char == 'и' || last_char == 'ы')
 	    return "ют";
-    }	
+    }
 
     return "ет";
 }
@@ -1334,7 +1681,7 @@ char *string_lineadd(char *string, int line, char *newstr)
     return str_dup(buf);
 }
 
-char *getline_balder(char *str, char *buf)
+char *_getline(char *str, char *buf)
 {
     int tmp = 0;
     bool found = FALSE;
@@ -1371,8 +1718,8 @@ char *numlines(char *string)
 
     while (*string)
     {
-	string = getline_balder(string, tmpb);
-	sprintf(buf2, "%2d. %s\n", cnt++, tmpb);
+	string = _getline(string, tmpb);
+	snprintf(buf2, MAX_INPUT_LENGTH, "%2d. %s\n", cnt++, tmpb);
 	strcat(buf, buf2);
     }
 
