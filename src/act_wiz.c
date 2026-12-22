@@ -4984,10 +4984,12 @@ void do_sockets(CHAR_DATA *ch, char *argument)
 
     for (j = 0; j < i; j++)
     {
+	CHAR_DATA *wch;
 	d = descr[j];
+	wch = CH(d);
 
-	if (d->character && can_see(ch, d->character)
-	    && (IS_NULLSTR(argument) || !str_prefix(argument, d->character->name)))
+	if (wch != NULL && can_see(ch, wch)
+	    && (IS_NULLSTR(argument) || !str_prefix(argument, wch->name)))
 	{
 	    /* NB: You may need to edit the CON_ values */
 	    switch(d->connected)
@@ -5022,7 +5024,7 @@ void do_sockets(CHAR_DATA *ch, char *argument)
 	    count++;
 
 	    /* Format "login" value... */
-	    vch = CH(d);
+	    vch = wch;
 	    strftime(s, 100, "%H:%M", localtime(&vch->logon));
 
 	    if (vch->timer > 0)
@@ -5043,9 +5045,7 @@ void do_sockets(CHAR_DATA *ch, char *argument)
 		    st,
 		    s,
 		    idle,
-		    (d->original) ? d->original->name
-		    : (d->character)  ? d->character->name
-		    : "(None!)",
+		    wch != NULL ? wch->name : "(None!)",
 		    check_ban(d->ip, BAN_NEWBIES) && vch->level < 5 ? "{r" : "",
 		    vch->level,
 		    check_ban(d->ip, BAN_NEWBIES) ? "{r" : "",
