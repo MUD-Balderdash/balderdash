@@ -8,6 +8,7 @@ Aff       ~
 Off       berserk disarm~
 Resist    bash 50
 Resist    cold 20
+Resist    fire -50
 Form      edible animal mammal~
 Parts     head arms legs heart brains guts feet ear eye claws fangs skin~
 End
