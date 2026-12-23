@@ -2483,14 +2483,11 @@ int damage(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt, int dam_type,
 	else
 	{
 	    dam = dam * mag_class[ch->class] / 100;
-	    if (ch->class == CLASS_MAGE)
-	    {
 		int int_stat = UMIN(get_curr_stat(ch, STAT_INT), 30);
 		dam += dam * int_stat / 30;
-	    }
 	    if (ch->race == RACE_VAMPIRE
 	    && (!IS_OUTSIDE(ch) || time_info.hour>=20 || time_info.hour<=6))
-		dam = dam * 110 / 100;
+		dam = dam * 140 / 100;
 	}
     }
 
