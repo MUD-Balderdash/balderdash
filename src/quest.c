@@ -559,7 +559,6 @@ void do_quest(CHAR_DATA *ch, char *argument)
 	    		act("Ты запрашиваешь у $N1 список тотемных животных.", ch, NULL, questman, TO_CHAR);
 			do_say(questman, "Какое тотемное животное тебе приглянулось?");
 			do_say(questman, "В наличии: пиявка, конрад, цикада, выхухоль, пингвин, скат, дятел, саламандра");
-			do_say(questman, "Справку по тотемам читай командой 'справка тотемы'.");
 			return;
 		}
 		else
@@ -591,7 +590,6 @@ void do_quest(CHAR_DATA *ch, char *argument)
 		    	ch->pcdata->bronze -= 5000;
 			sprintf(buf, "Вот тебе {Y%s{C. Обращайся бережно, корми вовремя.", arg2);
 			do_say(questman, buf);
-			do_help(ch, "тотемы");
 			return;
 		}
 	}
