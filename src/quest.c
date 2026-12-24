@@ -789,10 +789,10 @@ void do_quest(CHAR_DATA *ch, char *argument)
 
 		    if (IS_SET(ch->pcdata->quest_type, QUEST_KILL_MOB))
 //			pointreward = number_range(level/3, 3 * level / 2);
-			pointreward = ch->pcdata->questdiff*3/2*100/speeddiv;
+			pointreward = (level + ch->pcdata->questdiff) * 8 * 100 / speeddiv;
 		    else
 //			pointreward = number_range(level/4, level + 30 / (UMAX(1, ch->pcdata->qtime - ch->pcdata->countdown)));
-			pointreward = ch->pcdata->qtime*5*100/speeddiv;
+			pointreward = (level + ch->pcdata->qtime) * 8 * 100 / speeddiv;
 
 		    LIST_FOREACH_SAFE(fch, &ch->in_room->people, room_link, safe_fch)
 		    {
@@ -806,9 +806,9 @@ void do_quest(CHAR_DATA *ch, char *argument)
 
 //			    pr = UMAX(1, pointreward) * (IS_SET(fch->pcdata->quest_type, QUEST_GROUP) ? UMAX(1, 3 * fch->level/(4 * level)) : 1);
 			    if (IS_SET(fch->pcdata->quest_type, QUEST_GROUP))
-				pr = pointreward*100*3/4*fch->level/level/100;
+				pr = UMAX(1, pointreward) * UMAX(1, 3 * fch->level / (4 * level));
 			    else
-				pr = pointreward;
+				pr = UMAX(1, pointreward);
 
 //делаем постоянное утроение
 //тут было постоянное утроение (на самом деле упятерение), выпилено 20210625
