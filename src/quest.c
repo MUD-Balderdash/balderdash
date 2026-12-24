@@ -806,7 +806,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 
 //			    pr = UMAX(1, pointreward) * (IS_SET(fch->pcdata->quest_type, QUEST_GROUP) ? UMAX(1, 3 * fch->level/(4 * level)) : 1);
 			    if (IS_SET(fch->pcdata->quest_type, QUEST_GROUP))
-				pr = UMAX(1, pointreward) * UMAX(1, 3 * fch->level / (4 * level));
+				pr = UMAX(1, UMAX(1, pointreward) * 3 * fch->level / (4 * level));
 			    else
 				pr = UMAX(1, pointreward);
 
