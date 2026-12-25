@@ -799,7 +799,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 			if (ch == fch || (!IS_NPC(fch) && IS_SET(fch->pcdata->quest_type, QUEST_GROUP) 
 					  && is_same_group(ch, fch)))
 			{
-			    int pr, percent, rew_bronze;
+			    int pr, percent, gap, rew_bronze;
 //			    int bonus = 0; //выпилена награда за компрессию как неактуальное 20210629
 
 			    reward = number_range(1, fch->level);
@@ -807,10 +807,13 @@ void do_quest(CHAR_DATA *ch, char *argument)
 //			    pr = UMAX(1, pointreward) * (IS_SET(fch->pcdata->quest_type, QUEST_GROUP) ? UMAX(1, 3 * fch->level/(4 * level)) : 1);
 			    if (IS_SET(fch->pcdata->quest_type, QUEST_GROUP))
 			    {
-				percent = 100;
-				if (fch->level < level)
+				percent = 75;
+				if (fch != ch)
 				{
-				    percent -= 17 * (level - fch->level);
+				    gap = ch->level - fch->level;
+				    if (gap < 0)
+					gap = -gap;
+				    percent -= 12 * gap;
 				    if (percent < 0)
 					percent = 0;
 				}
