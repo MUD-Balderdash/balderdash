@@ -785,7 +785,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 
 /* быстрее выполнен квест - больше награда 20220204 */
 		    speeddiv = 100*(12 + ch->pcdata->qtime - ch->pcdata->countdown)/12;
-		    level = group_level(ch, AVG_GROUP_LEVEL);
+		    level = group_level(ch, MAX_GROUP_LEVEL);
 
 		    if (IS_SET(ch->pcdata->quest_type, QUEST_KILL_MOB))
 //			pointreward = number_range(level/3, 3 * level / 2);
@@ -808,12 +808,10 @@ void do_quest(CHAR_DATA *ch, char *argument)
 			    if (IS_SET(fch->pcdata->quest_type, QUEST_GROUP))
 			    {
 				percent = 75;
-				if (fch != ch)
+				if (fch->level < level)
 				{
-				    gap = ch->level - fch->level;
-				    if (gap < 0)
-					gap = -gap;
-				    percent -= 12 * gap;
+				    gap = level - fch->level;
+				    percent -= 11 * gap;
 				    if (percent < 0)
 					percent = 0;
 				}
