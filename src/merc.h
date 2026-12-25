@@ -3329,7 +3329,8 @@ struct prog_code
 #define IS_AWAKE(ch)    (ch->position > POS_SLEEPING)
 #define GET_AC(ch,type)    ((ch)->armor[type] + (IS_AWAKE(ch) ? dex_app[get_curr_stat(ch,STAT_DEX)].defensive : 0))
 
-#define GET_HITROLL(ch)    ((IS_NPC(ch)) ? ((ch)->hitroll+dex_app[get_curr_stat(ch,STAT_DEX)].tohit) : ((1-((((ch)->hitroll+dex_app[get_curr_stat(ch,STAT_DEX)].tohit)/2) * 0.005 )) * ((ch)->hitroll+dex_app[get_curr_stat(ch,STAT_DEX)].tohit)))
+#define HITROLL_DEX_PERCENT(ch) ((get_curr_stat((ch), STAT_DEX) >= 28) ? 100 : (get_curr_stat((ch), STAT_DEX) >= 18) ? (80 + 2 * (get_curr_stat((ch), STAT_DEX) - 18)) : UMAX(0, 80 - 10 * (18 - get_curr_stat((ch), STAT_DEX))))
+#define GET_HITROLL(ch)    ((IS_NPC(ch)) ? ((ch)->hitroll+dex_app[get_curr_stat(ch,STAT_DEX)].tohit) : ((ch)->hitroll * HITROLL_DEX_PERCENT(ch) / 100))
 #define GET_DAMROLL(ch)    ((IS_NPC(ch)) ? ((ch)->damroll+str_app[get_curr_stat(ch,STAT_STR)].todam) : ((1-((((ch)->damroll+str_app[get_curr_stat(ch,STAT_STR)].todam)/2) * 0.005 )) * ((ch)->damroll+str_app[get_curr_stat(ch,STAT_STR)].todam)))
 
 #define GET_FULL_HITROLL(ch)   ((ch)->hitroll+dex_app[get_curr_stat(ch,STAT_DEX)].tohit)
