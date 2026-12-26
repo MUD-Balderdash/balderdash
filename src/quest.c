@@ -816,6 +816,9 @@ void do_quest(CHAR_DATA *ch, char *argument)
 			    if (immquest.is_quest)
 				pr *= immquest.double_qp;
 
+/* Срезаем награду QP у секретаря на 30% */
+			    pr = pr * 7 / 10;
+
 			    if ((fch->count_holy_attacks > 0)||(fch->count_guild_attacks > 0))
 			    {
 				sprintf(buf, "%s говорит тебе: {RТы выполнил%s квест во славу Богов и Гильдии! Поздравляю тебя!{x\n\r", 
