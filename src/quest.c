@@ -794,6 +794,9 @@ void do_quest(CHAR_DATA *ch, char *argument)
 //			pointreward = number_range(level/4, level + 30 / (UMAX(1, ch->pcdata->qtime - ch->pcdata->countdown)));
 			pointreward = ch->pcdata->qtime*5*100/speeddiv;
 
+/* Ограничиваем QP: быстрый квест с длинным таймером не должен давать слишком много */
+			pointreward = UMIN(pointreward, 2 * level);
+
 		    LIST_FOREACH_SAFE(fch, &ch->in_room->people, room_link, safe_fch)
 		    {
 			if (ch == fch || (!IS_NPC(fch) && IS_SET(fch->pcdata->quest_type, QUEST_GROUP) 
