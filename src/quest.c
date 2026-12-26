@@ -794,8 +794,6 @@ void do_quest(CHAR_DATA *ch, char *argument)
 //			pointreward = number_range(level/4, level + 30 / (UMAX(1, ch->pcdata->qtime - ch->pcdata->countdown)));
 			pointreward = (level + ch->pcdata->qtime) * 8 * 100 / speeddiv;
 
-/* Ограничиваем QP: быстрый квест с длинным таймером не должен давать слишком много */
-			pointreward = UMIN(pointreward, 5 * level);
 
 		    LIST_FOREACH_SAFE(fch, &ch->in_room->people, room_link, safe_fch)
 		    {
@@ -829,8 +827,8 @@ void do_quest(CHAR_DATA *ch, char *argument)
 			    if (immquest.is_quest)
 				pr *= immquest.double_qp;
 
-/* Срезаем награду QP у секретаря на 30% */
-			    pr = pr * 7 / 10;
+/* Срезаем награду QP у секретаря на 50% */
+			    pr = pr / 2;
 
 			    if ((fch->count_holy_attacks > 0)||(fch->count_guild_attacks > 0))
 			    {
