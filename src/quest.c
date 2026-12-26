@@ -785,28 +785,38 @@ void do_quest(CHAR_DATA *ch, char *argument)
 
 /* быстрее выполнен квест - больше награда 20220204 */
 		    speeddiv = 100*(12 + ch->pcdata->qtime - ch->pcdata->countdown)/12;
-		    level = group_level(ch, AVG_GROUP_LEVEL);
+		    level = group_level(ch, MAX_GROUP_LEVEL);
 
 		    if (IS_SET(ch->pcdata->quest_type, QUEST_KILL_MOB))
 //			pointreward = number_range(level/3, 3 * level / 2);
-			pointreward = ch->pcdata->questdiff*3/2*100/speeddiv;
+			pointreward = (level + ch->pcdata->questdiff) * 8 * 100 / speeddiv;
 		    else
 //			pointreward = number_range(level/4, level + 30 / (UMAX(1, ch->pcdata->qtime - ch->pcdata->countdown)));
-			pointreward = ch->pcdata->qtime*5*100/speeddiv;
+			pointreward = (level + ch->pcdata->qtime) * 8 * 100 / speeddiv;
 
 		    LIST_FOREACH_SAFE(fch, &ch->in_room->people, room_link, safe_fch)
 		    {
 			if (ch == fch || (!IS_NPC(fch) && IS_SET(fch->pcdata->quest_type, QUEST_GROUP) 
 					  && is_same_group(ch, fch)))
 			{
-			    int pr, rew_bronze;
+			    int pr, percent, gap, rew_bronze;
 //			    int bonus = 0; //выпилена награда за компрессию как неактуальное 20210629
 
 			    reward = number_range(1, fch->level);
 
 //			    pr = UMAX(1, pointreward) * (IS_SET(fch->pcdata->quest_type, QUEST_GROUP) ? UMAX(1, 3 * fch->level/(4 * level)) : 1);
 			    if (IS_SET(fch->pcdata->quest_type, QUEST_GROUP))
-				pr = pointreward*100*3/4*fch->level/level/100;
+			    {
+				percent = 75;
+				if (fch->level < level)
+				{
+				    gap = level - fch->level;
+				    percent -= 11 * gap;
+				    if (percent < 0)
+					percent = 0;
+				}
+				pr = pointreward * percent / 100;
+			    }
 			    else
 				pr = pointreward;
 
