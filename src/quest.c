@@ -795,7 +795,7 @@ void do_quest(CHAR_DATA *ch, char *argument)
 			pointreward = ch->pcdata->qtime*5*100/speeddiv;
 
 /* Ограничиваем QP: быстрый квест с длинным таймером не должен давать слишком много */
-			pointreward = UMIN(pointreward, 2 * level);
+			pointreward = UMIN(pointreward, 5 * level);
 
 		    LIST_FOREACH_SAFE(fch, &ch->in_room->people, room_link, safe_fch)
 		    {
